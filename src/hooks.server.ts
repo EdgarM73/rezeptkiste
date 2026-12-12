@@ -8,7 +8,7 @@ export const init: ServerInit = () => {
 	startWorker();
 };
 
-const PUBLIC_PATHS = ['/login', '/manifest.webmanifest', '/favicon.svg', '/robots.txt', '/icon.svg', '/icon-192.png', '/icon-512.png'];
+const PUBLIC_PATHS = ['/login', '/manifest.webmanifest', '/favicon.svg', '/robots.txt', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png'];
 
 // „zuletzt gesehen“ höchstens alle 10 Minuten schreiben
 const lastTouch = new Map<number, number>();

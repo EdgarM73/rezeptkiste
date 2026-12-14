@@ -125,8 +125,17 @@ Das gilt für A und B. Feste Versionen statt `latest`: `REZEPTKISTE_IMAGE=ghcr.i
 in `.env`.
 Datenbank-Änderungen spielt die App beim Start selbst ein.
 
-Wer aus dem Quellcode baut, kann [`deploy/update-on-server.sh`](deploy/update-on-server.sh) per Cron laufen
-lassen: holt neue Commits und baut nur dann neu.
+Automatisch per Cron: [`deploy/update-on-server.sh`](deploy/update-on-server.sh) holt neue Commits und
+neue Images und startet die App nur neu, wenn sich etwas geändert hat. Docker braucht root, also in die
+root-Crontab (`sudo crontab -e`):
+
+```
+*/15 * * * *  /home/USER/rezeptkiste/deploy/update-on-server.sh >> /var/log/rezeptkiste-update.log 2>&1
+```
+
+Welche Updates ankommen, bestimmt `REZEPTKISTE_IMAGE`: `…:latest` bei jedem Release, `…:main` nach jedem
+Merge, `…:1.0.2` gar nicht. Ins Log kommt nur etwas, wenn aktualisiert wurde oder ein Fehler auftrat.
+Wer aus dem Quellcode baut, hängt `--build` an.
 
 ### Eigene Anpassungen
 

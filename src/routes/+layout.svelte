@@ -29,6 +29,7 @@
 
 <svelte:head>
 	<link rel="icon" href="/icon.svg" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 	<link rel="manifest" href="/manifest.webmanifest" />
 	<meta name="theme-color" content="#8a4b2a" />
 </svelte:head>

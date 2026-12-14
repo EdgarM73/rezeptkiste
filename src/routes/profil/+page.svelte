@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 </script>
@@ -20,15 +21,15 @@
 				dir – und du bleibst angemeldet, wenn das gemeinsame Passwort abgeschaltet wird.
 			</p>
 		{:else}
-			<label>Bisheriges Passwort <input name="current" type="password" required autocomplete="current-password" /></label>
+			<label>Bisheriges Passwort <PasswordInput name="current" required autocomplete="current-password" /></label>
 		{/if}
 		<input type="text" name="username" value={data.name} autocomplete="username" hidden />
 		<label>
 			Neues Passwort
-			<input name="password" type="password" required minlength={data.minPassword} autocomplete="new-password" />
+			<PasswordInput name="password" required minlength={data.minPassword} autocomplete="new-password" />
 			<small class="muted">mindestens {data.minPassword} Zeichen; andere Geräte werden danach abgemeldet</small>
 		</label>
-		<label>Neues Passwort wiederholen <input name="confirm" type="password" required minlength={data.minPassword} autocomplete="new-password" /></label>
+		<label>Neues Passwort wiederholen <PasswordInput name="confirm" required minlength={data.minPassword} autocomplete="new-password" /></label>
 		{#if form?.pwError}<p class="error" role="alert">{form.pwError}</p>{/if}
 		{#if form?.pwOk}<p class="ok" role="status">✓ Passwort gespeichert.{#if form.nowAdmin}{' '}Als erstes Konto bist du jetzt Admin.{/if}</p>{/if}
 		<button class="primary">Passwort speichern</button>

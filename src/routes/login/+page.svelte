@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 </script>
@@ -17,7 +18,7 @@
 			</label>
 			<label>
 				Passwort
-				<input name="password" type="password" autocomplete="current-password" required />
+				<PasswordInput name="password" autocomplete="current-password" required />
 			</label>
 			{#if data.shared}
 				<p class="muted hint">Noch kein eigenes Konto? Dann das gemeinsame Familien-Passwort verwenden.</p>

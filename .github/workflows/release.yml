@@ -1,41 +1,83 @@
-# Legt zu jedem Versions-Tag (v1.2.3) einen GitHub-Release mit automatisch erzeugten Notizen an.
-# Das Docker-Image zum Tag baut parallel .github/workflows/image.yml.
+# Veröffentlicht automatisch ein Release, sobald auf main eine neue Version in package.json steht:
+#   1. Gibt es zur Version (z. B. 1.2.3) noch kein Tag v1.2.3, wird es auf den Commit gesetzt,
+#   2. der GitHub-Release mit Notizen aus den gemergten PRs angelegt
+#   3. und das Docker-Image :1.2.3, :1.2, :1, :latest gebaut (über image.yml).
+# Ablauf für Maintainer also nur: Version per PR erhöhen und mergen.
 #
-# Ablauf: Version per PR in package.json erhöhen, mergen, dann auf main taggen:
-#   git tag v1.2.3 origin/main && git push origin v1.2.3
+# Von Hand gepushte Tags (git tag v1.2.3 && git push origin v1.2.3) gehen weiterhin; dann wird geprüft,
+# dass der Tag zur Version in package.json passt. Das Image baut in dem Fall image.yml selbst.
 name: Release
 
 on:
   push:
+    branches: [main]
     tags: ['v*.*.*']
+  workflow_dispatch:
 
 permissions:
   contents: write
+  packages: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  release:
+  tag:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Tag passt zu package.json
+      - id: tag
+        name: Tag bestimmen bzw. setzen
         run: |
-          tag="${GITHUB_REF_NAME#v}"
-          pkg=$(node -p "require('./package.json').version")
-          if [ "$tag" != "$pkg" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME passt nicht zur Version $pkg in package.json"
-            exit 1
+          version=$(node -p "require('./package.json').version")
+          tag="v$version"
+
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            if [ "$GITHUB_REF_NAME" != "$tag" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME passt nicht zur Version $version in package.json"
+              exit 1
+            fi
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            tagged=$(git show "$tag:package.json" | node -p "JSON.parse(require('fs').readFileSync(0)).version")
+            if [ "$tagged" != "$version" ]; then
+              echo "::warning::Tag $tag gibt es schon, aber auf einem Commit mit Version $tagged. Tag löschen, dann diesen Workflow erneut starten."
+            else
+              echo "Version $version ist schon veröffentlicht – nichts zu tun."
+            fi
+            exit 0
+          fi
+
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
+          echo "Tag $tag auf $GITHUB_SHA gesetzt."
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: tag
+    if: needs.tag.outputs.tag != ''
+    runs-on: ubuntu-latest
+    steps:
       - name: Release anlegen
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.tag.outputs.tag }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            echo "Release $GITHUB_REF_NAME gibt es schon (z. B. über die GitHub-Oberfläche angelegt) – nichts zu tun."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG gibt es schon (z. B. über die GitHub-Oberfläche angelegt) – nichts zu tun."
             exit 0
           fi
-          version="${GITHUB_REF_NAME#v}"
+          version="${TAG#v}"
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           cat > notes.md <<NOTES
           **Docker-Image** (amd64 und arm64; wird parallel gebaut, ist nach einigen Minuten verfügbar):
@@ -49,5 +91,17 @@ jobs:
           NOTES
           prerelease=""
           case "$version" in *-*) prerelease="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Rezeptkiste $version" \
+          gh release create "$TAG" --verify-tag --title "Rezeptkiste $version" \
             --notes-file notes.md --generate-notes $prerelease
+
+  # Ein Tag, das dieser Workflow selbst setzt, startet image.yml nicht (GitHub löst mit dem
+  # Workflow-Token keine weiteren Workflows aus) – deshalb das Image hier bauen.
+  image:
+    needs: tag
+    if: needs.tag.outputs.tag != '' && github.ref_type != 'tag'
+    uses: ./.github/workflows/image.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
+    permissions:
+      contents: read
+      packages: write

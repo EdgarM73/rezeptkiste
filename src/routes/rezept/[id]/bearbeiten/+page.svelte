@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import Photos from '#lib/components/Photos.svelte';
+	import OriginalView from '#lib/components/OriginalView.svelte';
 	import { parseQty, parseRange, qtyToInput } from '#lib/qty.ts';
 	import { UNIT_CODES, unitLabel, type UnitCode } from '#lib/units.ts';
 	import { COURSES, COURSE_LABEL, type Course } from '#lib/course.ts';
@@ -158,7 +158,7 @@
 		<aside class:open={showPhotos}>
 			<div class="sticky">
 				<h2>Original</h2>
-				<Photos photos={r.photos} size="view" />
+				<OriginalView photos={r.photos} />
 			</div>
 		</aside>
 	{/if}
@@ -334,11 +334,21 @@
 			grid-template-columns: minmax(300px, 1fr) 1.3fr;
 			align-items: start;
 		}
+		/* Foto bleibt auf Bildschirmhöhe stehen, während rechts das Formular scrollt –
+		   dafür muss die Spalte so hoch sein wie das Formular */
+		.with-photos aside {
+			align-self: stretch;
+		}
 		.sticky {
 			position: sticky;
 			top: 70px;
-			max-height: calc(100vh - 80px);
+			height: calc(100vh - 80px);
+			display: flex;
+			flex-direction: column;
 			overflow: auto;
+		}
+		.sticky h2 {
+			flex: none;
 		}
 		.toggle {
 			display: none !important;

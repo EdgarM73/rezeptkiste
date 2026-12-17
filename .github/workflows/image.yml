@@ -1,6 +1,7 @@
 # Baut das Docker-Image (amd64 + arm64) und veröffentlicht es auf ghcr.io:
 #   Push auf main   → :main
 #   Tag v1.2.3      → :1.2.3, :1.2, :1, :latest
+#                     (auch wenn release.yml den Tag selbst setzt und diesen Workflow mit `tag` aufruft)
 # Läuft nur in öffentlichen Repositories (private Forks veröffentlichen nichts).
 name: Image
 
@@ -9,13 +10,19 @@ on:
     branches: [main]
     tags: ['v*.*.*']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: Versions-Tag (v1.2.3), für den gebaut wird
+        type: string
+        required: true
 
 permissions:
   contents: read
   packages: write
 
 concurrency:
-  group: image-${{ github.ref }}
+  group: image-${{ inputs.tag || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,6 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
@@ -36,10 +45,11 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}}
+            type=ref,event=branch,enable=${{ !inputs.tag }}
+            type=semver,pattern={{version}},value=${{ inputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ inputs.tag }}
+            type=semver,pattern={{major}},value=${{ inputs.tag }}
+            type=raw,value=latest,enable=${{ inputs.tag != '' && !contains(inputs.tag, '-') }}
           # latest nur für Versions-Tags, nicht für jeden Push auf main
           flavor: latest=auto
           labels: |

@@ -30,16 +30,15 @@ oder `EXTRACTOR=claude` mit `ANTHROPIC_API_KEY` setzen.
 
 ## Releases (für Maintainer)
 
-1. Version per PR erhöhen: `npm version minor --no-git-tag-version` (bzw. `patch`/`major`), committen, mergen.
-2. Auf `main` taggen und pushen:
+Version per PR erhöhen (`npm version minor --no-git-tag-version`, bzw. `patch`/`major`) und mergen – fertig.
 
-   ```bash
-   git fetch origin && git tag v1.2.3 origin/main && git push origin v1.2.3
-   ```
+Den Rest macht `release.yml` beim Push auf `main`: Steht in `package.json` eine Version, zu der es noch kein
+Tag gibt, setzt es das Tag `v1.2.3` auf den Merge-Commit, legt den GitHub-Release mit Notizen aus den
+gemergten PRs an (gruppiert nach den Labels `enhancement`, `bug`, `documentation`; `intern` wird ausgelassen)
+und baut das Image `:1.2.3`, `:1.2`, `:1` und `:latest`. Versionen mit Zusatz (`1.3.0-rc.1`) werden
+Vorab-Releases und ändern `:latest` nicht.
 
-3. Den Rest machen die Actions: `release.yml` prüft, dass der Tag zur Version in `package.json` passt, und
-   legt den GitHub-Release mit Notizen aus den gemergten PRs an (gruppiert nach den Labels `enhancement`,
-   `bug`, `documentation`; `intern` wird ausgelassen). `image.yml` baut das Image `:1.2.3`, `:1.2`, `:1`
-   und `:latest`. Tags mit Zusatz (`v1.3.0-rc.1`) werden Vorab-Releases und ändern `:latest` nicht.
+Von Hand gesetzte Tags gehen weiterhin (`git tag v1.2.3 origin/main && git push origin v1.2.3`); der
+Workflow prüft dann, dass der Tag zur Version in `package.json` passt.
 
 Mit Beiträgen stimmst du zu, dass sie unter der [Apache License 2.0](LICENSE) stehen.

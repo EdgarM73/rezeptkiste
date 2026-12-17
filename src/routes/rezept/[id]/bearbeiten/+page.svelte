@@ -90,6 +90,19 @@
 		focus(`qty-${row.key}`);
 	}
 
+	/** Neue Zutat direkt unter Zeile i (statt unten anfügen und hochschieben) */
+	function insertIngredient(i: number) {
+		const row = newIng();
+		ingredients.splice(i + 1, 0, row);
+		focus(`qty-${row.key}`);
+	}
+
+	function addStep(i = steps.length - 1) {
+		const step = { key: nextKey++, text: '' };
+		steps.splice(i + 1, 0, step);
+		focus(`step-${step.key}`);
+	}
+
 	function addGroup() {
 		const head: GroupRow = { kind: 'group', key: nextKey++, name: '' };
 		ingredients.push(head, newIng());
@@ -275,6 +288,7 @@
 			</ul>
 			{#snippet rowActions(i: number, what: string)}
 				<div class="row-actions">
+					<button type="button" class="icon" onclick={() => insertIngredient(i)} aria-label="Zutat darunter einfügen" title="Zutat darunter einfügen">+</button>
 					<button type="button" class="icon" onclick={() => move(ingredients, i, -1)} aria-label="{what} nach oben" disabled={i === 0}>↑</button>
 					<button type="button" class="icon" onclick={() => move(ingredients, i, 1)} aria-label="{what} nach unten" disabled={i === ingredients.length - 1}>↓</button>
 					<button type="button" class="icon danger" onclick={() => ingredients.splice(i, 1)} aria-label="{what} entfernen">✕</button>
@@ -291,8 +305,9 @@
 			<ol class="steps">
 				{#each steps as s, i (s.key)}
 					<li>
-						<textarea bind:value={s.text} rows="3" aria-label="Schritt {i + 1}"></textarea>
+						<textarea id="step-{s.key}" bind:value={s.text} rows="3" aria-label="Schritt {i + 1}"></textarea>
 						<div class="row-actions">
+							<button type="button" class="icon" onclick={() => addStep(i)} aria-label="Schritt darunter einfügen" title="Schritt darunter einfügen">+</button>
 							<button type="button" class="icon" onclick={() => move(steps, i, -1)} aria-label="Schritt nach oben" disabled={i === 0}>↑</button>
 							<button type="button" class="icon" onclick={() => move(steps, i, 1)} aria-label="Schritt nach unten" disabled={i === steps.length - 1}>↓</button>
 							<button type="button" class="icon danger" onclick={() => steps.splice(i, 1)} aria-label="Schritt entfernen">✕</button>
@@ -300,7 +315,7 @@
 					</li>
 				{/each}
 			</ol>
-			<button type="button" onclick={() => steps.push({ key: nextKey++, text: '' })}>+ Schritt</button>
+			<button type="button" onclick={() => addStep()}>+ Schritt</button>
 		</fieldset>
 
 		<fieldset class="card">

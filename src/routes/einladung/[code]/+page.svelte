@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 </script>
@@ -31,12 +32,12 @@
 				{/if}
 				<label>
 					Passwort
-					<input name="password" type="password" required minlength={data.minPassword} autocomplete="new-password" />
+					<PasswordInput name="password" required minlength={data.minPassword} autocomplete="new-password" />
 					<small class="muted">mindestens {data.minPassword} Zeichen</small>
 				</label>
 				<label>
 					Passwort wiederholen
-					<input name="confirm" type="password" required minlength={data.minPassword} autocomplete="new-password" />
+					<PasswordInput name="confirm" required minlength={data.minPassword} autocomplete="new-password" />
 				</label>
 				{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
 				<button class="primary" type="submit">{data.kind === 'reset' ? 'Passwort speichern' : 'Konto anlegen'}</button>

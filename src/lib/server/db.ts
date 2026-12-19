@@ -172,6 +172,15 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 	`
 	ALTER TABLE persons ADD COLUMN oidc_sub TEXT;
 	CREATE UNIQUE INDEX persons_oidc_sub ON persons(oidc_sub) WHERE oidc_sub IS NOT NULL;
+	`,
+	// 8: Übernahme aus Mealie – welche Mealie-Rezepte schon da sind. Bleibt auch, wenn das Rezept hier
+	// gelöscht wird, damit es beim nächsten Abgleich nicht wiederkommt.
+	`
+	CREATE TABLE mealie_imports (
+		mealie_id TEXT PRIMARY KEY,
+		recipe_id INTEGER REFERENCES recipes(id) ON DELETE SET NULL,
+		imported_at TEXT NOT NULL DEFAULT (datetime('now'))
+	);
 	`
 ];
 

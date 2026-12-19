@@ -203,6 +203,15 @@ Dann erscheint auf der Anmeldeseite „Mit PocketID anmelden“.
   abgeschaltet wird, und ist über das gemeinsame Passwort nicht mehr erreichbar.
 - Gibt es noch keinen Admin, wird das erste Konto mit eigenem Zugang Admin – auch über PocketID.
 
+### Rezepte aus Mealie übernehmen
+
+Wer schon Rezepte in [Mealie](https://mealie.io) hat: `MEALIE_URL` und `MEALIE_TOKEN` setzen (Token in Mealie
+unter *Profil → API-Tokens*). In der *Verwaltung* holt „Rezepte aus Mealie übernehmen“ dann alle Rezepte samt
+Bild – ohne KI, die Felder werden direkt übertragen. Einheiten werden zugeordnet, unbekannte bleiben als
+Notiz an der Zutat. Die Rezepte stehen danach auf „zu prüfen“; Gang und Kategorien ordnet bei Bedarf
+„Rezepte neu einordnen“ nach der festen Liste. Ein zweiter Abgleich holt nur neue Rezepte. Mealie bleibt
+unverändert (nur lesender Zugriff).
+
 ## Was koche ich heute?
 
 Der Würfel auf der Startseite zieht ein zufälliges **Hauptgericht** (Filter: vegetarisch, bis 30 Min.).

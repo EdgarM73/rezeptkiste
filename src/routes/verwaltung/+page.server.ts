@@ -13,7 +13,8 @@ import {
 	setSetting,
 	sharedLoginEnabled
 } from '#lib/server/accounts.ts';
-import { classifyRunning, enqueueClassify, lastClassifyError } from '#lib/server/jobs.ts';
+import { classifyRunning, enqueueClassify, enqueueMealieImport, lastClassifyError, lastMealieRun, mealieRunning } from '#lib/server/jobs.ts';
+import { config } from '#lib/server/config.ts';
 import { countToClassify } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -27,7 +28,10 @@ export const load: PageServerLoad = ({ locals }) => {
 		invites: listInvites().map((i) => ({ ...i, status: inviteStatus(i) })),
 		toClassify: countToClassify(),
 		classifying: classifyRunning(),
-		classifyError: lastClassifyError()
+		classifyError: lastClassifyError(),
+		mealie: config.mealie
+			? { host: new URL(config.mealie.url).host, running: mealieRunning(), last: lastMealieRun() }
+			: null
 	};
 };
 
@@ -69,6 +73,12 @@ export const actions: Actions = {
 		if (locals.user?.role !== 'admin') error(403);
 		enqueueClassify();
 		return { classifyStarted: true };
+	},
+	mealie: ({ locals }) => {
+		if (locals.user?.role !== 'admin') error(403);
+		if (!config.mealie) return fail(400, { error: 'Mealie ist nicht eingerichtet.' });
+		enqueueMealieImport(locals.user.name);
+		return { mealieStarted: true };
 	},
 	shared: async ({ request, locals }) => {
 		if (locals.user?.role !== 'admin') error(403);

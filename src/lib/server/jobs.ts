@@ -13,11 +13,12 @@ import {
 	setDishPhoto,
 	setRecipeStatus
 } from './recipes.ts';
+import { importMealieRecipe, isImported, listMealieRecipes } from './mealie.ts';
 import { ImportError, loadImage, loadRecipePage, type PdfLink } from './webimport.ts';
 
 interface JobRow {
 	id: number;
-	type: 'extract' | 'import' | 'classify';
+	type: 'extract' | 'import' | 'classify' | 'mealie';
 	recipe_id: number | null;
 	payload: string;
 	attempts: number;
@@ -332,6 +333,75 @@ export function lastClassifyError() {
 	return row?.status === 'error' ? row.error : null;
 }
 
+// ---------------------------------------------------------------------------
+// Übernahme aus Mealie
+
+interface MealiePayload {
+	createdBy: string;
+	/** Mealie-IDs, die schon einmal fehlgeschlagen sind – in Folge-Jobs überspringen */
+	failed?: string[];
+}
+
+export interface MealieProgress {
+	total: number;
+	imported: number;
+	failed: number;
+	lastError: string | null;
+}
+
+/** Je Job so viele Rezepte; danach reiht er sich hinten wieder ein, damit Foto-Erkennungen nicht warten. */
+const MEALIE_BATCH = 20;
+
+export function enqueueMealieImport(by: string) {
+	if (mealieRunning()) return;
+	db().prepare(`INSERT INTO jobs (type, payload) VALUES ('mealie', ?)`).run(JSON.stringify({ createdBy: by } satisfies MealiePayload));
+	kick();
+}
+
+export function mealieRunning() {
+	return !!db().prepare(`SELECT 1 FROM jobs WHERE type = 'mealie' AND status IN ('queued', 'running')`).get();
+}
+
+/** Stand des letzten Abgleichs (aus dem letzten fertigen Mealie-Job) */
+export function lastMealieRun(): (MealieProgress & { status: string; finished_at: string | null }) | null {
+	const row = db()
+		.prepare(`SELECT status, error, result, finished_at FROM jobs WHERE type = 'mealie' AND status IN ('done', 'error') ORDER BY id DESC LIMIT 1`)
+		.get() as { status: string; error: string | null; result: string | null; finished_at: string | null } | undefined;
+	if (!row) return null;
+	const p = row.result ? (JSON.parse(row.result) as MealieProgress) : { total: 0, imported: 0, failed: 0, lastError: null };
+	return { ...p, lastError: row.error ?? p.lastError, status: row.status, finished_at: row.finished_at };
+}
+
+async function runMealie(job: JobRow) {
+	const payload = JSON.parse(job.payload) as MealiePayload;
+	const failed = new Set(payload.failed ?? []);
+	const all = await listMealieRecipes();
+	const open = all.filter((r) => !failed.has(r.id) && !isImported(r.id));
+	let lastError: string | null = null;
+	for (const r of open.slice(0, MEALIE_BATCH)) {
+		try {
+			await importMealieRecipe(r.slug, payload.createdBy);
+		} catch (err) {
+			lastError = `${r.slug}: ${err instanceof Error ? err.message : String(err)}`;
+			console.warn(`Mealie ${lastError}`);
+			failed.add(r.id);
+		}
+	}
+	const progress: MealieProgress = {
+		total: all.length,
+		imported: all.filter((r) => isImported(r.id)).length,
+		failed: failed.size,
+		lastError
+	};
+	db().prepare('UPDATE jobs SET result = ? WHERE id = ?').run(JSON.stringify(progress), job.id);
+	console.log(`Mealie: ${progress.imported} von ${progress.total} übernommen, ${progress.failed} fehlgeschlagen`);
+	if (open.length > MEALIE_BATCH) {
+		db()
+			.prepare(`INSERT INTO jobs (type, payload) VALUES ('mealie', ?)`)
+			.run(JSON.stringify({ createdBy: payload.createdBy, failed: [...failed] } satisfies MealiePayload));
+	}
+}
+
 async function runClassify() {
 	const tried = new Set<number>();
 	for (;;) {
@@ -365,6 +435,7 @@ async function tick() {
 				if (job.type === 'extract') await runExtract(job);
 				else if (job.type === 'import') await runImport(job);
 				else if (job.type === 'classify') await runClassify();
+				else if (job.type === 'mealie') await runMealie(job);
 				console.log(`Job ${job.id} fertig nach ${((Date.now() - started) / 1000).toFixed(1)} s`);
 				db().prepare(`UPDATE jobs SET status = 'done', finished_at = datetime('now') WHERE id = ?`).run(job.id);
 			} catch (err) {

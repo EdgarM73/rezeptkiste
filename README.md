@@ -10,7 +10,8 @@ Die Originalfotos bleiben immer erhalten.
 
 ## Was sie kann
 
-- **Erfassen:** Foto(s) einer Rezeptseite (auch mehrere Seiten oder mehrere Rezepte pro Seite), Text einfügen
+- **Erfassen:** Foto(s) einer Rezeptseite (auch mehrere Seiten oder mehrere Rezepte pro Seite), PDF (auch
+  eingescannt, bis 12 MB und 50 Seiten, per Upload oder Link), Text einfügen
   oder Webseite importieren. Die KI liest Titel, Zutaten, Schritte, Zeiten und Kategorien aus – auch
   Fraktur und alte Handschrift.
 - **Kochen:** Portionsrechner, Umrechnung alter und amerikanischer Einheiten, Schritte abhaken,
@@ -182,7 +183,7 @@ lokales Modell, z. B. Ollama (`OPENAI_BASE_URL=http://<rechner>:11434/v1`, ohne 
 Bilder verstehen und strukturierte Ausgabe (JSON Schema) unterstützen. Microsoft Copilot selbst hat keine
 solche Schnittstelle; die Modelle dahinter gibt es über Azure OpenAI.
 
-**Was das Haus verlässt:** Beim Erkennen gehen die Rezeptfotos bzw. der Text an den gewählten
+**Was das Haus verlässt:** Beim Erkennen gehen die Rezeptfotos, PDFs bzw. der Text an den gewählten
 KI-Anbieter, beim Neu-Einordnen nur Rezepttexte. Alles andere – Konten, Rezepte, Fotos – bleibt auf dem
 eigenen Server; die App lädt keine Schriften, Skripte oder Tracker von außen. Bei der kostenlosen
 Gemini-Stufe darf Google Eingaben zur Produktverbesserung nutzen; wer das nicht will, nimmt die bezahlte

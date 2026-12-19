@@ -46,6 +46,10 @@ export interface MealieRecipe {
 	performTime?: string | null;
 	cookTime?: string | null;
 	totalTime?: string | null;
+	/** ab Mealie 3: dieselben Zeiten in Sekunden */
+	prepTimeSeconds?: number | null;
+	performTimeSeconds?: number | null;
+	totalTimeSeconds?: number | null;
 	recipeCategory?: MealieNamed[] | null;
 	tags?: MealieNamed[] | null;
 	recipeIngredient?: MealieIngredient[] | null;
@@ -161,9 +165,11 @@ function ingredients(r: MealieRecipe): Ingredient[] {
 		const food = ing.food?.name?.trim() || null;
 		const original = (ing.originalText || ing.display || '').trim();
 		// Ohne erfasste Menge/Zutat steht alles im Text – den zerlegen wir selbst
-		if (unstructured || ing.disableAmount || (!food && !ing.unit && !ing.quantity)) {
+		// (Ungeparste Zeilen haben je nach Version Menge 0 oder 1 – ohne Einheit und Zutat zählt nur der Text.)
+		if (unstructured || ing.disableAmount || (!food && !ing.unit)) {
 			const line = note || original;
-			if (line) out.push({ ...parseIngredientLine(line, group), original: original || line });
+			if (!line) continue;
+			out.push({ ...parseIngredientLine(line, group), original: original || line });
 			continue;
 		}
 		const unitName = ing.unit?.name?.trim() || null;
@@ -177,6 +183,10 @@ function ingredients(r: MealieRecipe): Ingredient[] {
 		out.push({ group, qty, qty_max: null, unit: unit ?? (qty && !extra ? 'piece' : null), item, note: itemNote, original: original || composed });
 	}
 	return out;
+}
+
+function seconds(v: number | null | undefined): number | null {
+	return v && v > 0 ? Math.round(v / 60) : null;
 }
 
 /** „1 hour 30 minutes“, „1 Std. 30 Min.“, „45 min“, „PT1H30M“, „90“ → Minuten */
@@ -242,9 +252,9 @@ export function mealieToInput(r: MealieRecipe): RecipeInput {
 		.map((n) => [n.title?.trim(), n.text?.trim()].filter(Boolean).join('\n'))
 		.filter(Boolean)
 		.join('\n\n');
-	const prep = parseDuration(r.prepTime);
-	const cook = parseDuration(r.performTime) ?? parseDuration(r.cookTime);
-	const total = parseDuration(r.totalTime);
+	const prep = seconds(r.prepTimeSeconds) ?? parseDuration(r.prepTime);
+	const cook = seconds(r.performTimeSeconds) ?? parseDuration(r.performTime) ?? parseDuration(r.cookTime);
+	const total = seconds(r.totalTimeSeconds) ?? parseDuration(r.totalTime);
 	const { qty, unit } = servings(r);
 	return {
 		title: r.name?.trim() || r.slug,

@@ -37,6 +37,11 @@ export const config = {
 	/** bei lokalen Modellen meist nicht nötig */
 	openaiApiKey: process.env.OPENAI_API_KEY || undefined,
 	extractorEffort: env('EXTRACTOR_EFFORT', 'high') as 'low' | 'medium' | 'high' | 'xhigh' | 'max',
+	/** Rezepte aus einer Mealie-Instanz übernehmen (Verwaltung); null = aus */
+	mealie:
+		process.env.MEALIE_URL && process.env.MEALIE_TOKEN
+			? { url: process.env.MEALIE_URL.replace(/\/+$/, ''), token: process.env.MEALIE_TOKEN }
+			: null,
 	/** Anmeldung über einen OpenID-Connect-Anbieter (z. B. PocketID); null = aus */
 	oidc:
 		process.env.OIDC_ISSUER && process.env.OIDC_CLIENT_ID

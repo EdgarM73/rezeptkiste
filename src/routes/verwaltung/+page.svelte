@@ -114,6 +114,39 @@
 </section>
 
 <section class="card stack">
+	<h2>Aus Mealie übernehmen</h2>
+	{#if data.mealie}
+		<p>
+			Holt alle Rezepte aus Mealie (<code>{data.mealie.host}</code>) samt Bild und legt sie hier als „zu prüfen“
+			an – ohne KI. Schon übernommene Rezepte werden übersprungen, auch wenn sie hier inzwischen gelöscht sind.
+			Mealie selbst bleibt unverändert.
+		</p>
+		{#if data.mealie.running}
+			<p class="muted"><strong>Läuft gerade …</strong> Seite später neu laden.</p>
+			{#if data.mealie.last?.status === 'done' && data.mealie.last.total}<p class="muted">Bisher {data.mealie.last.imported} von {data.mealie.last.total} übernommen.</p>{/if}
+		{:else}
+			{#if data.mealie.last}
+				{#if data.mealie.last.status === 'done'}<p class="muted">
+					Letzter Abgleich: {data.mealie.last.imported} von {data.mealie.last.total} Rezepten übernommen{data.mealie.last
+						.failed
+						? `, ${data.mealie.last.failed} fehlgeschlagen`
+						: ''}.
+				</p>{/if}
+				{#if data.mealie.last.lastError}<p class="error">Letzter Fehler: {data.mealie.last.lastError}</p>{/if}
+			{/if}
+			<form method="POST" action="?/mealie">
+				<button>{data.mealie.last ? 'Neue Rezepte aus Mealie holen' : 'Rezepte aus Mealie übernehmen'}</button>
+			</form>
+		{/if}
+	{:else}
+		<p class="muted">
+			Nicht eingerichtet. Dafür in der Konfiguration <code>MEALIE_URL</code> (Adresse der Mealie-Instanz) und
+			<code>MEALIE_TOKEN</code> (in Mealie unter <em>Profil → API-Tokens</em> erzeugen) setzen.
+		</p>
+	{/if}
+</section>
+
+<section class="card stack">
 	<h2>Gang und Kategorien</h2>
 	<p>
 		Kategorien kommen aus einer festen Liste in Gruppen (Ernährung, Küche, Hauptzutat, Art, Anlass). Neue Rezepte

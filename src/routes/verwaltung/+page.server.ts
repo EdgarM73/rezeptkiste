@@ -13,12 +13,13 @@ import {
 	setSetting,
 	sharedLoginEnabled
 } from '#lib/server/accounts.ts';
+import { aboutInstallation } from '#lib/server/about.ts';
 import { classifyRunning, enqueueClassify, lastClassifyError } from '#lib/server/jobs.ts';
 import { countToClassify } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // Zugriff nur für Admins – zusätzlich in hooks.server.ts abgesichert
-export const load: PageServerLoad = ({ locals }) => {
+export const load: PageServerLoad = async ({ locals }) => {
 	if (locals.user?.role !== 'admin') error(403);
 	return {
 		me: locals.user.id,
@@ -27,7 +28,8 @@ export const load: PageServerLoad = ({ locals }) => {
 		invites: listInvites().map((i) => ({ ...i, status: inviteStatus(i) })),
 		toClassify: countToClassify(),
 		classifying: classifyRunning(),
-		classifyError: lastClassifyError()
+		classifyError: lastClassifyError(),
+		about: await aboutInstallation()
 	};
 };
 

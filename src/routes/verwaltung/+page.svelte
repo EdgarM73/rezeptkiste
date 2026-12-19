@@ -1,8 +1,28 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import ShareLink from '#lib/components/ShareLink.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	// Uhrzeiten erst im Browser formatieren – in seiner Zeitzone, nicht in der des Servers
+	let mounted = $state(false);
+	onMount(() => (mounted = true));
+	const dateTime = (iso: string | null) =>
+		iso && mounted ? new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+	function since(iso: string) {
+		const min = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
+		if (min < 60) return `${min} min`;
+		const h = Math.floor(min / 60);
+		if (h < 48) return `${h} h ${min % 60} min`;
+		return `${Math.floor(h / 24)} Tagen`;
+	}
+	const bytes = (n: number) =>
+		n >= 1024 ** 3
+			? `${(n / 1024 ** 3).toLocaleString('de-DE', { maximumFractionDigits: 1 })} GB`
+			: n >= 1024 ** 2
+				? `${Math.round(n / 1024 ** 2).toLocaleString('de-DE')} MB`
+				: `${Math.max(1, Math.round(n / 1024)).toLocaleString('de-DE')} KB`;
+	const n = (v: number, one: string, many: string) => `${v.toLocaleString('de-DE')} ${v === 1 ? one : many}`;
 	const date = (s: string | null) => (s ? new Date(s + 'Z').toLocaleDateString('de-DE') : '–');
 	let withoutPassword = $derived(data.accounts.filter((a) => !a.has_password && !a.disabled).length);
 </script>
@@ -137,6 +157,53 @@
 	</section>
 {/if}
 
+<section class="card about">
+	<h2>Über diese Installation</h2>
+	<dl>
+		<dt>Version</dt>
+		<dd>
+			<strong>{data.about.version}</strong>
+			{#if data.about.commit}
+				<span class="muted">(Commit {data.about.commit}{#if data.about.built && mounted}, gebaut {dateTime(data.about.built)}{/if})</span>
+			{:else}
+				<span class="muted">(Entwicklung)</span>
+			{/if}
+			<br /><a href="https://github.com/asautermeister/rezeptkiste/releases" target="_blank" rel="noopener">Alle Versionen und Änderungen</a>
+		</dd>
+		<dt>Läuft seit</dt>
+		<dd>{#if mounted}{dateTime(data.about.startedAt)} <span class="muted">({since(data.about.startedAt)})</span>{/if}</dd>
+		<dt>Rezept-Erkennung</dt>
+		<dd>
+			{data.about.extractor.label}{#if data.about.extractor.model}{' '}· {data.about.extractor.model}{/if}
+			{#if data.about.extractor.detail}<br /><span class="muted">{data.about.extractor.detail}</span>{/if}
+		</dd>
+		<dt>Hintergrund</dt>
+		<dd>
+			{data.about.jobs.queued ? `${data.about.jobs.queued} in Arbeit` : 'nichts in Arbeit'} ·
+			<span class:error-text={data.about.jobs.errors7d > 0}>{n(data.about.jobs.errors7d, 'Fehler', 'Fehler')} in 7 Tagen</span>
+		</dd>
+		<dt>Bestand</dt>
+		<dd>
+			{n(data.about.stock.recipes, 'Rezept', 'Rezepte')} · {n(data.about.stock.photos, 'Foto', 'Fotos')} ·
+			{n(data.about.stock.persons, 'Person', 'Personen')}
+		</dd>
+		<dt>Speicher</dt>
+		<dd>Fotos {bytes(data.about.storage.photos)} · Datenbank {bytes(data.about.storage.db)}</dd>
+		<dt>Datenbank</dt>
+		<dd>
+			Schema-Version {data.about.schema.current}{#if data.about.schema.current !== data.about.schema.latest}
+				<span class="error-text">(erwartet {data.about.schema.latest})</span>{/if}
+		</dd>
+		<dt>Anmeldung</dt>
+		<dd>
+			Gemeinsames Passwort {data.about.login.shared ? 'an' : 'aus'} ·
+			{n(data.about.login.ownLogins, 'eigener Zugang', 'eigene Zugänge')}
+		</dd>
+		<dt>Laufzeit</dt>
+		<dd>Node.js {data.about.node}</dd>
+	</dl>
+</section>
+
 <style>
 	section {
 		margin-bottom: 2rem;
@@ -180,5 +247,33 @@
 	}
 	.small {
 		font-size: 0.88rem;
+	}
+	.about h2 {
+		margin: 0 0 0.75rem;
+	}
+	.about dl {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: 0.5rem 1.25rem;
+		margin: 0;
+	}
+	.about dt {
+		color: var(--muted);
+	}
+	.about dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+	.error-text {
+		color: var(--danger);
+	}
+	@media (max-width: 520px) {
+		.about dl {
+			grid-template-columns: 1fr;
+			gap: 0.1rem;
+		}
+		.about dd {
+			margin-bottom: 0.6rem;
+		}
 	}
 </style>

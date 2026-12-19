@@ -1,7 +1,22 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
+	import { COLOR_MODES, THEMES } from '#lib/themes.ts';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
+
+	// Darstellung: sofort anzeigen und im Hintergrund speichern
+	let appearanceForm: HTMLFormElement | undefined = $state();
+	// beschreibbar abgeleitet: folgt dem gespeicherten Wert, die Auswahl überschreibt ihn bis zum Speichern
+	let theme = $derived(data.user!.theme);
+	let mode = $derived(data.user!.colorMode);
+	let saved = $state(false);
+	function saveAppearance() {
+		document.documentElement.dataset.theme = theme;
+		document.documentElement.dataset.mode = mode;
+		saved = false;
+		appearanceForm?.requestSubmit();
+	}
 </script>
 
 <svelte:head><title>Mein Profil · Rezeptkiste</title></svelte:head>
@@ -44,6 +59,48 @@
 		<button>Name speichern</button>
 	</form>
 
+	<form
+		method="POST"
+		action="?/appearance"
+		class="card stack"
+		id="darstellung"
+		bind:this={appearanceForm}
+		use:enhance={() =>
+			async ({ result, update }) => {
+				await update({ reset: false });
+				saved = result.type === 'success';
+			}}
+	>
+		<h2>Darstellung</h2>
+		<fieldset>
+			<legend>Farbe</legend>
+			<div class="swatches">
+				{#each THEMES as t (t.key)}
+					<label class="swatch">
+						<input class="visually-hidden" type="radio" name="theme" value={t.key} bind:group={theme} onchange={saveAppearance} />
+						<span class="dot" style="background: linear-gradient(135deg, {t.light} 50%, {t.dark} 50%)" aria-hidden="true"></span>
+						<span>{t.label}</span>
+					</label>
+				{/each}
+			</div>
+		</fieldset>
+		<fieldset>
+			<legend>Hell oder dunkel</legend>
+			<div class="modes">
+				{#each COLOR_MODES as m (m.key)}
+					<label>
+						<input class="visually-hidden" type="radio" name="mode" value={m.key} bind:group={mode} onchange={saveAppearance} />
+						<span>{m.label}</span>
+					</label>
+				{/each}
+			</div>
+		</fieldset>
+		<p class="muted small">Gilt für dich auf allen Geräten. Die anderen behalten ihre eigene Auswahl.</p>
+		{#if form && 'appearanceError' in form}<p class="error" role="alert">{form.appearanceError}</p>{/if}
+		{#if saved}<p class="ok" role="status">✓ Gespeichert.</p>{/if}
+		<noscript><button>Speichern</button></noscript>
+	</form>
+
 	<form method="POST" action="?/others" class="card stack">
 		<h2>Angemeldete Geräte</h2>
 		<p class="muted small">Handy verloren oder an einem fremden Rechner angemeldet? Hier meldest du alle anderen Geräte ab – dieses bleibt angemeldet.</p>
@@ -72,6 +129,80 @@
 	}
 	.stack button {
 		justify-self: start;
+	}
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	fieldset {
+		border: 0;
+		padding: 0;
+		margin: 0;
+		min-width: 0;
+	}
+	legend {
+		font-weight: 600;
+		padding: 0;
+		margin-bottom: 0.5rem;
+	}
+	.swatches {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 4.5rem));
+		gap: 0.25rem;
+	}
+	.swatch {
+		display: grid;
+		justify-items: center;
+		gap: 0.3rem;
+		padding: 0.3rem 0;
+		font-size: 0.8rem;
+		font-weight: 400;
+		cursor: pointer;
+	}
+	.dot {
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		border: 1px solid var(--border);
+	}
+	.swatch:has(input:checked) .dot {
+		box-shadow:
+			0 0 0 3px var(--surface),
+			0 0 0 5px var(--text);
+	}
+	.swatch:has(input:checked) {
+		font-weight: 700;
+	}
+	.swatch:has(input:focus-visible) .dot,
+	.modes label:has(input:focus-visible) {
+		outline: 2px solid var(--accent);
+		outline-offset: 4px;
+	}
+	.modes {
+		display: inline-flex;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		overflow: hidden;
+	}
+	.modes label {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 0.9rem;
+		font-weight: 400;
+		cursor: pointer;
+	}
+	.modes label + label {
+		border-left: 1px solid var(--border);
+	}
+	.modes label:has(input:checked) {
+		background: var(--accent);
+		color: var(--accent-contrast);
+		font-weight: 600;
 	}
 	.small,
 	label small {

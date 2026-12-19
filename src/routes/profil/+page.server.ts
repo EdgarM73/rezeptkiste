@@ -5,11 +5,13 @@ import {
 	MIN_PASSWORD,
 	passwordProblem,
 	renameAccount,
+	setAppearance,
 	setPassword,
 	verifyPassword,
 	type Account
 } from '#lib/server/accounts.ts';
 import { db } from '#lib/server/db.ts';
+import { isColorMode, isTheme } from '#lib/themes.ts';
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -20,6 +22,14 @@ export const load: PageServerLoad = ({ locals }) => {
 };
 
 export const actions: Actions = {
+	appearance: async ({ request, locals }) => {
+		const f = await request.formData();
+		const theme = f.get('theme');
+		const mode = f.get('mode');
+		if (!isTheme(theme) || !isColorMode(mode)) return fail(400, { appearanceError: 'Unbekannte Auswahl.' });
+		setAppearance(locals.user!.id, theme, mode);
+		return { appearanceOk: true };
+	},
 	name: async ({ request, locals }) => {
 		const name = String((await request.formData()).get('name') ?? '');
 		const error = renameAccount(locals.user!.id, name);

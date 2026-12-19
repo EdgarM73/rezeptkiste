@@ -167,7 +167,12 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 	(db) => {
 		db.exec('ALTER TABLE recipes ADD COLUMN tags_version INTEGER NOT NULL DEFAULT 0');
 		normalizeAllTags(db);
-	}
+	},
+	// 7: Darstellung pro Person – Farbvariante und Hell/Dunkel (NULL = Standard)
+	`
+	ALTER TABLE persons ADD COLUMN theme TEXT;
+	ALTER TABLE persons ADD COLUMN color_mode TEXT;
+	`
 ];
 
 /** Stand der Datenbank (user_version) und Zahl der Migrationen dieser Version */

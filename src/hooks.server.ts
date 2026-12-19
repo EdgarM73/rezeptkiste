@@ -3,6 +3,7 @@ import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { findAccount, getAccount, sharedLoginEnabled, touchLastSeen, type Account } from '#lib/server/accounts.ts';
 import { createSessionToken, readSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import { startWorker } from '#lib/server/jobs.ts';
+import { DEFAULT_THEME, isColorMode, isTheme } from '#lib/themes.ts';
 
 export const init: ServerInit = () => {
 	startWorker();
@@ -32,7 +33,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (account && !account.password_hash && !sharedLoginEnabled()) account = undefined;
 
 	event.locals.user = account
-		? { id: account.id, name: account.name, role: account.role, hasPassword: !!account.password_hash }
+		? {
+				id: account.id,
+				name: account.name,
+				role: account.role,
+				hasPassword: !!account.password_hash,
+				theme: isTheme(account.theme) ? account.theme : DEFAULT_THEME,
+				colorMode: isColorMode(account.color_mode) ? account.color_mode : 'auto'
+			}
 		: null;
 	if (account && Date.now() - (lastTouch.get(account.id) ?? 0) > 600_000) {
 		lastTouch.set(account.id, Date.now());
@@ -49,7 +57,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 		redirect(303, '/');
 	}
 
-	const response = await resolve(event);
+	// Darstellung schon im ausgelieferten HTML setzen – kein Aufblitzen, kein Inline-Skript (CSP)
+	const user = event.locals.user;
+	const response = await resolve(event, {
+		transformPageChunk: ({ html }) =>
+			user ? html.replace('<html lang="de">', `<html lang="de" data-theme="${user.theme}" data-mode="${user.colorMode}">`) : html
+	});
 	response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	// same-origin: fremde Seiten sehen keine Adressen (auch keine Einladungscodes). Nicht „no-referrer“ –

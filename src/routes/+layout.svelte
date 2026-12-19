@@ -81,9 +81,17 @@
 	{@render children()}
 </main>
 
-{#if data.user}<TimerBar />{/if}
+{#if data.user}
+	<footer class="muted">Rezeptkiste {__APP_VERSION__}</footer>
+	<TimerBar />
+{/if}
 
 <style>
+	footer {
+		text-align: center;
+		font-size: 0.8rem;
+		padding: 1.5rem 1rem 2rem;
+	}
 	.top {
 		position: sticky;
 		top: 0;

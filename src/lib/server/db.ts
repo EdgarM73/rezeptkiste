@@ -170,6 +170,11 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 	}
 ];
 
+/** Stand der Datenbank (user_version) und Zahl der Migrationen dieser Version */
+export function schemaVersion() {
+	return { current: db().pragma('user_version', { simple: true }) as number, latest: migrations.length };
+}
+
 function open() {
 	fs.mkdirSync(config.dataDir, { recursive: true });
 	const db = new Database(config.dbPath);

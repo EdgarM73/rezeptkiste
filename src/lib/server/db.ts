@@ -172,6 +172,11 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 	`
 	ALTER TABLE persons ADD COLUMN theme TEXT;
 	ALTER TABLE persons ADD COLUMN color_mode TEXT;
+	`,
+	// 8: Anmeldung über OpenID Connect (z. B. PocketID) – Kennung „sub“ des Anbieters
+	`
+	ALTER TABLE persons ADD COLUMN oidc_sub TEXT;
+	CREATE UNIQUE INDEX persons_oidc_sub ON persons(oidc_sub) WHERE oidc_sub IS NOT NULL;
 	`
 ];
 

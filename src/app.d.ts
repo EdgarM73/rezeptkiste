@@ -3,7 +3,14 @@ declare global {
 	const __APP_VERSION__: string;
 	namespace App {
 		interface Locals {
-			user: { id: number; name: string; role: 'admin' | 'member'; hasPassword: boolean } | null;
+			user: {
+				id: number;
+				name: string;
+				role: 'admin' | 'member';
+				hasPassword: boolean;
+				theme: import('#lib/themes.ts').Theme;
+				colorMode: import('#lib/themes.ts').ColorMode;
+			} | null;
 		}
 	}
 }

@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
+import { DEFAULT_THEME, type ColorMode, type Theme } from '#lib/themes.ts';
 import { db } from './db.ts';
 
 /**
@@ -18,6 +19,9 @@ export interface Account {
 	disabled: number;
 	session_version: number;
 	password_hash: string | null;
+	/** Farbvariante und Hell/Dunkel; NULL = Standard */
+	theme: string | null;
+	color_mode: string | null;
 	last_seen_at: string | null;
 	created_at: string;
 }
@@ -64,7 +68,7 @@ export function passwordProblem(pw: string, confirm: string): string | null {
 // ---------------------------------------------------------------------------
 // Personen
 
-const SELECT = `SELECT id, name, role, disabled, session_version, password_hash, last_seen_at, created_at FROM persons`;
+const SELECT = `SELECT id, name, role, disabled, session_version, password_hash, theme, color_mode, last_seen_at, created_at FROM persons`;
 
 export function getAccount(id: number) {
 	return db().prepare(`${SELECT} WHERE id = ?`).get(id) as Account | undefined;
@@ -131,6 +135,13 @@ export function claimName(name: string): { account?: Account; error?: string } {
 	}
 	const row = db().prepare(`INSERT INTO persons (name) VALUES (?) RETURNING id`).get(clean) as { id: number };
 	return { account: getAccount(row.id)! };
+}
+
+/** Darstellung speichern (nur bekannte Werte, sonst Standard). */
+export function setAppearance(id: number, theme: Theme, mode: ColorMode) {
+	db()
+		.prepare('UPDATE persons SET theme = ?, color_mode = ? WHERE id = ?')
+		.run(theme === DEFAULT_THEME ? null : theme, mode === 'auto' ? null : mode, id);
 }
 
 export function renameAccount(id: number, name: string): string | null {

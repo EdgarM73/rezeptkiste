@@ -3,6 +3,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import TimerBar from '#lib/components/TimerBar.svelte';
+	import { DARK_BAR, DEFAULT_THEME, themeColor } from '#lib/themes.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
@@ -24,6 +25,19 @@
 		};
 	});
 
+	// Darstellung nach dem Speichern im Profil (oder nach An-/Abmelden) ohne Neuladen übernehmen;
+	// beim ersten Laden setzt sie schon der Server (hooks.server.ts)
+	$effect(() => {
+		const root = document.documentElement;
+		if (data.user) {
+			root.dataset.theme = data.user.theme;
+			root.dataset.mode = data.user.colorMode;
+		} else {
+			delete root.dataset.theme;
+			delete root.dataset.mode;
+		}
+	});
+
 	let initial = $derived(data.user?.name.trim().charAt(0).toUpperCase() || '?');
 </script>
 
@@ -31,7 +45,13 @@
 	<link rel="icon" href="/icon.svg" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 	<link rel="manifest" href="/manifest.webmanifest" />
-	<meta name="theme-color" content="#8a4b2a" />
+	<!-- Farbe der Browser-Leiste am Handy: Akzent im Hellen, Fläche im Dunkeln -->
+	{#if (data.user?.colorMode ?? 'auto') === 'auto'}
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content={themeColor(data.user?.theme ?? DEFAULT_THEME)} />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content={DARK_BAR} />
+	{:else}
+		<meta name="theme-color" content={data.user?.colorMode === 'dunkel' ? DARK_BAR : themeColor(data.user?.theme ?? DEFAULT_THEME)} />
+	{/if}
 </svelte:head>
 
 {#if data.user}

@@ -36,6 +36,11 @@ blocked.addAddress('::', 'ipv6');
 blocked.addAddress('::1', 'ipv6');
 blocked.addSubnet('fc00::', 7, 'ipv6');
 blocked.addSubnet('fe80::', 10, 'ipv6');
+// Veraltete IPv4-kompatible Adressen (::a.b.c.d); Node behandelt sie getrennt von ::ffff:0:0/96
+blocked.addSubnet('::', 96, 'ipv6');
+// NAT64 für lokale Zwecke (RFC 8215) und Teredo (IPv4-Adresse verschleiert eingebettet)
+blocked.addSubnet('64:ff9b:1::', 48, 'ipv6');
+blocked.addSubnet('2001::', 32, 'ipv6');
 // Kein eigener Eintrag für ::ffff:0:0/96: Node prüft IPv4-in-IPv6-Adressen ohnehin gegen die
 // IPv4-Regeln, und ein solcher Eintrag würde jede IPv4-Adresse sperren.
 
@@ -44,14 +49,54 @@ const allowPrivate = process.env.WEBIMPORT_ALLOW_PRIVATE === '1';
 
 export class ImportError extends Error {}
 
+/** IPv6-Adresse als 16 Bytes (auch mit :: und eingebetteter IPv4-Schreibweise). */
+function ipv6Bytes(address: string): number[] | null {
+	let addr = address.split('%')[0];
+	const v4 = /(\d+\.\d+\.\d+\.\d+)$/.exec(addr);
+	if (v4) {
+		const p = v4[1].split('.').map(Number);
+		addr = addr.slice(0, -v4[1].length) + `${((p[0] << 8) | p[1]).toString(16)}:${((p[2] << 8) | p[3]).toString(16)}`;
+	}
+	const [head, tail] = addr.split('::');
+	const h = head ? head.split(':') : [];
+	const t = tail !== undefined && tail ? tail.split(':') : [];
+	const groups = tail === undefined ? h : [...h, ...Array(8 - h.length - t.length).fill('0'), ...t];
+	if (groups.length !== 8) return null;
+	return groups.flatMap((g) => {
+		const n = parseInt(g || '0', 16);
+		return [n >> 8, n & 0xff];
+	});
+}
+
+/**
+ * In IPv6 eingebettete IPv4-Adresse, die ein Übersetzer ins IPv4-Netz weiterreicht:
+ * NAT64 (64:ff9b::/96, RFC 6052) und 6to4 (2002::/16). Sie wird gegen die IPv4-Regeln geprüft,
+ * damit öffentliche Seiten über NAT64 erreichbar bleiben, interne aber nicht.
+ */
+function embeddedIPv4(address: string): string | null {
+	const b = ipv6Bytes(address);
+	if (!b) return null;
+	const nat64 = [0x00, 0x64, 0xff, 0x9b, 0, 0, 0, 0, 0, 0, 0, 0];
+	if (nat64.every((v, i) => b[i] === v)) return b.slice(12).join('.');
+	if (b[0] === 0x20 && b[1] === 0x02) return b.slice(2, 6).join('.');
+	return null;
+}
+
+function checkBlocked(address: string) {
+	if (!net.isIPv6(address)) return blocked.check(address, 'ipv4');
+	if (blocked.check(address, 'ipv6')) return true;
+	const v4 = embeddedIPv4(address);
+	return v4 !== null && blocked.check(v4, 'ipv4');
+}
+
 /** Für Tests: ist die Adresse für den Import erlaubt? */
 export function isPublicAddress(address: string) {
-	return !blocked.check(address, net.isIPv6(address) ? 'ipv6' : 'ipv4');
+	return !checkBlocked(address);
 }
 
 function isBlocked(address: string) {
 	if (allowPrivate) return false;
-	return blocked.check(address, net.isIPv6(address) ? 'ipv6' : 'ipv4');
+	return checkBlocked(address);
 }
 
 /**

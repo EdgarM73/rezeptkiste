@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { createOidcAccount, findAccountByOidc, getAccount, linkOidc } from '#lib/server/accounts.ts';
 import { finishLogin, OidcError } from '#lib/server/oidc.ts';
-import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
+import { createSessionToken, safeNext, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import type { RequestHandler } from './$types';
 
 /** Rückkehr vom Anmelde-Anbieter: anmelden (Konto bei Bedarf anlegen) oder verknüpfen. */
@@ -34,5 +34,5 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 
 	account = getAccount(account.id)!;
 	cookies.set(SESSION_COOKIE, createSessionToken(account.id, account.session_version), sessionCookieOptions(url.protocol === 'https:'));
-	redirect(303, isNew ? '/?willkommen=1' : flow.next);
+	redirect(303, isNew ? '/?willkommen=1' : safeNext(flow.next));
 };

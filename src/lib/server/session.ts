@@ -41,6 +41,15 @@ export function readSessionToken(token: string | undefined): Session | null {
 	}
 }
 
+/**
+ * Ziel nach der Anmeldung: nur Pfade auf dieser Seite. Browser lesen „/\“ wie „//“ (fremde Adresse),
+ * Steuerzeichen werden beim Auswerten entfernt – beides führt sonst zu Fehler 500 beim Weiterleiten.
+ */
+export function safeNext(next: string | null | undefined) {
+	if (!next || !next.startsWith('/') || next.startsWith('//') || /[\\\u0000-\u001f\u007f]/.test(next)) return '/';
+	return next;
+}
+
 /** Beliebige Daten signiert in ein Cookie packen (z. B. Zwischenstand der PocketID-Anmeldung). */
 export function signData(data: unknown) {
 	const payload = Buffer.from(JSON.stringify(data)).toString('base64url');

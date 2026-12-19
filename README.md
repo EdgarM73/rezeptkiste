@@ -218,7 +218,8 @@ unter *Profil → API-Tokens*). In der *Verwaltung* holt „Rezepte aus Mealie �
 Bild – ohne KI, die Felder werden direkt übertragen. Einheiten werden zugeordnet, unbekannte bleiben als
 Notiz an der Zutat. Die Rezepte stehen danach auf „zu prüfen“; Gang und Kategorien ordnet bei Bedarf
 „Rezepte neu einordnen“ nach der festen Liste. Ein zweiter Abgleich holt nur neue Rezepte. Mealie bleibt
-unverändert (nur lesender Zugriff).
+unverändert (nur lesender Zugriff). Welche Endpunkte und Felder genutzt werden, steht in
+[docs/mealie-api.md](docs/mealie-api.md).
 
 ## Was koche ich heute?
 

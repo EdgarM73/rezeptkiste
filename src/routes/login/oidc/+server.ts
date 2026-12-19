@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { oidcLabel, startLogin } from '#lib/server/oidc.ts';
+import { safeNext } from '#lib/server/session.ts';
 import type { RequestHandler } from './$types';
 
 /**
@@ -14,7 +15,7 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 	let target: string;
 	try {
 		target = await startLogin(cookies, url, {
-			next: next && next.startsWith('/') && !next.startsWith('//') ? next : '/',
+			next: safeNext(next),
 			link
 		});
 	} catch (err) {

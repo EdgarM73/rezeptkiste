@@ -1,6 +1,7 @@
 import { COURSES, type Course } from '#lib/course.ts';
 import { canonicalTags, TAG_GROUPS, tagGroup, TAG_VERSION } from '#lib/tags.ts';
 import { isLang } from '#lib/languages.ts';
+import { DEFAULT_UI_LANG, translate, type UiLang } from '#lib/i18n/index.ts';
 import { db } from './db.ts';
 import type { ExtractedRecipe, Ingredient, Step, TranslateResult } from '#lib/recipe.ts';
 import { config } from './config.ts';
@@ -90,11 +91,7 @@ function contentOn(lang?: string | null) {
 }
 
 const listSelect = (lang?: string | null) => `
-	SELECT r.id, r.status, CASE
-		WHEN c.title IS NOT NULL THEN c.title
-		WHEN r.status = 'error' AND r.source_url IS NOT NULL THEN 'Übernahme fehlgeschlagen'
-		WHEN r.status = 'error' THEN 'Erkennung fehlgeschlagen'
-		ELSE 'Wird erkannt …' END AS title, r.origin, r.created_by, r.updated_at, r.course,
+	SELECT r.id, r.status, c.title, r.source_url IS NOT NULL AS from_web, r.origin, r.created_by, r.updated_at, r.course,
 		COALESCE(r.dish_photo_id,
 			(SELECT rp.photo_id FROM recipe_photos rp JOIN photos p ON p.id = rp.photo_id
 				WHERE rp.recipe_id = r.id AND p.mime <> 'application/pdf' ORDER BY rp.position LIMIT 1)) AS thumb_photo_id,
@@ -130,6 +127,8 @@ export interface RecipeFilter {
 	sort?: 'az' | 'neu';
 	/** Titel in dieser Sprache, wenn übersetzt */
 	lang?: string | null;
+	/** Sprache der Oberfläche für die Platzhalter-Titel („Wird erkannt …“) */
+	uiLang?: UiLang;
 }
 
 export function listRecipes(opts: RecipeFilter = {}): RecipeListItem[] {
@@ -176,7 +175,15 @@ export function listRecipes(opts: RecipeFilter = {}): RecipeListItem[] {
 			? 'r.created_at DESC, r.id DESC'
 			: `CASE r.status WHEN 'ready' THEN 1 ELSE 0 END, title COLLATE NOCASE`;
 	const sql = `${listSelect(opts.lang)} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ${order}`;
-	return db().prepare(sql).all(...params) as RecipeListItem[];
+	const rows = db().prepare(sql).all(...params) as (Omit<RecipeListItem, 'title'> & { title: string | null; from_web: 0 | 1 })[];
+	// Noch ohne Titel (wird erkannt / fehlgeschlagen): Platzhalter in der Sprache der Oberfläche
+	const ui = opts.uiLang ?? DEFAULT_UI_LANG;
+	return rows.map(({ from_web, ...r }) => ({
+		...r,
+		title:
+			r.title ??
+			translate(ui, r.status !== 'error' ? 'list.recognizing' : from_web ? 'list.importFailed' : 'list.recognitionFailed')
+	}));
 }
 
 export interface TagOption {

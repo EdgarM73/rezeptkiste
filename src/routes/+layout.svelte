@@ -38,6 +38,8 @@
 		}
 	});
 
+	// Öffentliche Seite: ohne App-Kopf und ohne JavaScript, für alle gleich
+	let app = $derived(!!data.user && !page.url.pathname.startsWith('/oeffentlich'));
 	let initial = $derived(data.user?.name.trim().charAt(0).toUpperCase() || '?');
 </script>
 
@@ -54,7 +56,7 @@
 	{/if}
 </svelte:head>
 
-{#if data.user}
+{#if app && data.user}
 	<header class="top">
 		<a href="/" class="brand">Rezeptkiste</a>
 		<nav>
@@ -101,7 +103,7 @@
 	{@render children()}
 </main>
 
-{#if data.user}
+{#if app}
 	<footer class="muted">Rezeptkiste {__APP_VERSION__}</footer>
 	<TimerBar />
 {/if}

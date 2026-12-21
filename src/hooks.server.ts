@@ -5,11 +5,13 @@ import { createSessionToken, readSessionToken, SESSION_COOKIE, sessionCookieOpti
 import { startWorker } from '#lib/server/jobs.ts';
 import { DEFAULT_THEME, isColorMode, isTheme } from '#lib/themes.ts';
 import { oidcOnly } from '#lib/server/oidc.ts';
+import { isPublicPath, publicEnabled } from '#lib/server/public.ts';
 
 export const init: ServerInit = () => {
 	startWorker();
 	if (process.env.OIDC_ONLY && !oidcOnly()) console.warn('OIDC_ONLY ist gesetzt, aber OIDC_ISSUER/OIDC_CLIENT_ID fehlen – Passwort-Login bleibt an.');
 	if (oidcOnly()) console.log('Anmeldung nur über OpenID Connect (OIDC_ONLY)');
+	if (publicEnabled()) console.log('Öffentliche Rezeptseite unter /oeffentlich (PUBLIC_RECIPES)');
 };
 
 const PUBLIC_PATHS = ['/login', '/login/oidc', '/login/oidc/callback', '/manifest.webmanifest', '/favicon.svg', '/robots.txt', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png'];
@@ -56,7 +58,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const path = event.url.pathname;
 	// Einladungen und Reset-Links setzen Passwörter – bei OIDC_ONLY gibt es keine
 	if (oidcOnly() && (path === '/einladen' || path.startsWith('/einladung/'))) redirect(303, '/');
-	const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith('/_app/') || path.startsWith('/einladung/');
+	const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith('/_app/') || path.startsWith('/einladung/') || isPublicPath(path);
 	if (!event.locals.user && !isPublic) {
 		if (session) event.cookies.delete(SESSION_COOKIE, { path: '/' });
 		redirect(303, `/login?next=${encodeURIComponent(path + event.url.search)}`);

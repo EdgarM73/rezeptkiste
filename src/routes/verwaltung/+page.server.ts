@@ -1,4 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
+import { publicEnabled, publicPhotoMode } from '#lib/server/public.ts';
 import {
 	createInvite,
 	getAccount,
@@ -29,6 +30,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		/** OIDC_ONLY: Anbieter-Name, sonst null */
 		oidcOnly: oidcOnly() ? oidcLabel() : null,
 		oidcAutoCreate: !!config.oidc?.autoCreate,
+		/** PUBLIC_RECIPES: Fotomodus der öffentlichen Seite, sonst null */
+		publicPage: publicEnabled() ? publicPhotoMode() : null,
 		accounts: listAccounts(),
 		invites: listInvites().map((i) => ({ ...i, status: inviteStatus(i) })),
 		toClassify: countToClassify(),

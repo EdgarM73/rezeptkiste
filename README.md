@@ -226,6 +226,16 @@ Notiz an der Zutat. Die Rezepte stehen danach auf „zu prüfen“; Gang und Kat
 unverändert (nur lesender Zugriff). Welche Endpunkte und Felder genutzt werden, steht in
 [docs/mealie-api.md](docs/mealie-api.md).
 
+### Öffentliche Rezeptseite
+
+Mit `PUBLIC_RECIPES=1` sind alle fertigen (und noch zu prüfenden) Rezepte unter `/oeffentlich` ohne Anmeldung
+lesbar – als schlichtes HTML ohne JavaScript, mit Suche, Gang-Filter und Druckansicht. Bearbeiten geht dort nicht,
+Namen der Familienmitglieder und Erkennungs-Rohtexte erscheinen nicht. Fotos nur, wenn `PUBLIC_PHOTOS` gesetzt ist:
+`1` zeigt Fotos vom fertigen Gericht, `alle` auch die Fotos der Vorlagen (z. B. handgeschriebene Karten);
+Originaldateien werden nie ausgeliefert. Suchmaschinen werden weiterhin per `X-Robots-Tag: noindex` ferngehalten –
+wer den Link kennt, kann aber alles lesen.
+
+
 ## Was koche ich heute?
 
 Der Würfel auf der Startseite zieht ein zufälliges **Hauptgericht** (Filter: vegetarisch, bis 30 Min.).

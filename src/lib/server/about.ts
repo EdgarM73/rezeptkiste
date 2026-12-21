@@ -28,6 +28,41 @@ async function fileSize(file: string) {
 
 const count = (sql: string) => (db().prepare(sql).get() as { n: number }).n;
 
+export interface JobError {
+	id: number;
+	type: string;
+	error: string;
+	/** ISO-Zeit (UTC) */
+	finishedAt: string;
+	recipeId: number | null;
+	title: string | null;
+	/** aktueller Status des Rezepts – z. B. „ready“, wenn es inzwischen erneut erkannt wurde */
+	recipeStatus: string | null;
+}
+
+/** Die letzten fehlgeschlagenen Hintergrund-Jobs (7 Tage), neueste zuerst. */
+export function recentJobErrors(limit = 10): JobError[] {
+	const rows = db()
+		.prepare(
+			`SELECT j.id, j.type, j.error, j.finished_at, j.recipe_id, r.status AS recipe_status,
+			        (SELECT c.title FROM recipe_content c WHERE c.recipe_id = j.recipe_id
+			         ORDER BY c.lang = r.original_lang DESC LIMIT 1) AS title
+			   FROM jobs j LEFT JOIN recipes r ON r.id = j.recipe_id
+			  WHERE j.status = 'error' AND j.finished_at > datetime('now', '-7 days')
+			  ORDER BY j.finished_at DESC, j.id DESC LIMIT ?`
+		)
+		.all(limit) as { id: number; type: string; error: string | null; finished_at: string; recipe_id: number | null; recipe_status: string | null; title: string | null }[];
+	return rows.map((r) => ({
+		id: r.id,
+		type: r.type,
+		error: (r.error ?? 'ohne Meldung').slice(0, 300),
+		finishedAt: r.finished_at.replace(' ', 'T') + 'Z',
+		recipeId: r.recipe_id,
+		title: r.title,
+		recipeStatus: r.recipe_status
+	}));
+}
+
 /** „Über diese Installation“ in der Verwaltung: Version, Laufzeit, KI, Bestand, Speicher. */
 export async function aboutInstallation() {
 	const [photoBytes, dbBytes, walBytes] = await Promise.all([
@@ -45,7 +80,8 @@ export async function aboutInstallation() {
 		extractor: extractorInfo(),
 		jobs: {
 			queued: count(`SELECT COUNT(*) AS n FROM jobs WHERE status IN ('queued', 'running')`),
-			errors7d: count(`SELECT COUNT(*) AS n FROM jobs WHERE status = 'error' AND finished_at > datetime('now', '-7 days')`)
+			errors7d: count(`SELECT COUNT(*) AS n FROM jobs WHERE status = 'error' AND finished_at > datetime('now', '-7 days')`),
+			recentErrors: recentJobErrors()
 		},
 		stock: {
 			recipes: count(`SELECT COUNT(*) AS n FROM recipes`),

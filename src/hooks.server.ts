@@ -7,6 +7,7 @@ import { DEFAULT_THEME, isColorMode, isTheme } from '#lib/themes.ts';
 import { oidcOnly } from '#lib/server/oidc.ts';
 import { isPublicPath, publicEnabled } from '#lib/server/public.ts';
 import { safeMode } from '#lib/server/settings.ts';
+import { config } from '#lib/server/config.ts';
 import { needsSetup, setupCode } from '#lib/server/setup.ts';
 
 export const init: ServerInit = () => {
@@ -54,7 +55,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 				hasPassword: !!account.password_hash,
 				ownLogin: hasOwnLogin(account),
 				theme: isTheme(account.theme) ? account.theme : DEFAULT_THEME,
-				colorMode: isColorMode(account.color_mode) ? account.color_mode : 'auto'
+				colorMode: isColorMode(account.color_mode) ? account.color_mode : 'auto',
+				// Eine gewählte Sprache, die nicht mehr eingestellt ist, zählt nicht – dann gilt der Standard
+				lang: account.lang && config.recipeLanguages.includes(account.lang as never) ? account.lang : config.recipeLanguages[0],
+				langChoice: account.lang && config.recipeLanguages.includes(account.lang as never) ? account.lang : null
 			}
 		: null;
 	if (account && Date.now() - (lastTouch.get(account.id) ?? 0) > 600_000) {

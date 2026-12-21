@@ -1,7 +1,11 @@
 import { COURSES, type Course } from '#lib/course.ts';
 import { canonicalTags, TAG_GROUPS, tagGroup, TAG_VERSION } from '#lib/tags.ts';
+import { isLang } from '#lib/languages.ts';
 import { db } from './db.ts';
-import type { ExtractedRecipe, Ingredient, Step } from '#lib/recipe.ts';
+import type { ExtractedRecipe, Ingredient, Step, TranslateResult } from '#lib/recipe.ts';
+import { config } from './config.ts';
+import { contentHash } from './content-hash.ts';
+import type { TranslateInput } from './extractor/types.ts';
 import { personId } from './persons.ts';
 import type { PhotoRow } from './photos.ts';
 
@@ -46,6 +50,12 @@ export interface Recipe {
 	notes: string | null;
 	tags: string[];
 	photos: PhotoRow[];
+	/** Sprache der gezeigten Texte – das Original, wenn es (noch) keine passende Übersetzung gibt */
+	lang: string;
+	/** gezeigt wird eine Übersetzung: von welchem Modell */
+	translated_by: string | null;
+	/** Sprachen, in denen das Rezept gerade aktuell vorliegt (Original zuerst) */
+	languages: string[];
 }
 
 export interface RecipeInput {
@@ -66,7 +76,20 @@ export interface RecipeInput {
 	tags: string[];
 }
 
-const LIST_SELECT = `
+/**
+ * Welche Fassung gelesen wird: die gewünschte Sprache, wenn sie das Original ist oder eine Übersetzung
+ * zum aktuellen Stand des Originals – sonst das Original. Ohne Sprache immer das Original.
+ * lang wird gegen die feste Liste geprüft und darf deshalb direkt in die Abfrage.
+ */
+function contentOn(lang?: string | null) {
+	if (!lang || !isLang(lang)) return 'c.recipe_id = r.id AND c.is_original = 1';
+	return `c.recipe_id = r.id AND c.lang = COALESCE(
+		(SELECT t.lang FROM recipe_content t JOIN recipe_content o ON o.recipe_id = t.recipe_id AND o.is_original = 1
+		 WHERE t.recipe_id = r.id AND t.lang = '${lang}' AND (t.is_original = 1 OR t.source_hash = o.source_hash)),
+		(SELECT o.lang FROM recipe_content o WHERE o.recipe_id = r.id AND o.is_original = 1))`;
+}
+
+const listSelect = (lang?: string | null) => `
 	SELECT r.id, r.status, CASE
 		WHEN c.title IS NOT NULL THEN c.title
 		WHEN r.status = 'error' AND r.source_url IS NOT NULL THEN 'Übernahme fehlgeschlagen'
@@ -77,7 +100,7 @@ const LIST_SELECT = `
 				WHERE rp.recipe_id = r.id AND p.mime <> 'application/pdf' ORDER BY rp.position LIMIT 1)) AS thumb_photo_id,
 		(SELECT group_concat(t.key, ', ') FROM recipe_tags rt JOIN tags t ON t.id = rt.tag_id WHERE rt.recipe_id = r.id) AS tags
 	FROM recipes r
-	LEFT JOIN recipe_content c ON c.recipe_id = r.id AND c.is_original = 1`;
+	LEFT JOIN recipe_content c ON ${contentOn(lang)}`;
 
 /** „schnell“: Vorbereitung + Garen bekannt und höchstens 30 Minuten */
 const QUICK = 'COALESCE(r.prep_min, 0) + COALESCE(r.cook_min, 0) BETWEEN 1 AND 30';
@@ -105,6 +128,8 @@ export interface RecipeFilter {
 	/** „offen“: alles, was noch nicht geprüft ist */
 	status?: RecipeStatus | 'offen';
 	sort?: 'az' | 'neu';
+	/** Titel in dieser Sprache, wenn übersetzt */
+	lang?: string | null;
 }
 
 export function listRecipes(opts: RecipeFilter = {}): RecipeListItem[] {
@@ -150,7 +175,7 @@ export function listRecipes(opts: RecipeFilter = {}): RecipeListItem[] {
 		opts.sort === 'neu'
 			? 'r.created_at DESC, r.id DESC'
 			: `CASE r.status WHEN 'ready' THEN 1 ELSE 0 END, title COLLATE NOCASE`;
-	const sql = `${LIST_SELECT} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ${order}`;
+	const sql = `${listSelect(opts.lang)} ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY ${order}`;
 	return db().prepare(sql).all(...params) as RecipeListItem[];
 }
 
@@ -192,15 +217,28 @@ export function filterOptions() {
 	return { groups, courses, quick, origins: listOrigins(), creators };
 }
 
-export function getRecipe(id: number): Recipe | null {
+/** Rezept lesen – mit lang in dieser Sprache, wenn eine aktuelle Übersetzung da ist, sonst im Original. */
+export function getRecipe(id: number, lang?: string | null): Recipe | null {
 	const r = db()
 		.prepare(
-			`SELECT r.*, c.title, c.description, c.ingredients, c.steps, c.notes
-			 FROM recipes r LEFT JOIN recipe_content c ON c.recipe_id = r.id AND c.is_original = 1
+			`SELECT r.*, c.title, c.description, c.ingredients, c.steps, c.notes, c.lang AS lang,
+				CASE WHEN c.is_original = 1 THEN NULL ELSE COALESCE(c.translated_by, 'KI') END AS translated_by
+			 FROM recipes r LEFT JOIN recipe_content c ON ${contentOn(lang)}
 			 WHERE r.id = ?`
 		)
-		.get(id) as (Omit<Recipe, 'ingredients' | 'steps' | 'tags' | 'photos'> & { ingredients: string | null; steps: string | null }) | undefined;
+		.get(id) as
+		| (Omit<Recipe, 'ingredients' | 'steps' | 'tags' | 'photos' | 'languages'> & { ingredients: string | null; steps: string | null })
+		| undefined;
 	if (!r) return null;
+	const languages = (
+		db()
+			.prepare(
+				`SELECT t.lang FROM recipe_content t JOIN recipe_content o ON o.recipe_id = t.recipe_id AND o.is_original = 1
+				 WHERE t.recipe_id = ? AND (t.is_original = 1 OR t.source_hash = o.source_hash)
+				 ORDER BY t.is_original DESC, t.lang`
+			)
+			.all(id) as { lang: string }[]
+	).map((x) => x.lang);
 	const photos = db()
 		.prepare(
 			`SELECT p.* FROM photos p JOIN recipe_photos rp ON rp.photo_id = p.id
@@ -215,10 +253,12 @@ export function getRecipe(id: number): Recipe | null {
 	return {
 		...r,
 		title: r.title ?? '',
+		lang: r.lang ?? r.original_lang,
 		ingredients: r.ingredients ? JSON.parse(r.ingredients) : [],
 		steps: r.steps ? JSON.parse(r.steps) : [],
 		tags,
-		photos
+		photos,
+		languages
 	};
 }
 
@@ -278,7 +318,15 @@ function indexFts(recipeId: number, input: RecipeInput) {
 		input.notes,
 		input.tags.join(' '),
 		input.source_text,
-		input.origin
+		input.origin,
+		// Übersetzungen mit durchsuchen – wer englisch sucht, findet auch so
+		...(
+			db()
+				.prepare('SELECT title, ingredients, steps FROM recipe_content WHERE recipe_id = ? AND is_original = 0')
+				.all(recipeId) as { title: string; ingredients: string; steps: string }[]
+		).map((t) =>
+			[t.title, (JSON.parse(t.ingredients) as Ingredient[]).map((i) => i.item).join(' '), (JSON.parse(t.steps) as Step[]).map((s) => s.text).join(' ')].join(' ')
+		)
 	]
 		.filter(Boolean)
 		.join('\n');
@@ -316,14 +364,27 @@ export function saveRecipe(
 			);
 		const lang = (db().prepare('SELECT original_lang FROM recipes WHERE id = ?').get(id) as { original_lang: string })
 			.original_lang;
+		const content = {
+			title: input.title,
+			description: input.description,
+			ingredients: JSON.stringify(input.ingredients),
+			steps: JSON.stringify(input.steps),
+			notes: input.notes
+		};
+		// Hat sich die Sprache des Originals geändert, ist die alte Fassung ab jetzt nur noch eine
+		// veraltete Übersetzung (wird neu übersetzt) – es gibt immer genau ein Original.
+		db()
+			.prepare('UPDATE recipe_content SET is_original = 0, translated_by = NULL, source_hash = NULL WHERE recipe_id = ? AND lang <> ? AND is_original = 1')
+			.run(id, lang);
 		db()
 			.prepare(
-				`INSERT INTO recipe_content (recipe_id, lang, is_original, title, description, ingredients, steps, notes, updated_at)
-				 VALUES (?, ?, 1, ?, ?, ?, ?, ?, datetime('now'))
-				 ON CONFLICT(recipe_id, lang) DO UPDATE SET title = excluded.title, description = excluded.description,
-				 ingredients = excluded.ingredients, steps = excluded.steps, notes = excluded.notes, updated_at = excluded.updated_at`
+				`INSERT INTO recipe_content (recipe_id, lang, is_original, title, description, ingredients, steps, notes, translated_by, source_hash, updated_at)
+				 VALUES (?, ?, 1, ?, ?, ?, ?, ?, NULL, ?, datetime('now'))
+				 ON CONFLICT(recipe_id, lang) DO UPDATE SET is_original = 1, title = excluded.title, description = excluded.description,
+				 ingredients = excluded.ingredients, steps = excluded.steps, notes = excluded.notes, translated_by = NULL,
+				 source_hash = excluded.source_hash, updated_at = excluded.updated_at`
 			)
-			.run(id, lang, input.title, input.description, JSON.stringify(input.ingredients), JSON.stringify(input.steps), input.notes);
+			.run(id, lang, content.title, content.description, content.ingredients, content.steps, content.notes, contentHash(content));
 		setTags(id, input.tags);
 		if (opts.tagsVersion) db().prepare('UPDATE recipes SET tags_version = ? WHERE id = ?').run(opts.tagsVersion, id);
 		indexFts(id, { ...input, tags: canonicalTags(input.tags) });
@@ -453,30 +514,30 @@ export interface DiceCard {
 	thumb_photo_id: number | null;
 }
 
-const CARD_SELECT = `
+const cardSelect = (lang?: string | null) => `
 	SELECT r.id, c.title, r.origin,
 		NULLIF(COALESCE(r.prep_min, 0) + COALESCE(r.cook_min, 0), 0) AS minutes,
 		COALESCE(r.dish_photo_id,
 			(SELECT rp.photo_id FROM recipe_photos rp JOIN photos p ON p.id = rp.photo_id
 				WHERE rp.recipe_id = r.id AND p.mime <> 'application/pdf' ORDER BY rp.position LIMIT 1)) AS thumb_photo_id
-	FROM recipes r JOIN recipe_content c ON c.recipe_id = r.id AND c.is_original = 1
+	FROM recipes r JOIN recipe_content c ON ${contentOn(lang)}
 	WHERE r.status IN ('review', 'ready')`;
 
 /** Alle Hauptgerichte, die zum Filter passen („Was koche ich heute?“). */
-export function diceCandidates(opts: { vegetarian?: boolean; quick?: boolean }): DiceCard[] {
+export function diceCandidates(opts: { vegetarian?: boolean; quick?: boolean; lang?: string | null }): DiceCard[] {
 	const where = [`r.course = 'hauptgericht'`];
 	if (opts.vegetarian) {
 		where.push(`EXISTS (SELECT 1 FROM recipe_tags rt JOIN tags t ON t.id = rt.tag_id
 			WHERE rt.recipe_id = r.id AND lower(t.key) IN ('vegetarisch', 'vegan'))`);
 	}
 	if (opts.quick) where.push(QUICK);
-	return db().prepare(`${CARD_SELECT} AND ${where.join(' AND ')}`).all() as DiceCard[];
+	return db().prepare(`${cardSelect(opts.lang)} AND ${where.join(' AND ')}`).all() as DiceCard[];
 }
 
 /** Ein paar beliebige Rezepte als Füllung für die Würfel-Animation. */
-export function randomCards(limit: number, exclude: number[]): DiceCard[] {
+export function randomCards(limit: number, exclude: number[], lang?: string | null): DiceCard[] {
 	return db()
-		.prepare(`${CARD_SELECT} AND r.id NOT IN (SELECT value FROM json_each(?)) ORDER BY random() LIMIT ?`)
+		.prepare(`${cardSelect(lang)} AND r.id NOT IN (SELECT value FROM json_each(?)) ORDER BY random() LIMIT ?`)
 		.all(JSON.stringify(exclude), limit) as DiceCard[];
 }
 
@@ -486,9 +547,121 @@ export interface Neighbor {
 }
 
 /** Vorheriges/nächstes Rezept in der normalen Listen-Reihenfolge – fürs Blättern ohne Listen-Kontext. */
-export function neighbors(id: number): { prev: Neighbor | null; next: Neighbor | null } {
-	const list = listRecipes().filter((r) => r.status === 'ready' || r.status === 'review');
+export function neighbors(id: number, lang?: string | null): { prev: Neighbor | null; next: Neighbor | null } {
+	const list = listRecipes({ lang }).filter((r) => r.status === 'ready' || r.status === 'review');
 	const i = list.findIndex((r) => r.id === id);
 	const pick = (r: RecipeListItem | undefined) => (r ? { id: r.id, title: r.title } : null);
 	return i < 0 ? { prev: null, next: null } : { prev: pick(list[i - 1]), next: pick(list[i + 1]) };
+}
+
+// ---- Übersetzungen ---------------------------------------------------------------------------------
+
+interface OriginalRow {
+	lang: string;
+	title: string;
+	description: string | null;
+	ingredients: string;
+	steps: string;
+	notes: string | null;
+	source_hash: string | null;
+}
+
+function originalRow(id: number): OriginalRow | undefined {
+	return db()
+		.prepare('SELECT lang, title, description, ingredients, steps, notes, source_hash FROM recipe_content WHERE recipe_id = ? AND is_original = 1')
+		.get(id) as OriginalRow | undefined;
+}
+
+/** Sprachen, in die ein Rezept (noch) übersetzt werden muss – fehlt oder ist veraltet. */
+export function missingLanguages(id: number, langs: string[] = config.recipeLanguages): string[] {
+	const o = originalRow(id);
+	if (!o) return [];
+	const fresh = new Set(
+		(
+			db()
+				.prepare('SELECT lang FROM recipe_content WHERE recipe_id = ? AND is_original = 0 AND source_hash = ?')
+				.all(id, o.source_hash) as { lang: string }[]
+		).map((x) => x.lang)
+	);
+	return langs.filter((l) => l !== o.lang && !fresh.has(l));
+}
+
+/** Erkannte bzw. fertige Rezepte, denen mindestens eine eingestellte Sprache fehlt. */
+export function recipesToTranslate(langs: string[] = config.recipeLanguages): number[] {
+	return (
+		db()
+			.prepare(
+				`SELECT DISTINCT o.recipe_id AS id FROM recipe_content o
+				 JOIN recipes r ON r.id = o.recipe_id AND r.status IN ('review', 'ready')
+				 JOIN json_each(?) l ON l.value <> o.lang
+				 WHERE o.is_original = 1 AND NOT EXISTS (
+					SELECT 1 FROM recipe_content t WHERE t.recipe_id = o.recipe_id AND t.lang = l.value AND t.source_hash = o.source_hash)
+				 ORDER BY o.recipe_id`
+			)
+			.all(JSON.stringify(langs)) as { id: number }[]
+	).map((r) => r.id);
+}
+
+/** Texte des Originals für die KI – ohne Mengen, Einheiten und Wortlaut der Vorlage. */
+export function translationSource(id: number): { lang: string; hash: string; content: TranslateInput } | null {
+	const o = originalRow(id);
+	if (!o || !o.source_hash) return null;
+	const ingredients = JSON.parse(o.ingredients) as Ingredient[];
+	return {
+		lang: o.lang,
+		hash: o.source_hash,
+		content: {
+			title: o.title,
+			description: o.description,
+			ingredients: ingredients.map((i) => ({ group: i.group, item: i.item, note: i.note })),
+			steps: (JSON.parse(o.steps) as Step[]).map((s) => s.text),
+			notes: o.notes
+		}
+	};
+}
+
+/**
+ * Übersetzung speichern. Mengen, Einheiten und „original“ kommen vom Original; passt die Länge der
+ * Listen nicht, wird nichts gespeichert. Hat sich das Original inzwischen geändert (hash), auch nicht.
+ * Rückgabe: gespeichert?
+ */
+export function saveTranslation(id: number, lang: string, hash: string, t: TranslateResult, model: string): boolean {
+	return db().transaction(() => {
+		const o = originalRow(id);
+		if (!o || o.source_hash !== hash || o.lang === lang) return false;
+		const ingredients = JSON.parse(o.ingredients) as Ingredient[];
+		const steps = JSON.parse(o.steps) as Step[];
+		if (t.ingredients.length !== ingredients.length || t.steps.length !== steps.length) {
+			throw new Error(`Übersetzung unvollständig (${t.ingredients.length}/${ingredients.length} Zutaten, ${t.steps.length}/${steps.length} Schritte).`);
+		}
+		const merged = ingredients.map((i, n) => ({ ...i, group: t.ingredients[n].group, item: t.ingredients[n].item, note: t.ingredients[n].note }));
+		db()
+			.prepare(
+				`INSERT INTO recipe_content (recipe_id, lang, is_original, title, description, ingredients, steps, notes, translated_by, source_hash, updated_at)
+				 VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+				 ON CONFLICT(recipe_id, lang) DO UPDATE SET title = excluded.title, description = excluded.description,
+				 ingredients = excluded.ingredients, steps = excluded.steps, notes = excluded.notes,
+				 translated_by = excluded.translated_by, source_hash = excluded.source_hash, updated_at = excluded.updated_at
+				 WHERE recipe_content.is_original = 0`
+			)
+			.run(id, lang, t.title, t.description, JSON.stringify(merged), JSON.stringify(t.steps.map((text) => ({ text }))), t.notes, model, hash);
+		const r = getRecipe(id);
+		if (r) indexFts(id, r);
+		return true;
+	})();
+}
+
+/**
+ * Die KI hat festgestellt, dass das Original in Wahrheit in einer anderen Sprache geschrieben ist
+ * (z. B. englisches Mealie-Rezept, das als deutsch übernommen wurde): Sprache des Originals korrigieren.
+ */
+export function correctOriginalLang(id: number, lang: string) {
+	if (!isLang(lang)) return;
+	db().transaction(() => {
+		const o = originalRow(id);
+		if (!o || o.lang === lang) return;
+		db().prepare('DELETE FROM recipe_content WHERE recipe_id = ? AND lang = ? AND is_original = 0').run(id, lang);
+		db().prepare('UPDATE recipe_content SET lang = ? WHERE recipe_id = ? AND is_original = 1').run(lang, id);
+		db().prepare('UPDATE recipes SET original_lang = ? WHERE id = ?').run(lang, id);
+	})();
 }

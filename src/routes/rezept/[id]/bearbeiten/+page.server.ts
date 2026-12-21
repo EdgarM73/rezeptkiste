@@ -2,13 +2,16 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { COURSES } from '#lib/course.ts';
 import { IngredientSchema, StepSchema } from '#lib/recipe.ts';
+import { enqueueTranslation } from '#lib/server/jobs.ts';
 import { getRecipe, listOrigins, saveRecipe } from '#lib/server/recipes.ts';
+import { config } from '#lib/server/config.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params }) => {
 	const recipe = getRecipe(Number(params.id));
 	if (!recipe) error(404, 'Rezept nicht gefunden');
-	return { recipe, origins: listOrigins() };
+	// Bearbeitet wird immer das Original; Übersetzungen entstehen danach neu
+	return { recipe, origins: listOrigins(), translated: config.recipeLanguages.some((l) => l !== recipe.original_lang) };
 };
 
 const num = z.number().nonnegative().nullable();
@@ -66,6 +69,7 @@ export const actions: Actions = {
 			},
 			{ status: 'ready', by: locals.user!.name }
 		);
+		enqueueTranslation(id);
 		redirect(303, `/rezept/${id}`);
 	}
 };

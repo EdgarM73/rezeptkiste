@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { parseLanguages } from '#lib/languages.ts';
 import { setting as s } from './settings.ts';
 
 function env(name: string, fallback?: string): string {
@@ -88,6 +89,10 @@ export const config = {
 			/** Nur noch über den Anbieter anmelden: kein Passwort-Login, Anmeldeseite wird übersprungen */
 			only: on(s('OIDC_ONLY'))
 		};
+	},
+	/** Sprachen, in denen Rezepte vorliegen sollen (Original + Übersetzungen); die erste ist der Standard. */
+	get recipeLanguages() {
+		return parseLanguages(s('RECIPE_LANGUAGES'));
 	},
 	/** Alle Rezepte ohne Anmeldung lesbar unter /oeffentlich; null = aus.
 	 *  photos: none = nur Text, dish = Fotos vom fertigen Gericht, all = auch Fotos der Vorlagen */

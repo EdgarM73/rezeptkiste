@@ -61,3 +61,23 @@ export const ClassifyResultSchema = z.object({
 	)
 });
 export type ClassifyResult = z.infer<typeof ClassifyResultSchema>;
+
+/**
+ * Übersetzung eines Rezepts: nur die Texte. Mengen, Einheiten und der Wortlaut der Vorlage bleiben
+ * beim Original – die Listen kommen in derselben Reihenfolge und Länge zurück.
+ */
+export const TranslateResultSchema = z.object({
+	source_lang: z.string().describe('ISO-639-1 Sprache, in der das Rezept tatsächlich geschrieben ist, z. B. "de"'),
+	title: z.string(),
+	description: z.string().nullable(),
+	ingredients: z.array(
+		z.object({
+			group: z.string().nullable(),
+			item: z.string(),
+			note: z.string().nullable()
+		})
+	),
+	steps: z.array(z.string()),
+	notes: z.string().nullable()
+});
+export type TranslateResult = z.infer<typeof TranslateResultSchema>;

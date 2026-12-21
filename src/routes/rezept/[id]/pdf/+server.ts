@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { recipePdf } from '#lib/server/pdf.ts';
 import { getRecipe } from '#lib/server/recipes.ts';
+import { isLang } from '#lib/languages.ts';
 import type { RequestHandler } from './$types';
 
 /** Dateiname für den Download: Umlaute bleiben über filename*, ASCII-Ersatz für alte Programme. */
@@ -16,7 +17,8 @@ function fileNames(title: string) {
 }
 
 export const GET: RequestHandler = async ({ params, url, locals }) => {
-	const recipe = getRecipe(Number(params.id));
+	const asked = url.searchParams.get('sprache');
+	const recipe = getRecipe(Number(params.id), isLang(asked) ? asked : locals.user?.lang);
 	if (!recipe || (recipe.status !== 'ready' && recipe.status !== 'review')) error(404, 'Rezept nicht gefunden');
 	const p = Number(url.searchParams.get('portionen'));
 	const servings = Number.isFinite(p) && p >= 1 && p <= 999 ? p : null;

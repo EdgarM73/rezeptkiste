@@ -5,6 +5,7 @@
 	import { UNIT_CODES, unitLabel, type UnitCode } from '#lib/units.ts';
 	import { COURSES, COURSE_LABEL, type Course } from '#lib/course.ts';
 	import { canonicalTags, TAG_GROUPS } from '#lib/tags.ts';
+	import { langNameDe } from '#lib/languages.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -208,6 +209,11 @@
 			{/if}
 		</div>
 
+		{#if data.translated}
+			<p class="muted">
+				Du bearbeitest das Original ({langNameDe(r.original_lang)}). Die Übersetzungen erstellt die KI nach dem Speichern neu.
+			</p>
+		{/if}
 		{#if r.status === 'review'}
 			<p class="notice">Bitte mit dem {r.photos.length || !r.source_url ? 'Original' : 'Rezept auf der Webseite'} vergleichen und Fehler korrigieren. Mit „Speichern“ gilt das Rezept als geprüft.</p>
 		{/if}

@@ -1,5 +1,5 @@
 import type { ClassifyResult } from '#lib/recipe.ts';
-import type { ClassifyItem, ExtractorHints, ExtractorImage, ExtractionOutput, RecipeExtractor } from './types.ts';
+import type { ClassifyItem, ExtractorHints, ExtractorImage, ExtractionOutput, RecipeExtractor, TranslateInput, TranslateOutput } from './types.ts';
 
 /** Für Entwicklung und Tests ohne API-Key: liefert immer dasselbe Beispielrezept. */
 export class MockExtractor implements RecipeExtractor {
@@ -96,6 +96,28 @@ export class MockExtractor implements RecipeExtractor {
 						source_lang: 'de'
 					}
 				]
+			}
+		};
+	}
+
+	/**
+	 * „Übersetzung“ mit Kennzeichen [en] vor jedem Text – so sieht man im Test, welche Fassung gezeigt wird.
+	 * MOCK:UEBERSETZUNG-FEHLER im Titel: Fehlerfall. MOCK:ENGLISCH im Titel: Original ist in Wahrheit Englisch.
+	 */
+	async translate(content: TranslateInput, from: string, to: string): Promise<TranslateOutput> {
+		await new Promise((r) => setTimeout(r, 300));
+		if (/MOCK:UEBERSETZUNG-FEHLER/.test(content.title)) throw new Error('Beispiel-Fehler bei der Übersetzung.');
+		const tag = (s: string) => `[${to}] ${s}`;
+		const opt = (s: string | null) => (s === null ? null : tag(s));
+		return {
+			model: 'mock',
+			result: {
+				source_lang: /MOCK:ENGLISCH/.test(content.title) ? 'en' : from,
+				title: tag(content.title),
+				description: opt(content.description),
+				ingredients: content.ingredients.map((i) => ({ group: opt(i.group), item: tag(i.item), note: opt(i.note) })),
+				steps: content.steps.map(tag),
+				notes: opt(content.notes)
 			}
 		};
 	}

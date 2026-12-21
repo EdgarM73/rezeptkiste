@@ -73,9 +73,12 @@ export function sessionCookieOptions(secure: boolean) {
 	return { path: '/', httpOnly: true, sameSite: 'lax' as const, secure, maxAge: config.sessionDays * 86400 };
 }
 
+/** Gemeinsames Passwort im Klartext (aus der Umgebung); als Hash aus der Verwaltung prüft authenticate(). */
 export function checkPassword(input: string) {
+	const shared = config.appPassword;
+	if (!shared || shared.startsWith('scrypt$')) return false;
 	const a = crypto.createHash('sha256').update(input).digest();
-	const b = crypto.createHash('sha256').update(config.appPassword).digest();
+	const b = crypto.createHash('sha256').update(shared).digest();
 	return crypto.timingSafeEqual(a, b);
 }
 

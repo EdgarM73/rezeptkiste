@@ -7,12 +7,15 @@ import { classifyUserPrompt, type ClassifyItem, type ExtractorHints, type Extrac
 
 export class ClaudeExtractor implements RecipeExtractor {
 	readonly name = 'claude';
-	private client = new Anthropic();
+	private client: Anthropic;
 
 	constructor(
+		apiKey: string,
 		private model: string,
 		private effort: 'low' | 'medium' | 'high' | 'xhigh' | 'max'
-	) {}
+	) {
+		this.client = new Anthropic({ apiKey });
+	}
 
 	async extract(images: ExtractorImage[], hints: ExtractorHints): Promise<ExtractionOutput> {
 		const blocks: Anthropic.Beta.Messages.BetaContentBlockParam[] = [];

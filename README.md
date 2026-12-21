@@ -34,15 +34,27 @@ cd rezeptkiste
 cp .env.example .env
 ```
 
-In `.env` setzen: `APP_PASSWORD=test`, `SESSION_SECRET=` mit einem Wert aus `openssl rand -base64 48`,
-`EXTRACTOR=mock`. Dann:
+In `.env` setzen: `SESSION_SECRET=` mit einem Wert aus `openssl rand -base64 48` und `EXTRACTOR=mock`. Dann:
 
 ```bash
 docker compose up -d app
 ```
 
-Die App läuft auf <http://localhost:3000>. Anmelden mit einem beliebigen Namen und dem Passwort `test`.
-`mock` erkennt keine echten Fotos, sondern liefert immer ein Beispielrezept.
+Die App läuft auf <http://localhost:3000> und startet mit der **Einrichtung**: Den Einrichtungs-Code zeigt
+`docker compose logs app`. Damit legst du dein Admin-Konto an; danach geht es Schritt für Schritt durch die
+Einstellungen (KI-Anbieter, Anmeldung, PocketID, öffentliche Seite, Mealie) – jeder Schritt lässt sich
+überspringen. `mock` erkennt keine echten Fotos, sondern liefert immer ein Beispielrezept.
+
+### Einstellungen
+
+Fast alles lässt sich in der App unter *Verwaltung → Einstellungen* ändern und wirkt sofort, ohne Neustart.
+Werte von dort gehen den Umgebungsvariablen vor; bei jedem Feld steht, woher der Wert gerade kommt, und
+„Zurücksetzen“ macht wieder die Umgebungsvariable gültig. API-Keys und Tokens werden verschlüsselt
+gespeichert (Schlüssel aus `SESSION_SECRET`), das gemeinsame Passwort nur als Hash – ein Datenbank-Backup
+allein verrät sie nicht. Nur in der Umgebung bleiben `ORIGIN`, `SESSION_SECRET`, `DATA_DIR`, die
+Proxy-Einstellungen, `GEMINI_ENDPOINT` und `WEBIMPORT_ALLOW_PRIVATE`.
+Wer sich ausgesperrt hat (z. B. mit falschen PocketID-Daten und „Nur über den Anbieter“), setzt
+`SETTINGS_SAFE_MODE=1`: Dann gelten bis zum Entfernen nur die Umgebungsvariablen.
 
 ## Betrieb
 
@@ -176,9 +188,10 @@ Modell, Token-Verbrauch und Rohantwort jeder Erkennung stehen in der Tabelle `jo
 
 ## Konten und Einladungen
 
-- **Start:** Alle melden sich mit einem Namen und dem gemeinsamen `APP_PASSWORD` an.
-- **Erstes Konto = Admin:** Wer als Erstes unter *Mein Profil* (Menü rechts oben) ein eigenes
-  Passwort festlegt, wird Admin.
+- **Neue Installation:** Die Einrichtung legt mit dem Code aus dem Log das erste Admin-Konto an.
+- **Gemeinsames Passwort (optional):** Ist eins gesetzt (Einstellungen oder `APP_PASSWORD`), melden sich
+  alle mit ihrem Namen und diesem Passwort an. Wer als Erstes unter *Mein Profil* ein eigenes Passwort
+  festlegt, wird Admin, falls es noch keinen gibt.
 - **Einladen:** Jedes Mitglied kann unter *Jemanden einladen* einen Einmal-Link erzeugen und per
   Messenger, Mail oder Teilen-Menü verschicken (7 Tage gültig). Beim Öffnen vergibt die Person
   ihren Namen und ein Passwort.

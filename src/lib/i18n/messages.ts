@@ -80,6 +80,7 @@ const EXACT: Record<string, string> = {
 	'OpenAI-kompatibel': 'OpenAI-compatible',
 	'Beispiel (ohne KI)': 'Sample (no AI)',
 	'Bitte zur Bestätigung EINSPIELEN eintippen.': 'Please type RESTORE to confirm.',
+	'Einspielen fehlgeschlagen (siehe Log).': 'Restore failed (see log).',
 	'Nicht gefunden': 'Not found',
 	'Rezept nicht gefunden': 'Recipe not found',
 	'offset fehlt': 'offset missing',

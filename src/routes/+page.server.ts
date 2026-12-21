@@ -17,7 +17,7 @@ export const load: PageServerLoad = ({ url, locals }) => {
 	} satisfies RecipeFilter;
 	return {
 		filter,
-		recipes: listRecipes({ ...filter, lang: locals.user?.lang }),
+		recipes: listRecipes({ ...filter, lang: locals.user?.lang, uiLang: locals.uiLang }),
 		options: filterOptions(),
 		bakes: locals.user ? runningBakes(locals.user.id) : []
 	};

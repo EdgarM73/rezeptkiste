@@ -429,6 +429,9 @@
 						<Icon name="timer" size={18} />Timer
 					</button>
 				{/if}
+				{#if hasDurations && (r.status === 'ready' || r.status === 'review')}
+					<a class="button small" href="/rezept/{r.id}/backen"><span aria-hidden="true">🍞</span>Backen</a>
+				{/if}
 				{#if techie.on}
 					<button type="button" class="small techie-toggle" aria-pressed={asTable} onclick={() => (asTable = !asTable)}>
 						<Icon name="grid" size={18} />Tabelle
@@ -436,6 +439,9 @@
 				{/if}
 				{#if shareError}<span class="error" role="alert">{shareError}</span>{/if}
 			</div>
+			{#if data.baked}
+				<p class="baked muted"><a href="/backen?rezept={r.id}">{data.baked === 1 ? 'Einmal' : `${data.baked}-mal`} gebacken – Backprotokoll</a></p>
+			{/if}
 		</header>
 
 		{#snippet controls()}
@@ -729,6 +735,10 @@
 		align-items: center;
 		gap: 0.5rem;
 		margin: 0.25rem 0 0.5rem;
+	}
+	.baked {
+		margin: 0.5rem 0 0;
+		font-size: 0.9rem;
 	}
 	.share .error {
 		margin: 0;

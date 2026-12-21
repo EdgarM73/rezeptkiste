@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
+	import BakeTile from '#lib/components/BakeTile.svelte';
 	import Dice from '#lib/components/Dice.svelte';
 	import Placeholder from '#lib/components/Placeholder.svelte';
 	import { COURSE_LABEL } from '#lib/course.ts';
@@ -44,6 +45,15 @@
 			data.recipes.filter((r) => r.status === 'ready' || r.status === 'review'),
 			page.url.pathname + page.url.search
 		);
+	});
+
+	// Backvorgänge: Restzeit läuft im Browser mit (Uhrzeit in der Zeitzone des Handys)
+	let now = $state(0);
+	$effect(() => {
+		if (!data.bakes.length) return;
+		now = Date.now();
+		const t = setInterval(() => (now = Date.now()), 30_000);
+		return () => clearInterval(t);
 	});
 
 	$effect(() => {
@@ -165,6 +175,15 @@
 {/if}
 </div>
 
+{#if data.bakes.length && !filtered}
+	<section class="baking" aria-labelledby="baking-title">
+		<h2 id="baking-title">Wird gerade gebacken <a href="/backen" class="small-link">Backprotokoll</a></h2>
+		<ul>
+			{#each data.bakes as b (b.id)}<li><BakeTile bake={b} {now} /></li>{/each}
+		</ul>
+	</section>
+{/if}
+
 {#if filtered}
 	<p class="result muted">
 		{data.recipes.length} {data.recipes.length === 1 ? 'Rezept' : 'Rezepte'}
@@ -208,6 +227,34 @@
 {/if}
 
 <style>
+	.baking {
+		margin-bottom: 1.25rem;
+	}
+	.baking h2 {
+		font-family: var(--sans);
+		font-size: 0.8rem;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		color: var(--muted);
+		margin: 0 0 0.5rem;
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+	}
+	.small-link {
+		text-transform: none;
+		letter-spacing: 0;
+		font-size: 0.9rem;
+	}
+	.baking ul {
+		list-style: none;
+		padding: 0;
+		margin: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+		gap: 0.6rem;
+	}
 	.top {
 		position: relative;
 	}

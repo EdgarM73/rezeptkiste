@@ -16,6 +16,8 @@ Die Originalfotos bleiben immer erhalten.
   Fraktur und alte Handschrift.
 - **Kochen:** Portionsrechner, Umrechnung alter und amerikanischer Einheiten, Schritte abhaken,
   Timer für Zeitangaben („50 Minuten backen“), Bildschirm bleibt an.
+- **Backen:** Brot (oder Pizzateig) über Stunden begleiten – Phasen aus den Schritten, Countdown auf der
+  Startseite, Fotos vom Vorteig-Glas, auf Wunsch ein Backprotokoll.
 - **Finden:** Suche, Filter nach Gang, Kategorien und Zeit, „Was koche ich heute?“-Würfel und die
   **Restekiste** („Ich habe noch Zucchini und Feta …“).
 - **Teilen:** PDF (passt meist auf eine Seite) zum Ansehen, Drucken oder Weiterschicken.
@@ -262,6 +264,19 @@ Namen der Familienmitglieder und Erkennungs-Rohtexte erscheinen nicht. Fotos nur
 Originaldateien werden nie ausgeliefert. Suchmaschinen werden weiterhin per `X-Robots-Tag: noindex` ferngehalten –
 wer den Link kennt, kann aber alles lesen.
 
+
+## Backen
+
+Bei Rezepten mit Zeitangaben in den Schritten gibt es den Knopf **🍞 Backen**. Jeder Schritt mit einer Zeit
+wird eine Phase (z. B. Levain 10 Std., Stockgare 4 Std., Stückgare); die Dauer lässt sich vor dem Start
+anpassen, Phasen lassen sich weglassen. Auf der Startseite steht dann oben „Wird gerade gebacken“ mit der
+Restzeit der laufenden Phase („fertig in 4:34 h · 21:05“). Ist die Zeit um, zeigt die Kachel und die Seite
+des Backvorgangs einen Hinweis; mit „Weiter“ startet die nächste Phase. Mehrere Backvorgänge können
+gleichzeitig laufen. Fotos (z. B. vom Glas mit dem Vorteig) und eine Notiz hängen am Backvorgang. Am Ende
+kommt er ins **Backprotokoll** oder wird gelöscht. Jede Person sieht nur ihre eigenen Backvorgänge.
+
+Eine Benachrichtigung aufs Handy gibt es nicht – die Rezeptkiste ist eine Webseite. Den Hinweis sieht man,
+sobald man sie öffnet.
 
 ## Was koche ich heute?
 

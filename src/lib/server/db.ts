@@ -197,7 +197,39 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 			.all() as { recipe_id: number; lang: string; title: string; description: string | null; ingredients: string; steps: string; notes: string | null }[];
 		const set = db.prepare('UPDATE recipe_content SET source_hash = ? WHERE recipe_id = ? AND lang = ?');
 		for (const r of rows) set.run(contentHash(r), r.recipe_id, r.lang);
-	}
+	},
+	// 11: Backen – laufende Backvorgänge einer Person mit Phasen (aus den Schritten mit Zeitangabe),
+	// Fotos (z. B. vom Vorteig-Glas) und optional als Backprotokoll aufgehoben. Zeiten in Millisekunden.
+	`
+	CREATE TABLE bakes (
+		id INTEGER PRIMARY KEY,
+		recipe_id INTEGER REFERENCES recipes(id) ON DELETE SET NULL,
+		person_id INTEGER NOT NULL REFERENCES persons(id),
+		title TEXT NOT NULL,
+		status TEXT NOT NULL DEFAULT 'running',
+		note TEXT,
+		started_at INTEGER NOT NULL,
+		finished_at INTEGER
+	);
+	CREATE INDEX bakes_person ON bakes(person_id, status);
+	CREATE TABLE bake_phases (
+		bake_id INTEGER NOT NULL REFERENCES bakes(id) ON DELETE CASCADE,
+		position INTEGER NOT NULL,
+		step INTEGER,
+		label TEXT NOT NULL,
+		seconds INTEGER NOT NULL,
+		started_at INTEGER,
+		ends_at INTEGER,
+		done_at INTEGER,
+		PRIMARY KEY (bake_id, position)
+	);
+	CREATE TABLE bake_photos (
+		bake_id INTEGER NOT NULL REFERENCES bakes(id) ON DELETE CASCADE,
+		photo_id INTEGER NOT NULL REFERENCES photos(id),
+		position INTEGER NOT NULL DEFAULT 0,
+		PRIMARY KEY (bake_id, photo_id)
+	);
+	`
 ];
 
 /** Stand der Datenbank (user_version) und Zahl der Migrationen dieser Version */

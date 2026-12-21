@@ -3,11 +3,22 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import TimerBar from '#lib/components/TimerBar.svelte';
+	import { initTechie, techie, techieTap } from '#lib/techie.svelte.ts';
+	import { onMount } from 'svelte';
+	import { DARK_BAR, DEFAULT_THEME, themeColor } from '#lib/themes.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
 
 	let menuOpen = $state(false);
+
+	let techieNote = $state('');
+	onMount(initTechie);
+	$effect(() => {
+		if (!techieNote) return;
+		const t = setTimeout(() => (techieNote = ''), 4000);
+		return () => clearTimeout(t);
+	});
 	let menu: HTMLElement | undefined = $state();
 	afterNavigate(() => (menuOpen = false));
 
@@ -24,6 +35,19 @@
 		};
 	});
 
+	// Darstellung nach dem Speichern im Profil (oder nach An-/Abmelden) ohne Neuladen übernehmen;
+	// beim ersten Laden setzt sie schon der Server (hooks.server.ts)
+	$effect(() => {
+		const root = document.documentElement;
+		if (data.user) {
+			root.dataset.theme = data.user.theme;
+			root.dataset.mode = data.user.colorMode;
+		} else {
+			delete root.dataset.theme;
+			delete root.dataset.mode;
+		}
+	});
+
 	// Öffentliche Seite: ohne App-Kopf und ohne JavaScript, für alle gleich
 	let app = $derived(!!data.user && !page.url.pathname.startsWith('/oeffentlich'));
 	let initial = $derived(data.user?.name.trim().charAt(0).toUpperCase() || '?');
@@ -33,7 +57,13 @@
 	<link rel="icon" href="/icon.svg" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 	<link rel="manifest" href="/manifest.webmanifest" />
-	<meta name="theme-color" content="#8a4b2a" />
+	<!-- Farbe der Browser-Leiste am Handy: Akzent im Hellen, Fläche im Dunkeln -->
+	{#if (data.user?.colorMode ?? 'auto') === 'auto'}
+		<meta name="theme-color" media="(prefers-color-scheme: light)" content={themeColor(data.user?.theme ?? DEFAULT_THEME)} />
+		<meta name="theme-color" media="(prefers-color-scheme: dark)" content={DARK_BAR} />
+	{:else}
+		<meta name="theme-color" content={data.user?.colorMode === 'dunkel' ? DARK_BAR : themeColor(data.user?.theme ?? DEFAULT_THEME)} />
+	{/if}
 </svelte:head>
 
 {#if app && data.user}
@@ -83,9 +113,33 @@
 	{@render children()}
 </main>
 
-{#if app}<TimerBar />{/if}
+{#if app}
+	<footer class="muted">
+		<!-- Verstecktes Extra: fünfmal schnell antippen schaltet den Techie-Modus um -->
+		<button type="button" class="version" onclick={() => techieTap() && (techieNote = techie.on ? 'Techie-Modus an – Rezepte haben jetzt „Tabelle“' : 'Techie-Modus aus')}>
+			Rezeptkiste {__APP_VERSION__}
+		</button>
+		{#if techieNote}<span class="techie-note" role="status">{techieNote}</span>{/if}
+	</footer>
+	<TimerBar />
+{/if}
 
 <style>
+	footer {
+		text-align: center;
+		font-size: 0.8rem;
+		padding: 1.5rem 1rem 2rem;
+	}
+	.version {
+		all: unset;
+		cursor: default;
+		-webkit-tap-highlight-color: transparent;
+		user-select: none;
+	}
+	.techie-note {
+		display: block;
+		margin-top: 0.3rem;
+	}
 	.top {
 		position: sticky;
 		top: 0;

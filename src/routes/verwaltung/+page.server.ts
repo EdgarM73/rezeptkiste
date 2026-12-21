@@ -1,5 +1,4 @@
 import { error, fail } from '@sveltejs/kit';
-import { backupStats } from '#lib/server/backup.ts';
 import { publicEnabled, publicPhotoMode } from '#lib/server/public.ts';
 import {
 	createInvite,
@@ -15,6 +14,8 @@ import {
 	setSetting,
 	sharedLoginEnabled
 } from '#lib/server/accounts.ts';
+import { aboutInstallation } from '#lib/server/about.ts';
+import { backupStats } from '#lib/server/backup.ts';
 import { classifyRunning, enqueueClassify, enqueueMealieImport, lastClassifyError, lastMealieRun, mealieRunning } from '#lib/server/jobs.ts';
 import { config } from '#lib/server/config.ts';
 import { oidcLabel, oidcOnly } from '#lib/server/oidc.ts';
@@ -22,7 +23,7 @@ import { countToClassify } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // Zugriff nur für Admins – zusätzlich in hooks.server.ts abgesichert
-export const load: PageServerLoad = ({ locals }) => {
+export const load: PageServerLoad = async ({ locals }) => {
 	if (locals.user?.role !== 'admin') error(403);
 	return {
 		me: locals.user.id,
@@ -40,6 +41,7 @@ export const load: PageServerLoad = ({ locals }) => {
 		toClassify: countToClassify(),
 		classifying: classifyRunning(),
 		classifyError: lastClassifyError(),
+		about: await aboutInstallation(),
 		mealie: config.mealie
 			? { host: new URL(config.mealie.url).host, running: mealieRunning(), last: lastMealieRun() }
 			: null

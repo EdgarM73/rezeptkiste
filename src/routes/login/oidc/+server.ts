@@ -10,12 +10,11 @@ import type { RequestHandler } from './$types';
  */
 export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 	if (!oidcLabel()) error(404);
-	const next = url.searchParams.get('next');
 	const link = url.searchParams.get('verknuepfen') === '1' && locals.user ? locals.user.id : null;
 	let target: string;
 	try {
 		target = await startLogin(cookies, url, {
-			next: safeNext(next),
+			next: safeNext(url.searchParams.get('next')),
 			link
 		});
 	} catch (err) {

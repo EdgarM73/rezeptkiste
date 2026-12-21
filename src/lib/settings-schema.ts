@@ -43,6 +43,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				options: [
 					{ value: 'gemini', label: 'Google Gemini' },
 					{ value: 'claude', label: 'Anthropic Claude' },
+					{ value: 'openai', label: 'OpenAI-kompatibel (OpenAI, Azure, Ollama …)' },
 					{ value: 'mock', label: 'Demo (ohne KI, liefert Beispielrezepte)' }
 				],
 				fallback: 'gemini'
@@ -63,12 +64,27 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				when: { key: 'EXTRACTOR', is: ['claude'] }
 			},
 			{
+				key: 'OPENAI_BASE_URL',
+				label: 'API-Adresse',
+				type: 'url',
+				placeholder: 'https://api.openai.com/v1',
+				help: 'Leer = OpenAI. Azure OpenAI: …/openai/v1, Ollama: http://host:11434/v1.',
+				when: { key: 'EXTRACTOR', is: ['openai'] }
+			},
+			{
+				key: 'OPENAI_API_KEY',
+				label: 'API-Key',
+				type: 'secret',
+				help: 'Bei lokalen Modellen (z. B. Ollama) meist nicht nötig.',
+				when: { key: 'EXTRACTOR', is: ['openai'] }
+			},
+			{
 				key: 'EXTRACTOR_MODEL',
 				label: 'Modell',
 				type: 'text',
 				placeholder: 'leer = Standardmodell',
-				help: 'Nur ändern, wenn du ein bestimmtes Modell nutzen willst.',
-				when: { key: 'EXTRACTOR', is: ['gemini', 'claude'] }
+				help: 'Nur ändern, wenn du ein bestimmtes Modell nutzen willst. Bei „OpenAI-kompatibel“ Pflicht (bei Azure der Deployment-Name).',
+				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
 			},
 			{
 				key: 'GEMINI_FALLBACK_MODEL',

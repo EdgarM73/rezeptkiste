@@ -10,6 +10,9 @@
 	import { formatClock, isRinging, remaining, startTimer, stopTimer, timerFor } from '#lib/timers.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import Photos from '#lib/components/Photos.svelte';
+	import TechieTable from '#lib/components/TechieTable.svelte';
+	import { techie } from '#lib/techie.svelte.ts';
+	import type { Ingredient } from '#lib/recipe.ts';
 	import { formatQty, toMetric, unitLabel, type UnitSystem } from '#lib/units.ts';
 	import type { Snapshot } from '@sveltejs/kit';
 	import type { PageProps } from './$types';
@@ -39,6 +42,14 @@
 	function display(qty: number | null, unit: (typeof r.ingredients)[number]['unit']) {
 		const scaled = qty === null ? null : qty * factor;
 		return system === 'metric' ? toMetric(scaled, unit) : { qty: scaled, unit };
+	}
+
+	// Techie-Modus (verstecktes Extra): Zutaten und Schritte als Baum-Tabelle
+	let asTable = $state(false);
+	function amount(ing: Ingredient) {
+		const d = display(ing.qty, ing.unit);
+		const dmax = ing.qty_max !== null ? display(ing.qty_max, ing.unit) : null;
+		return `${formatQty(d.qty)}${dmax ? `–${formatQty(dmax.qty)}` : ''} ${unitLabel(d.unit, dmax?.qty ?? d.qty)}`.trim();
 	}
 
 	// --- Teilen / PDF: aktuelle Portionen und Einheiten wandern mit
@@ -385,14 +396,17 @@
 						<Icon name="timer" size={18} />Timer
 					</button>
 				{/if}
+				{#if techie.on}
+					<button type="button" class="small techie-toggle" aria-pressed={asTable} onclick={() => (asTable = !asTable)}>
+						<Icon name="grid" size={18} />Tabelle
+					</button>
+				{/if}
 				{#if shareError}<span class="error" role="alert">{shareError}</span>{/if}
 			</div>
 		</header>
 
-		<div class="layout">
-			<section class="ingredients card">
-				<h2>Zutaten</h2>
-				<div class="controls">
+		{#snippet controls()}
+			<div class="controls">
 					{#if r.servings_qty}
 						<div class="servings" role="group" aria-label="Portionen">
 							<button type="button" class="small" aria-label="weniger"
@@ -406,7 +420,24 @@
 						<option value="original">Einheiten wie im Original</option>
 						<option value="metric">Metrisch (g / ml)</option>
 					</select>
-				</div>
+			</div>
+		{/snippet}
+
+		{#if techie.on && asTable}
+			<section class="card techie">
+				<h2>Zutaten &amp; Zubereitung</h2>
+				{@render controls()}
+				<TechieTable ingredients={r.ingredients} steps={r.steps} {amount} />
+				{#if r.notes}
+					<h2>Anmerkungen</h2>
+					<p class="notes">{r.notes}</p>
+				{/if}
+			</section>
+		{:else}
+		<div class="layout">
+			<section class="ingredients card">
+				<h2>Zutaten</h2>
+				{@render controls()}
 				{#each groups as g}
 					{#if g.name}<h3>{g.name}</h3>{/if}
 					<ul>
@@ -468,6 +499,7 @@
 				{/if}
 			</section>
 		</div>
+		{/if}
 
 		{#if r.photos.length}
 			<section>
@@ -725,8 +757,15 @@
 		}
 	}
 	.ingredients h2,
-	.steps h2 {
+	.steps h2,
+	.techie h2 {
 		margin-top: 0;
+	}
+	.techie {
+		margin: 1.25rem 0;
+	}
+	.techie .controls {
+		margin-bottom: 0.8rem;
 	}
 	.ingredients h3 {
 		font-size: 1rem;

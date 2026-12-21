@@ -11,6 +11,7 @@
 	// Formular startet bewusst mit dem geladenen Stand
 	// svelte-ignore state_referenced_locally
 	const r = data.recipe;
+	const dishOnly = !r.photos.length && r.dish_photo_id != null;
 
 	interface IngRow {
 		kind: 'ing';
@@ -166,12 +167,21 @@
 
 <svelte:head><title>Bearbeiten: {r.title} · Rezeptkiste</title></svelte:head>
 
-<div class="page" class:with-photos={r.photos.length > 0}>
+<div class="page" class:with-photos={r.photos.length > 0 || dishOnly}>
 	{#if r.photos.length}
 		<aside class:open={showPhotos}>
 			<div class="sticky">
 				<h2>Original</h2>
 				<OriginalView photos={r.photos} />
+			</div>
+		</aside>
+	{:else if dishOnly}
+		<!-- Kein Original (z. B. Link-Import): das übernommene Foto vom Gericht zeigen -->
+		<aside class="dish">
+			<div class="sticky">
+				<h2>Foto vom Gericht</h2>
+				<img src="/foto/{r.dish_photo_id}/view" alt="Foto vom fertigen Gericht: {r.title}" />
+				{#if r.source_url}<p class="muted">Von der Webseite übernommen. Ändern oder entfernen auf der Rezeptseite.</p>{/if}
 			</div>
 		</aside>
 	{/if}
@@ -199,7 +209,7 @@
 		</div>
 
 		{#if r.status === 'review'}
-			<p class="notice">Bitte mit dem Original vergleichen und Fehler korrigieren. Mit „Speichern“ gilt das Rezept als geprüft.</p>
+			<p class="notice">Bitte mit dem {r.photos.length || !r.source_url ? 'Original' : 'Rezept auf der Webseite'} vergleichen und Fehler korrigieren. Mit „Speichern“ gilt das Rezept als geprüft.</p>
 		{/if}
 
 		<fieldset class="card">
@@ -379,6 +389,31 @@
 	}
 	aside h2 {
 		margin-top: 0;
+	}
+	.dish img {
+		display: block;
+		width: 100%;
+		max-height: 70vh;
+		object-fit: contain;
+		border-radius: var(--radius);
+	}
+	.dish p {
+		margin: 0.5rem 0 0;
+		font-size: 0.9rem;
+	}
+	@media (max-width: 899px) {
+		aside.dish {
+			display: block;
+		}
+		.dish img {
+			max-height: 28vh;
+			object-fit: cover;
+		}
+	}
+	@media (min-width: 900px) {
+		.dish .sticky {
+			height: auto;
+		}
 	}
 	form {
 		display: grid;

@@ -4,8 +4,8 @@ Familien-Rezeptbuch zum Selbsthosten: Rezepte abfotografieren (Kochbücher, Kart
 Handschrift), per KI in ein einheitliches Format bringen, prüfen, durchsuchen und zusammen nutzen.
 Die Originalfotos bleiben immer erhalten.
 
-> **English:** Self-hosted family recipe box. Snap a photo of a recipe page and an AI model (Gemini or
-> Claude) extracts ingredients and steps. Serving scaler, cooking timers, leftover finder, PDF export.
+> **English:** Self-hosted family recipe box. Snap a photo of a recipe page and an AI model (Gemini,
+> Claude or any OpenAI-compatible API) extracts ingredients and steps. Serving scaler, cooking timers, leftover finder, PDF export.
 > SvelteKit + SQLite, runs with Docker. The user interface is German only.
 
 ## Was sie kann
@@ -134,7 +134,7 @@ Raspberry Pi 4/5). Wer lieber selbst baut: `docker compose up -d --build`.
 docker compose pull && docker compose up -d
 ```
 
-Das gilt für A und B. Feste Versionen statt `latest`: `REZEPTKISTE_IMAGE=ghcr.io/asautermeister/rezeptkiste:1.2.1`
+Das gilt für A und B. Feste Versionen statt `latest`: `REZEPTKISTE_IMAGE=ghcr.io/asautermeister/rezeptkiste:1.2.3`
 in `.env`.
 Datenbank-Änderungen spielt die App beim Start selbst ein.
 
@@ -147,7 +147,7 @@ root-Crontab (`sudo crontab -e`):
 ```
 
 Welche Updates ankommen, bestimmt `REZEPTKISTE_IMAGE`: `…:latest` bei jedem Release, `…:main` nach jedem
-Merge, `…:1.2.1` gar nicht. Ins Log kommt nur etwas, wenn aktualisiert wurde oder ein Fehler auftrat.
+Merge, `…:1.2.3` gar nicht. Ins Log kommt nur etwas, wenn aktualisiert wurde oder ein Fehler auftrat.
 Wer aus dem Quellcode baut, hängt `--build` an.
 
 ### Eigene Anpassungen
@@ -174,13 +174,20 @@ Austauschbar über `EXTRACTOR` (`src/lib/server/extractor/`):
 |---|---|---|---|
 | `gemini` (Standard) | `gemini-3.6-flash`, bei Überlastung Fallbacks | `GEMINI_API_KEY` | kostenlose Stufe mit Tageskontingent |
 | `claude` | `claude-opus-5-5` | `ANTHROPIC_API_KEY` | ca. 5–8 Cent pro Seite |
+| `openai` | – (`EXTRACTOR_MODEL` setzen) | `OPENAI_API_KEY`, ggf. `OPENAI_BASE_URL` | je nach Anbieter |
 | `mock` | – | – | – |
+
+`openai` spricht jede OpenAI-kompatible Schnittstelle: OpenAI selbst, Azure OpenAI
+(`OPENAI_BASE_URL=https://<ressource>.openai.azure.com/openai/v1`, Modell = Deployment-Name) oder ein
+lokales Modell, z. B. Ollama (`OPENAI_BASE_URL=http://<rechner>:11434/v1`, ohne Key). Das Modell muss
+Bilder verstehen und strukturierte Ausgabe (JSON Schema) unterstützen. Microsoft Copilot selbst hat keine
+solche Schnittstelle; die Modelle dahinter gibt es über Azure OpenAI.
 
 **Was das Haus verlässt:** Beim Erkennen gehen die Rezeptfotos, PDFs bzw. der Text an den gewählten
 KI-Anbieter, beim Neu-Einordnen nur Rezepttexte. Alles andere – Konten, Rezepte, Fotos – bleibt auf dem
 eigenen Server; die App lädt keine Schriften, Skripte oder Tracker von außen. Bei der kostenlosen
 Gemini-Stufe darf Google Eingaben zur Produktverbesserung nutzen; wer das nicht will, nimmt die bezahlte
-Stufe oder `EXTRACTOR=claude`.
+Stufe, `EXTRACTOR=claude` oder ein lokales Modell über `EXTRACTOR=openai`.
 
 Ist das Tageskontingent aufgebraucht (z. B. beim Digitalisieren eines ganzen Kochbuchs), meldet die App
 das; Rezepte mit Fehler lassen sich später per „Erneut erkennen“ nachholen.
@@ -223,15 +230,6 @@ Dann erscheint auf der Anmeldeseite „Mit PocketID anmelden“.
   anmelden). Vorher alle bestehenden Konten verknüpfen – Sitzungen nicht verknüpfter Konten gelten nicht mehr.
   Fällt der Anbieter aus, kommt niemand hinein; zum Zurückschalten die Variable wieder entfernen.
 
-### Öffentliche Rezeptseite
-
-Mit `PUBLIC_RECIPES=1` sind alle fertigen (und noch zu prüfenden) Rezepte unter `/oeffentlich` ohne Anmeldung
-lesbar – als schlichtes HTML ohne JavaScript, mit Suche, Gang-Filter und Druckansicht. Bearbeiten geht dort nicht,
-Namen der Familienmitglieder und Erkennungs-Rohtexte erscheinen nicht. Fotos nur, wenn `PUBLIC_PHOTOS` gesetzt ist:
-`1` zeigt Fotos vom fertigen Gericht, `alle` auch die Fotos der Vorlagen (z. B. handgeschriebene Karten);
-Originaldateien werden nie ausgeliefert. Suchmaschinen werden weiterhin per `X-Robots-Tag: noindex` ferngehalten –
-wer den Link kennt, kann aber alles lesen.
-
 ### Rezepte aus Mealie übernehmen
 
 Wer schon Rezepte in [Mealie](https://mealie.io) hat: `MEALIE_URL` und `MEALIE_TOKEN` setzen (Token in Mealie
@@ -241,6 +239,16 @@ Notiz an der Zutat. Die Rezepte stehen danach auf „zu prüfen“; Gang und Kat
 „Rezepte neu einordnen“ nach der festen Liste. Ein zweiter Abgleich holt nur neue Rezepte. Mealie bleibt
 unverändert (nur lesender Zugriff). Welche Endpunkte und Felder genutzt werden, steht in
 [docs/mealie-api.md](docs/mealie-api.md).
+
+### Öffentliche Rezeptseite
+
+Mit `PUBLIC_RECIPES=1` sind alle fertigen (und noch zu prüfenden) Rezepte unter `/oeffentlich` ohne Anmeldung
+lesbar – als schlichtes HTML ohne JavaScript, mit Suche, Gang-Filter und Druckansicht. Bearbeiten geht dort nicht,
+Namen der Familienmitglieder und Erkennungs-Rohtexte erscheinen nicht. Fotos nur, wenn `PUBLIC_PHOTOS` gesetzt ist:
+`1` zeigt Fotos vom fertigen Gericht, `alle` auch die Fotos der Vorlagen (z. B. handgeschriebene Karten);
+Originaldateien werden nie ausgeliefert. Suchmaschinen werden weiterhin per `X-Robots-Tag: noindex` ferngehalten –
+wer den Link kennt, kann aber alles lesen.
+
 
 ## Was koche ich heute?
 

@@ -16,8 +16,9 @@
 	--sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 	color-scheme: light dark;
 }
+/* Dunkel: nach Gerät (data-mode „auto“ oder ohne Anmeldung) oder fest gewählt (Profil → Darstellung) */
 @media (prefers-color-scheme: dark) {
-	:root {
+	:root:not([data-mode='hell']) {
 		--bg: #1c1916;
 		--surface: #25211d;
 		--text: #eee6dc;
@@ -31,6 +32,76 @@
 		--warn-bg: #3a3017;
 		--warn-text: #f1d58a;
 	}
+}
+:root[data-mode='dunkel'] {
+	--bg: #1c1916;
+	--surface: #25211d;
+	--text: #eee6dc;
+	--muted: #a99b8e;
+	--border: #3b342e;
+	--accent: #e09a6c;
+	--accent-contrast: #1c1916;
+	--accent-soft: #3a2a20;
+	--danger: #ff8a7d;
+	--ok: #8fd18f;
+	--warn-bg: #3a3017;
+	--warn-text: #f1d58a;
+	color-scheme: dark;
+}
+:root[data-mode='hell'] {
+	color-scheme: light;
+}
+
+/* Farbvarianten (Liste in src/lib/themes.ts); Zimt ist der Standard oben. Kontrast jeweils ≥ 5:1. */
+:root[data-theme='salbei'] {
+	--accent: #4a6a34;
+	--accent-soft: #e2ebd6;
+}
+:root[data-theme='pflaume'] {
+	--accent: #7b3a5e;
+	--accent-soft: #f2e1ea;
+}
+:root[data-theme='steingut'] {
+	--accent: #33607e;
+	--accent-soft: #dfe9f0;
+}
+:root[data-theme='safran'] {
+	--accent: #7f5a0c;
+	--accent-soft: #f4e8c9;
+}
+@media (prefers-color-scheme: dark) {
+	:root[data-theme='salbei']:not([data-mode='hell']) {
+		--accent: #a9c98c;
+		--accent-soft: #28321f;
+	}
+	:root[data-theme='pflaume']:not([data-mode='hell']) {
+		--accent: #dda2c4;
+		--accent-soft: #3a2432;
+	}
+	:root[data-theme='steingut']:not([data-mode='hell']) {
+		--accent: #93bfdc;
+		--accent-soft: #1f2d38;
+	}
+	:root[data-theme='safran']:not([data-mode='hell']) {
+		--accent: #e3b85a;
+		--accent-soft: #3a2f16;
+	}
+}
+:root[data-theme='salbei'][data-mode='dunkel'] {
+	--accent: #a9c98c;
+	--accent-soft: #28321f;
+}
+:root[data-theme='pflaume'][data-mode='dunkel'] {
+	--accent: #dda2c4;
+	--accent-soft: #3a2432;
+}
+:root[data-theme='steingut'][data-mode='dunkel'] {
+	--accent: #93bfdc;
+	--accent-soft: #1f2d38;
+}
+:root[data-theme='safran'][data-mode='dunkel'] {
+	--accent: #e3b85a;
+	--accent-soft: #3a2f16;
 }
 
 * {

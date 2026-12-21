@@ -57,6 +57,14 @@ export const config = {
 		const e = s('EXTRACTOR_EFFORT');
 		return (['low', 'medium', 'high', 'xhigh', 'max'].includes(e ?? '') ? e : 'high') as 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 	},
+	/** OpenAI-kompatible API: OpenAI, Azure OpenAI (…/openai/v1) oder lokal, z. B. Ollama (http://host:11434/v1) */
+	get openaiBaseUrl() {
+		return s('OPENAI_BASE_URL') ?? 'https://api.openai.com/v1';
+	},
+	/** bei lokalen Modellen meist nicht nötig */
+	get openaiApiKey() {
+		return s('OPENAI_API_KEY');
+	},
 	/** Rezepte aus einer Mealie-Instanz übernehmen (Verwaltung); null = aus */
 	get mealie() {
 		const url = s('MEALIE_URL');

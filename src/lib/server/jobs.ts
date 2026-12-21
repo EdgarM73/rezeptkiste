@@ -437,6 +437,11 @@ function kick() {
 	setImmediate(() => void tick());
 }
 
+/** Läuft gerade etwas oder wartet etwas? (Backup einspielen geht nur im Leerlauf) */
+export function jobsBusy() {
+	return running || !!db().prepare(`SELECT 1 FROM jobs WHERE status IN ('queued', 'running')`).get();
+}
+
 let started = false;
 export function startWorker() {
 	if (started) return;

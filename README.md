@@ -334,7 +334,7 @@ danach `docker compose start app`.
 
 ## Entwicklung
 
-Node.js 22 oder neuer.
+Node.js 24 oder neuer (empfohlen: 26, wie im Docker-Image).
 
 ```bash
 npm install

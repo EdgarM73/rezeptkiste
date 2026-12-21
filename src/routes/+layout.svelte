@@ -3,12 +3,22 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import TimerBar from '#lib/components/TimerBar.svelte';
+	import { initTechie, techie, techieTap } from '#lib/techie.svelte.ts';
+	import { onMount } from 'svelte';
 	import { DARK_BAR, DEFAULT_THEME, themeColor } from '#lib/themes.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
 
 	let menuOpen = $state(false);
+
+	let techieNote = $state('');
+	onMount(initTechie);
+	$effect(() => {
+		if (!techieNote) return;
+		const t = setTimeout(() => (techieNote = ''), 4000);
+		return () => clearTimeout(t);
+	});
 	let menu: HTMLElement | undefined = $state();
 	afterNavigate(() => (menuOpen = false));
 
@@ -104,7 +114,13 @@
 </main>
 
 {#if app}
-	<footer class="muted">Rezeptkiste {__APP_VERSION__}</footer>
+	<footer class="muted">
+		<!-- Verstecktes Extra: fünfmal schnell antippen schaltet den Techie-Modus um -->
+		<button type="button" class="version" onclick={() => techieTap() && (techieNote = techie.on ? 'Techie-Modus an – Rezepte haben jetzt „Tabelle“' : 'Techie-Modus aus')}>
+			Rezeptkiste {__APP_VERSION__}
+		</button>
+		{#if techieNote}<span class="techie-note" role="status">{techieNote}</span>{/if}
+	</footer>
 	<TimerBar />
 {/if}
 
@@ -113,6 +129,16 @@
 		text-align: center;
 		font-size: 0.8rem;
 		padding: 1.5rem 1rem 2rem;
+	}
+	.version {
+		all: unset;
+		cursor: default;
+		-webkit-tap-highlight-color: transparent;
+		user-select: none;
+	}
+	.techie-note {
+		display: block;
+		margin-top: 0.3rem;
 	}
 	.top {
 		position: sticky;

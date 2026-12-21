@@ -24,6 +24,8 @@
 		};
 	});
 
+	// Öffentliche Seite: ohne App-Kopf und ohne JavaScript, für alle gleich
+	let app = $derived(!!data.user && !page.url.pathname.startsWith('/oeffentlich'));
 	let initial = $derived(data.user?.name.trim().charAt(0).toUpperCase() || '?');
 </script>
 
@@ -34,7 +36,7 @@
 	<meta name="theme-color" content="#8a4b2a" />
 </svelte:head>
 
-{#if data.user}
+{#if app && data.user}
 	<header class="top">
 		<a href="/" class="brand">Rezeptkiste</a>
 		<nav>
@@ -81,7 +83,7 @@
 	{@render children()}
 </main>
 
-{#if data.user}<TimerBar />{/if}
+{#if app}<TimerBar />{/if}
 
 <style>
 	.top {

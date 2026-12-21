@@ -210,6 +210,15 @@ Dann erscheint auf der Anmeldeseite „Mit PocketID anmelden“.
   anmelden). Vorher alle bestehenden Konten verknüpfen – Sitzungen nicht verknüpfter Konten gelten nicht mehr.
   Fällt der Anbieter aus, kommt niemand hinein; zum Zurückschalten die Variable wieder entfernen.
 
+### Öffentliche Rezeptseite
+
+Mit `PUBLIC_RECIPES=1` sind alle fertigen (und noch zu prüfenden) Rezepte unter `/oeffentlich` ohne Anmeldung
+lesbar – als schlichtes HTML ohne JavaScript, mit Suche, Gang-Filter und Druckansicht. Bearbeiten geht dort nicht,
+Namen der Familienmitglieder und Erkennungs-Rohtexte erscheinen nicht. Fotos nur, wenn `PUBLIC_PHOTOS` gesetzt ist:
+`1` zeigt Fotos vom fertigen Gericht, `alle` auch die Fotos der Vorlagen (z. B. handgeschriebene Karten);
+Originaldateien werden nie ausgeliefert. Suchmaschinen werden weiterhin per `X-Robots-Tag: noindex` ferngehalten –
+wer den Link kennt, kann aber alles lesen.
+
 ### Rezepte aus Mealie übernehmen
 
 Wer schon Rezepte in [Mealie](https://mealie.io) hat: `MEALIE_URL` und `MEALIE_TOKEN` setzen (Token in Mealie

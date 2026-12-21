@@ -8,6 +8,7 @@ import type { RecipeExtractor } from './types.ts';
 const DEFAULT_MODEL: Record<string, string> = { claude: 'claude-opus-5-5', gemini: 'gemini-3.6-flash' };
 
 let instance: RecipeExtractor | undefined;
+let built = '';
 
 /** Anbieter und Modell für „Über diese Installation“ – ohne Schlüssel. */
 export function extractorInfo() {
@@ -26,13 +27,18 @@ export function extractorInfo() {
 	return { label, model, detail };
 }
 
+/** Erkennung nach den aktuellen Einstellungen; nach einer Änderung in der Verwaltung neu aufgebaut. */
 export function extractor(): RecipeExtractor {
-	if (instance) return instance;
+	const sig = JSON.stringify([config.extractor, config.extractorModel, config.extractorEffort, config.geminiApiKey, config.anthropicApiKey, config.geminiFallback, config.openaiBaseUrl, config.openaiApiKey]);
+	if (instance && sig === built) return instance;
+	instance = undefined;
 	switch (config.extractor) {
 		case 'claude':
-			instance = new ClaudeExtractor(config.extractorModel ?? DEFAULT_MODEL.claude, config.extractorEffort);
+			if (!config.anthropicApiKey) throw new Error('Kein Anthropic-API-Key – in der Verwaltung unter „Einstellungen“ eintragen.');
+			instance = new ClaudeExtractor(config.anthropicApiKey, config.extractorModel ?? DEFAULT_MODEL.claude, config.extractorEffort);
 			break;
 		case 'gemini':
+			if (!config.geminiApiKey) throw new Error('Kein Gemini-API-Key – in der Verwaltung unter „Einstellungen“ eintragen.');
 			instance = new GeminiExtractor(
 				config.geminiApiKey,
 				config.extractorModel ?? DEFAULT_MODEL.gemini,
@@ -51,6 +57,7 @@ export function extractor(): RecipeExtractor {
 		default:
 			throw new Error(`Unbekannter EXTRACTOR: ${config.extractor}`);
 	}
+	built = sig;
 	return instance;
 }
 

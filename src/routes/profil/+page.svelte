@@ -28,7 +28,7 @@
 </p>
 
 <div class="cards">
-	<form method="POST" action="?/password" class="card stack" id="passwort">
+	{#if !data.oidcOnly}<form method="POST" action="?/password" class="card stack" id="passwort">
 		<h2>{data.hasPassword ? 'Passwort ändern' : 'Eigenes Passwort festlegen'}</h2>
 		{#if !data.hasPassword && data.oidcLinked}
 			<p class="muted small">Du meldest dich über {data.oidc ?? 'PocketID'} an. Ein Passwort brauchst du nur, wenn du dich auch ohne anmelden willst.</p>
@@ -50,14 +50,16 @@
 		{#if form?.pwError}<p class="error" role="alert">{form.pwError}</p>{/if}
 		{#if form?.pwOk}<p class="ok" role="status">✓ Passwort gespeichert.{#if form.nowAdmin}{' '}Als erstes Konto bist du jetzt Admin.{/if}</p>{/if}
 		<button class="primary">Passwort speichern</button>
-	</form>
+	</form>{/if}
 
 	{#if data.oidc}
 		<div class="card stack" id="pocketid">
 			<h2>{data.oidc}</h2>
 			{#if data.oidcLinked}
-				<p class="muted small">Dein Konto ist mit {data.oidc} verknüpft – du kannst dich dort mit einem Klick anmelden.</p>
-				{#if data.hasPassword}
+				<p class="muted small">
+					Dein Konto ist mit {data.oidc} verknüpft – {data.oidcOnly ? 'darüber meldest du dich an.' : 'du kannst dich dort mit einem Klick anmelden.'}
+				</p>
+				{#if data.hasPassword && !data.oidcOnly}
 					<form method="POST" action="?/unlinkOidc" onsubmit={(e) => !confirm(`Verknüpfung mit ${data.oidc} lösen?`) && e.preventDefault()}>
 						<button>Verknüpfung lösen</button>
 					</form>

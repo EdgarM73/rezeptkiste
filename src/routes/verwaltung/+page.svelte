@@ -31,6 +31,11 @@
 
 <h1>Verwaltung</h1>
 
+<a class="card settings-link" href="/verwaltung/einstellungen">
+	<strong>Einstellungen</strong>
+	<span class="muted">Rezept-Erkennung, Anmeldung, PocketID, öffentliche Seite, Mealie</span>
+</a>
+
 {#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
 
 {#if form?.created}
@@ -60,7 +65,7 @@
 				<div class="who">
 					<strong>{a.name}</strong>
 					{#if a.role === 'admin'}<span class="badge">Admin</span>{/if}
-					{#if a.disabled}<span class="badge error">gesperrt</span>{:else if !a.has_password}<span class="badge processing">kein eigenes Passwort</span>{/if}
+					{#if a.disabled}<span class="badge error">gesperrt</span>{:else if data.oidcOnly && !a.has_oidc}<span class="badge processing">nicht verknüpft – kein Zugang</span>{:else if !a.has_password}<span class="badge processing">kein eigenes Passwort</span>{/if}
 					{#if a.has_oidc}<span class="badge">PocketID</span>{/if}
 					{#if a.id === data.me}<span class="muted">(du)</span>{/if}
 					<div class="muted small">
@@ -68,7 +73,7 @@
 					</div>
 				</div>
 				<div class="actions">
-					{#if !a.disabled}
+					{#if !a.disabled && !data.oidcOnly}
 						<form method="POST" action="?/code">
 							<input type="hidden" name="id" value={a.id} />
 							<button class="small">{a.has_password ? 'Passwort-Reset' : 'Einladen'}</button>
@@ -90,12 +95,23 @@
 			</li>
 		{/each}
 	</ul>
-	<p><a class="button" href="/einladen">+ Neue Person einladen</a></p>
+	{#if data.oidcOnly}
+		<p class="muted">
+			Anmelden geht nur über {data.oidcOnly}.
+			{data.oidcAutoCreate
+				? `Neue Personen bekommen beim ersten Login automatisch ein Konto – wer hinein darf, regelst du in ${data.oidcOnly}.`
+				: `Neue Personen kommen nur hinein, wenn OIDC_AUTO_CREATE gesetzt ist.`}
+		</p>
+	{:else}
+		<p><a class="button" href="/einladen">+ Neue Person einladen</a></p>
+	{/if}
 </section>
 
-<section class="card stack">
+{#if !data.oidcOnly}<section class="card stack">
 	<h2>Gemeinsames Familien-Passwort</h2>
-	{#if data.shared}
+	{#if !data.sharedSet}
+		<p class="muted">Keins festgelegt – anmelden geht nur mit eigenem Konto. Festlegen unter <a href="/verwaltung/einstellungen#anmeldung">Einstellungen</a>.</p>
+	{:else if data.shared}
 		<p>
 			Ist noch <strong>aktiv</strong>: Wer es kennt, kann sich mit jedem Namen anmelden, der noch kein eigenes Passwort hat.
 			{#if withoutPassword}Noch {withoutPassword} {withoutPassword === 1 ? 'Person nutzt' : 'Personen nutzen'} es – lade sie vorher über „Einladen“ ein.{/if}
@@ -110,6 +126,57 @@
 			<input type="hidden" name="on" value="1" />
 			<button>Wieder einschalten</button>
 		</form>
+	{/if}
+</section>{/if}
+
+<section class="card stack">
+	<h2>Öffentliche Rezeptseite</h2>
+	{#if data.publicPage}
+		<p>
+			Alle fertigen und zu prüfenden Rezepte sind ohne Anmeldung lesbar unter
+			<a href="/oeffentlich">/oeffentlich</a> –
+			{data.publicPage === 'none' ? 'ohne Fotos' : data.publicPage === 'dish' ? 'mit Fotos vom fertigen Gericht' : 'mit allen Fotos, auch denen der Vorlagen'}.
+			Bearbeiten geht dort nicht, Namen der Familienmitglieder erscheinen nicht.
+		</p>
+		<p class="muted">Ändern oder ausschalten unter <a href="/verwaltung/einstellungen#oeffentlich">Einstellungen</a>.</p>
+	{:else}
+		<p class="muted">
+			Aus. Unter <a href="/verwaltung/einstellungen#oeffentlich">Einstellungen</a> lassen sich alle Rezepte ohne Anmeldung
+			unter /oeffentlich lesbar machen, auf Wunsch mit Fotos.
+		</p>
+	{/if}
+</section>
+
+<section class="card stack">
+	<h2>Aus Mealie übernehmen</h2>
+	{#if data.mealie}
+		<p>
+			Holt alle Rezepte aus Mealie (<code>{data.mealie.host}</code>) samt Bild und legt sie hier als „zu prüfen“
+			an – ohne KI. Schon übernommene Rezepte werden übersprungen, auch wenn sie hier inzwischen gelöscht sind.
+			Mealie selbst bleibt unverändert.
+		</p>
+		{#if data.mealie.running}
+			<p class="muted"><strong>Läuft gerade …</strong> Seite später neu laden.</p>
+			{#if data.mealie.last?.status === 'done' && data.mealie.last.total}<p class="muted">Bisher {data.mealie.last.imported} von {data.mealie.last.total} übernommen.</p>{/if}
+		{:else}
+			{#if data.mealie.last}
+				{#if data.mealie.last.status === 'done'}<p class="muted">
+					Letzter Abgleich: {data.mealie.last.imported} von {data.mealie.last.total} Rezepten übernommen{data.mealie.last
+						.failed
+						? `, ${data.mealie.last.failed} fehlgeschlagen`
+						: ''}.
+				</p>{/if}
+				{#if data.mealie.last.lastError}<p class="error">Letzter Fehler: {data.mealie.last.lastError}</p>{/if}
+			{/if}
+			<form method="POST" action="?/mealie">
+				<button>{data.mealie.last ? 'Neue Rezepte aus Mealie holen' : 'Rezepte aus Mealie übernehmen'}</button>
+			</form>
+		{/if}
+	{:else}
+		<p class="muted">
+			Nicht eingerichtet. Adresse und API-Token (in Mealie unter <em>Profil → API-Tokens</em>) unter
+			<a href="/verwaltung/einstellungen#mealie">Einstellungen</a> eintragen.
+		</p>
 	{/if}
 </section>
 
@@ -133,7 +200,7 @@
 	{/if}
 </section>
 
-{#if data.invites.length}
+{#if data.invites.length && !data.oidcOnly}
 	<section>
 		<h2>Einladungen und Reset-Links</h2>
 		<ul class="people">
@@ -206,6 +273,16 @@
 </section>
 
 <style>
+	.settings-link {
+		display: grid;
+		gap: 0.2rem;
+		margin-bottom: 1rem;
+		color: var(--text);
+		text-decoration: none;
+	}
+	.settings-link strong {
+		color: var(--accent);
+	}
 	section {
 		margin-bottom: 2rem;
 	}

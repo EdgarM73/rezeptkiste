@@ -1,0 +1,138 @@
+import { error, fail, redirect } from '@sveltejs/kit';
+import { getAccount, hashPassword } from '#lib/server/accounts.ts';
+import { fetchDiscovery, OidcError } from '#lib/server/oidc.ts';
+import { safeNext } from '#lib/server/session.ts';
+import { resetSetting, safeMode, saveSetting, setting, settingSource } from '#lib/server/settings.ts';
+import { SETTING_FIELDS, SETTING_SECTIONS, type SettingField } from '#lib/settings-schema.ts';
+import type { Actions, PageServerLoad } from './$types';
+
+const on = (v: string | undefined) => v === '1' || v === 'true';
+const isSecret = (f: SettingField) => f.type === 'secret' || f.type === 'password';
+
+/** Wert für das Formular – Geheimnisse nie herausgeben, nur ob sie gesetzt sind. */
+function current(f: SettingField) {
+	const v = setting(f.key);
+	if (isSecret(f)) return '';
+	if (f.type === 'bool') return on(v) ? '1' : '';
+	return v ?? (f.type === 'select' ? (f.fallback ?? '') : '');
+}
+
+export const load: PageServerLoad = ({ locals, url }) => {
+	if (locals.user?.role !== 'admin') error(403);
+	const step = url.searchParams.has('einrichtung') ? Math.max(0, Math.min(SETTING_SECTIONS.length, Number(url.searchParams.get('schritt')) || 0)) : null;
+	return {
+		fields: Object.fromEntries(
+			SETTING_FIELDS.map((f) => [
+				f.key,
+				{
+					value: current(f),
+					set: setting(f.key) !== undefined,
+					source: settingSource(f.key),
+					envSet: !!process.env[f.key]
+				}
+			])
+		),
+		step,
+		safeMode: safeMode(),
+		callbackUrl: `${url.origin}/login/oidc/callback`,
+		linked: !!getAccount(locals.user.id)?.oidc_sub
+	};
+};
+
+function validate(f: SettingField, v: string): string | null {
+	if (v === '') return null;
+	if (v.length > 500) return `${f.label}: zu lang.`;
+	if (f.type === 'url') {
+		try {
+			const u = new URL(v);
+			if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error();
+		} catch {
+			return `${f.label}: bitte eine vollständige Adresse mit https:// angeben.`;
+		}
+	}
+	if (f.type === 'number' && !(/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 3650)) return `${f.label}: bitte eine Zahl von 1 bis 3650.`;
+	if (f.type === 'select' && !f.options!.some((o) => o.value === v)) return `${f.label}: ungültige Auswahl.`;
+	return null;
+}
+
+export const actions: Actions = {
+	save: async ({ request, locals }) => {
+		if (locals.user?.role !== 'admin') error(403);
+		const form = await request.formData();
+		const section = SETTING_SECTIONS.find((s) => s.id === form.get('section'));
+		if (!section) return fail(400, { section: null, error: 'Unbekannter Bereich.' });
+		const shown = new Set(form.getAll('__field').map(String));
+		const changes = new Map<string, string>();
+		for (const f of section.fields) {
+			// ausgeblendete Felder (z. B. Key des anderen Anbieters) bleiben unverändert
+			if (!shown.has(f.key)) continue;
+			let v: string;
+			if (f.type === 'bool') v = form.get(f.key) ? '1' : '';
+			else v = String(form.get(f.key) ?? '').trim();
+			if (isSecret(f)) {
+				if (form.get(`${f.key}__clear`)) v = '';
+				else if (v === '') continue; // leer = behalten
+			}
+			const problem = validate(f, v);
+			if (problem) return fail(400, { section: section.id, error: problem });
+			if (!isSecret(f) && v === current(f)) continue;
+			changes.set(f.key, v);
+		}
+
+		// Schutz vor dem Aussperren: „Nur über den Anbieter“ nur mit erreichbarem Anbieter und verknüpftem Konto
+		const after = (k: string) => (changes.has(k) ? changes.get(k) || undefined : setting(k));
+		const oidcTouched = ['OIDC_ONLY', 'OIDC_ISSUER', 'OIDC_CLIENT_ID'].some((k) => changes.has(k));
+		if (on(after('OIDC_ONLY')) && oidcTouched) {
+			const issuer = after('OIDC_ISSUER')?.replace(/\/+$/, '');
+			if (!issuer || !after('OIDC_CLIENT_ID')) {
+				return fail(400, { section: section.id, error: 'Für „Nur noch über den Anbieter“ müssen Adresse und Client-ID gesetzt sein.' });
+			}
+			if (changes.has('OIDC_ISSUER') && setting('OIDC_ONLY') && on(setting('OIDC_ONLY'))) {
+				return fail(400, {
+					section: section.id,
+					error: 'Den Anbieter bitte nicht wechseln, solange „Nur noch über den Anbieter“ an ist – sonst passt keine Verknüpfung mehr. Erst ausschalten, wechseln, Konten neu verknüpfen.'
+				});
+			}
+			if (!getAccount(locals.user.id)?.oidc_sub) {
+				return fail(400, {
+					section: section.id,
+					error: 'Verknüpfe zuerst dein eigenes Konto unter „Mein Profil“ mit dem Anbieter – sonst sperrst du dich aus.'
+				});
+			}
+		}
+		// OpenAI-kompatibel braucht immer ein Modell (bzw. bei Azure den Deployment-Namen)
+		if (section.id === 'erkennung' && after('EXTRACTOR') === 'openai' && !after('EXTRACTOR_MODEL')) {
+			return fail(400, { section: section.id, error: 'Für „OpenAI-kompatibel“ bitte ein Modell angeben.' });
+		}
+		if (changes.get('OIDC_ISSUER')) {
+			try {
+				await fetchDiscovery(changes.get('OIDC_ISSUER')!.replace(/\/+$/, ''));
+			} catch (err) {
+				return fail(400, { section: section.id, error: err instanceof OidcError ? err.message : 'Anbieter nicht erreichbar.' });
+			}
+		}
+
+		for (const [k, v] of changes) {
+			const f = SETTING_FIELDS.find((x) => x.key === k)!;
+			if (f.type === 'password' && v) saveSetting(k, await hashPassword(v), 'hash');
+			else saveSetting(k, v, f.type === 'secret' ? 'secret' : 'plain');
+		}
+		const next = form.get('weiter');
+		if (next) redirect(303, safeNext(String(next)));
+		return { section: section.id, saved: changes.size };
+	},
+	reset: async ({ request, locals }) => {
+		if (locals.user?.role !== 'admin') error(403);
+		const form = await request.formData();
+		const key = String(form.get('reset') ?? '');
+		const f = SETTING_FIELDS.find((x) => x.key === key);
+		if (!f) return fail(400, { section: null, error: 'Unbekannte Einstellung.' });
+		const section = SETTING_SECTIONS.find((s) => s.fields.includes(f))!.id;
+		// Zurücksetzen darf „Nur noch über den Anbieter“ nicht ohne verknüpftes Konto einschalten
+		if (key === 'OIDC_ONLY' && on(process.env.OIDC_ONLY) && !getAccount(locals.user.id)?.oidc_sub) {
+			return fail(400, { section, error: 'In der Konfiguration ist „Nur über den Anbieter“ an – erst dein Konto verknüpfen.' });
+		}
+		resetSetting(key);
+		return { section, reset: f.label };
+	}
+};

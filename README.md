@@ -33,15 +33,27 @@ cd rezeptkiste
 cp .env.example .env
 ```
 
-In `.env` setzen: `APP_PASSWORD=test`, `SESSION_SECRET=` mit einem Wert aus `openssl rand -base64 48`,
-`EXTRACTOR=mock`. Dann:
+In `.env` setzen: `SESSION_SECRET=` mit einem Wert aus `openssl rand -base64 48` und `EXTRACTOR=mock`. Dann:
 
 ```bash
 docker compose up -d app
 ```
 
-Die App läuft auf <http://localhost:3000>. Anmelden mit einem beliebigen Namen und dem Passwort `test`.
-`mock` erkennt keine echten Fotos, sondern liefert immer ein Beispielrezept.
+Die App läuft auf <http://localhost:3000> und startet mit der **Einrichtung**: Den Einrichtungs-Code zeigt
+`docker compose logs app`. Damit legst du dein Admin-Konto an; danach geht es Schritt für Schritt durch die
+Einstellungen (KI-Anbieter, Anmeldung, PocketID, öffentliche Seite, Mealie) – jeder Schritt lässt sich
+überspringen. `mock` erkennt keine echten Fotos, sondern liefert immer ein Beispielrezept.
+
+### Einstellungen
+
+Fast alles lässt sich in der App unter *Verwaltung → Einstellungen* ändern und wirkt sofort, ohne Neustart.
+Werte von dort gehen den Umgebungsvariablen vor; bei jedem Feld steht, woher der Wert gerade kommt, und
+„Zurücksetzen“ macht wieder die Umgebungsvariable gültig. API-Keys und Tokens werden verschlüsselt
+gespeichert (Schlüssel aus `SESSION_SECRET`), das gemeinsame Passwort nur als Hash – ein Datenbank-Backup
+allein verrät sie nicht. Nur in der Umgebung bleiben `ORIGIN`, `SESSION_SECRET`, `DATA_DIR`, die
+Proxy-Einstellungen, `GEMINI_ENDPOINT` und `WEBIMPORT_ALLOW_PRIVATE`.
+Wer sich ausgesperrt hat (z. B. mit falschen PocketID-Daten und „Nur über den Anbieter“), setzt
+`SETTINGS_SAFE_MODE=1`: Dann gelten bis zum Entfernen nur die Umgebungsvariablen.
 
 ## Betrieb
 
@@ -182,9 +194,10 @@ Modell, Token-Verbrauch und Rohantwort jeder Erkennung stehen in der Tabelle `jo
 
 ## Konten und Einladungen
 
-- **Start:** Alle melden sich mit einem Namen und dem gemeinsamen `APP_PASSWORD` an.
-- **Erstes Konto = Admin:** Wer als Erstes unter *Mein Profil* (Menü rechts oben) ein eigenes
-  Passwort festlegt, wird Admin.
+- **Neue Installation:** Die Einrichtung legt mit dem Code aus dem Log das erste Admin-Konto an.
+- **Gemeinsames Passwort (optional):** Ist eins gesetzt (Einstellungen oder `APP_PASSWORD`), melden sich
+  alle mit ihrem Namen und diesem Passwort an. Wer als Erstes unter *Mein Profil* ein eigenes Passwort
+  festlegt, wird Admin, falls es noch keinen gibt.
 - **Einladen:** Jedes Mitglied kann unter *Jemanden einladen* einen Einmal-Link erzeugen und per
   Messenger, Mail oder Teilen-Menü verschicken (7 Tage gültig). Beim Öffnen vergibt die Person
   ihren Namen und ein Passwort.
@@ -210,6 +223,31 @@ Dann erscheint auf der Anmeldeseite „Mit PocketID anmelden“.
 - Ein verknüpftes Konto zählt als eigener Zugang: Es bleibt angemeldet, wenn das gemeinsame Passwort
   abgeschaltet wird, und ist über das gemeinsame Passwort nicht mehr erreichbar.
 - Gibt es noch keinen Admin, wird das erste Konto mit eigenem Zugang Admin – mit `OIDC_AUTO_CREATE=1` auch über PocketID.
+- Mit `OIDC_ONLY=1` geht Anmelden **nur noch** über den Anbieter: Wer nicht angemeldet ist, landet ohne
+  Zwischenschritt dort. Passwort-Anmeldung, gemeinsames Passwort, Einladungen und Reset-Links sind abgeschaltet.
+  Nach dem Abmelden zeigt die Anmeldeseite nur „Mit PocketID anmelden“ (sonst würde der Anbieter gleich wieder
+  anmelden). Vorher alle bestehenden Konten verknüpfen – Sitzungen nicht verknüpfter Konten gelten nicht mehr.
+  Fällt der Anbieter aus, kommt niemand hinein; zum Zurückschalten die Variable wieder entfernen.
+
+### Rezepte aus Mealie übernehmen
+
+Wer schon Rezepte in [Mealie](https://mealie.io) hat: `MEALIE_URL` und `MEALIE_TOKEN` setzen (Token in Mealie
+unter *Profil → API-Tokens*). In der *Verwaltung* holt „Rezepte aus Mealie übernehmen“ dann alle Rezepte samt
+Bild – ohne KI, die Felder werden direkt übertragen. Einheiten werden zugeordnet, unbekannte bleiben als
+Notiz an der Zutat. Die Rezepte stehen danach auf „zu prüfen“; Gang und Kategorien ordnet bei Bedarf
+„Rezepte neu einordnen“ nach der festen Liste. Ein zweiter Abgleich holt nur neue Rezepte. Mealie bleibt
+unverändert (nur lesender Zugriff). Welche Endpunkte und Felder genutzt werden, steht in
+[docs/mealie-api.md](docs/mealie-api.md).
+
+### Öffentliche Rezeptseite
+
+Mit `PUBLIC_RECIPES=1` sind alle fertigen (und noch zu prüfenden) Rezepte unter `/oeffentlich` ohne Anmeldung
+lesbar – als schlichtes HTML ohne JavaScript, mit Suche, Gang-Filter und Druckansicht. Bearbeiten geht dort nicht,
+Namen der Familienmitglieder und Erkennungs-Rohtexte erscheinen nicht. Fotos nur, wenn `PUBLIC_PHOTOS` gesetzt ist:
+`1` zeigt Fotos vom fertigen Gericht, `alle` auch die Fotos der Vorlagen (z. B. handgeschriebene Karten);
+Originaldateien werden nie ausgeliefert. Suchmaschinen werden weiterhin per `X-Robots-Tag: noindex` ferngehalten –
+wer den Link kennt, kann aber alles lesen.
+
 
 ## Was koche ich heute?
 

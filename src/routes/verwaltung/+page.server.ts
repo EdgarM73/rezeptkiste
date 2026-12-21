@@ -1,4 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
+import { publicEnabled, publicPhotoMode } from '#lib/server/public.ts';
 import {
 	createInvite,
 	getAccount,
@@ -14,7 +15,9 @@ import {
 	sharedLoginEnabled
 } from '#lib/server/accounts.ts';
 import { aboutInstallation } from '#lib/server/about.ts';
-import { classifyRunning, enqueueClassify, lastClassifyError } from '#lib/server/jobs.ts';
+import { classifyRunning, enqueueClassify, enqueueMealieImport, lastClassifyError, lastMealieRun, mealieRunning } from '#lib/server/jobs.ts';
+import { config } from '#lib/server/config.ts';
+import { oidcLabel, oidcOnly } from '#lib/server/oidc.ts';
 import { countToClassify } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -24,12 +27,22 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		me: locals.user.id,
 		shared: sharedLoginEnabled(),
+		/** gemeinsames Passwort überhaupt festgelegt? */
+		sharedSet: !!config.appPassword,
+		/** OIDC_ONLY: Anbieter-Name, sonst null */
+		oidcOnly: oidcOnly() ? oidcLabel() : null,
+		oidcAutoCreate: !!config.oidc?.autoCreate,
+		/** PUBLIC_RECIPES: Fotomodus der öffentlichen Seite, sonst null */
+		publicPage: publicEnabled() ? publicPhotoMode() : null,
 		accounts: listAccounts(),
 		invites: listInvites().map((i) => ({ ...i, status: inviteStatus(i) })),
 		toClassify: countToClassify(),
 		classifying: classifyRunning(),
 		classifyError: lastClassifyError(),
-		about: await aboutInstallation()
+		about: await aboutInstallation(),
+		mealie: config.mealie
+			? { host: new URL(config.mealie.url).host, running: mealieRunning(), last: lastMealieRun() }
+			: null
 	};
 };
 
@@ -57,6 +70,7 @@ export const actions: Actions = {
 	/** Mit Passwort: Reset-Code. Ohne (alter Name): Einladung, die an den Namen geknüpft ist. */
 	code: async ({ request, locals, url }) => {
 		if (locals.user?.role !== 'admin') error(403);
+		if (oidcOnly()) return fail(400, { error: 'Einladungen und Reset-Links gibt es nur mit Passwort-Anmeldung.' });
 		const a = await personFrom(request);
 		if (a.disabled) return fail(400, { error: `${a.name} ist gesperrt.` });
 		const kind = a.password_hash ? 'reset' : 'invite';
@@ -72,8 +86,15 @@ export const actions: Actions = {
 		enqueueClassify();
 		return { classifyStarted: true };
 	},
+	mealie: ({ locals }) => {
+		if (locals.user?.role !== 'admin') error(403);
+		if (!config.mealie) return fail(400, { error: 'Mealie ist nicht eingerichtet.' });
+		enqueueMealieImport(locals.user.name);
+		return { mealieStarted: true };
+	},
 	shared: async ({ request, locals }) => {
 		if (locals.user?.role !== 'admin') error(403);
+		if (oidcOnly()) return fail(400, { error: 'Bei OIDC_ONLY gibt es kein gemeinsames Passwort.' });
 		setSetting('shared_login', (await request.formData()).get('on') === '1' ? 'on' : 'off');
 	}
 };

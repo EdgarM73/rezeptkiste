@@ -4,9 +4,21 @@ import { findAccount, getAccount, hasOwnLogin, sharedLoginEnabled, touchLastSeen
 import { createSessionToken, readSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import { startWorker } from '#lib/server/jobs.ts';
 import { DEFAULT_THEME, isColorMode, isTheme } from '#lib/themes.ts';
+import { oidcOnly } from '#lib/server/oidc.ts';
+import { isPublicPath, publicEnabled } from '#lib/server/public.ts';
+import { safeMode } from '#lib/server/settings.ts';
+import { needsSetup, setupCode } from '#lib/server/setup.ts';
 
 export const init: ServerInit = () => {
 	startWorker();
+	if (process.env.OIDC_ONLY && !oidcOnly()) console.warn('OIDC_ONLY ist gesetzt, aber PocketID ist nicht eingerichtet (oder in der Verwaltung ausgeschaltet).');
+	if (safeMode()) console.warn('SETTINGS_SAFE_MODE: Einstellungen aus der Verwaltung werden ignoriert, es gelten nur die Umgebungsvariablen.');
+	if (needsSetup()) {
+		const origin = process.env.ORIGIN?.replace(/\/+$/, '') ?? '';
+		console.log(`Neue Installation – Einrichtung unter ${origin}/einrichtung mit dem Code: ${setupCode()}`);
+	}
+	if (oidcOnly()) console.log('Anmeldung nur über OpenID Connect (OIDC_ONLY)');
+	if (publicEnabled()) console.log('Öffentliche Rezeptseite unter /oeffentlich (PUBLIC_RECIPES)');
 };
 
 const PUBLIC_PATHS = ['/login', '/login/oidc', '/login/oidc/callback', '/manifest.webmanifest', '/favicon.svg', '/robots.txt', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png'];
@@ -31,6 +43,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	// Ohne eigenen Zugang (Passwort oder PocketID) zählt die Sitzung nur, solange das gemeinsame Passwort erlaubt ist
 	if (account && !hasOwnLogin(account) && !sharedLoginEnabled()) account = undefined;
+	// Nur über den Anbieter: Sitzungen von Konten ohne Verknüpfung (z. B. alte Passwort-Sitzungen) zählen nicht
+	if (account && oidcOnly() && !account.oidc_sub) account = undefined;
 
 	event.locals.user = account
 		? {
@@ -49,7 +63,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	const path = event.url.pathname;
-	const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith('/_app/') || path.startsWith('/einladung/');
+	// Frische Installation: alles führt zur Einrichtung des ersten Admins – auch die Anmeldung,
+	// sonst ließe sich über das gemeinsame Passwort oder PocketID vorher ein Konto anlegen.
+	const setup = needsSetup();
+	if (setup && !(path === '/einrichtung' || path.startsWith('/_app/') || (PUBLIC_PATHS.includes(path) && !path.startsWith('/login')))) {
+		redirect(303, '/einrichtung');
+	}
+	// Einladungen und Reset-Links setzen Passwörter – bei OIDC_ONLY gibt es keine
+	if (oidcOnly() && (path === '/einladen' || path.startsWith('/einladung/'))) redirect(303, '/');
+	const isPublic = (setup && path === '/einrichtung') || PUBLIC_PATHS.includes(path) || path.startsWith('/_app/') || path.startsWith('/einladung/') || isPublicPath(path);
 	if (!event.locals.user && !isPublic) {
 		if (session) event.cookies.delete(SESSION_COOKIE, { path: '/' });
 		redirect(303, `/login?next=${encodeURIComponent(path + event.url.search)}`);

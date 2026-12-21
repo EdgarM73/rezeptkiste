@@ -42,19 +42,36 @@ export function oidcLabel() {
 	return config.oidc?.label ?? null;
 }
 
+/** OIDC_ONLY: Anmelden nur noch über den Anbieter – Passwörter, gemeinsames Passwort und Einladungen sind aus. */
+export function oidcOnly() {
+	return !!config.oidc?.only;
+}
+
 let discovery: Promise<Discovery> | undefined;
+let discoveryIssuer = '';
+
+/** Anbieter-Konfiguration abrufen und prüfen (auch zum Testen vor dem Speichern in der Verwaltung). */
+export async function fetchDiscovery(issuer: string): Promise<Discovery> {
+	let res: Response;
+	try {
+		res = await fetch(`${issuer}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(10_000) });
+	} catch {
+		throw new OidcError(`Anbieter unter ${issuer} nicht erreichbar.`);
+	}
+	if (!res.ok) throw new OidcError(`Anbieter-Konfiguration nicht abrufbar (HTTP ${res.status}).`);
+	const d = (await res.json().catch(() => ({}))) as Discovery;
+	if (d.issuer?.replace(/\/+$/, '') !== issuer) throw new OidcError(`Aussteller passt nicht: ${d.issuer ?? 'keine Angabe'}`);
+	if (!d.authorization_endpoint || !d.token_endpoint) throw new OidcError('Anbieter-Konfiguration unvollständig.');
+	return d;
+}
 
 function discover(): Promise<Discovery> {
 	const oidc = config.oidc;
 	if (!oidc) return Promise.reject(new OidcError('OpenID Connect ist nicht eingerichtet.'));
-	discovery ??= (async () => {
-		const res = await fetch(`${oidc.issuer}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(10_000) });
-		if (!res.ok) throw new OidcError(`Anbieter-Konfiguration nicht abrufbar (HTTP ${res.status}).`);
-		const d = (await res.json()) as Discovery;
-		if (d.issuer?.replace(/\/+$/, '') !== oidc.issuer) throw new OidcError(`Aussteller passt nicht: ${d.issuer}`);
-		if (!d.authorization_endpoint || !d.token_endpoint) throw new OidcError('Anbieter-Konfiguration unvollständig.');
-		return d;
-	})();
+	// Aussteller in der Verwaltung geändert: neu abrufen
+	if (discoveryIssuer !== oidc.issuer) discovery = undefined;
+	discoveryIssuer = oidc.issuer;
+	discovery ??= fetchDiscovery(oidc.issuer);
 	// Fehler nicht zwischenspeichern – beim nächsten Versuch neu abrufen
 	discovery.catch(() => (discovery = undefined));
 	return discovery;

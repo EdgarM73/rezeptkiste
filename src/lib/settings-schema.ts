@@ -1,0 +1,184 @@
+/**
+ * Was sich in der Verwaltung unter „Einstellungen“ ändern lässt. Die Schlüssel heißen wie die
+ * Umgebungsvariablen; dieselbe Liste dient auch als Schrittfolge der Ersteinrichtung.
+ * Nur in der Umgebung bleiben: DATA_DIR, SESSION_SECRET, ORIGIN, ADDRESS_HEADER/XFF_DEPTH,
+ * GEMINI_ENDPOINT und WEBIMPORT_ALLOW_PRIVATE (Schutz vor Zugriffen ins interne Netz).
+ */
+
+export type FieldType = 'text' | 'url' | 'number' | 'bool' | 'select' | 'secret' | 'password';
+
+export interface SettingField {
+	key: string;
+	label: string;
+	help?: string;
+	/** Weiterführender Link unter dem Feld (z. B. wo es den API-Key gibt) */
+	link?: { href: string; label: string };
+	type: FieldType;
+	options?: { value: string; label: string }[];
+	placeholder?: string;
+	/** Anzeige, wenn nichts gesetzt ist */
+	fallback?: string;
+	/** Nur zeigen, wenn ein anderes Feld einen dieser Werte hat */
+	when?: { key: string; is: string[] };
+}
+
+export interface SettingSection {
+	id: string;
+	title: string;
+	intro: string;
+	fields: SettingField[];
+}
+
+export const SETTING_SECTIONS: SettingSection[] = [
+	{
+		id: 'erkennung',
+		title: 'Rezept-Erkennung',
+		intro:
+			'Fotos, PDFs und Webseiten liest eine KI und macht daraus Rezepte mit Zutaten und Schritten. Dafür braucht es einen API-Key eines Anbieters. Ohne Key kannst du Rezepte trotzdem von Hand anlegen und bearbeiten.',
+		fields: [
+			{
+				key: 'EXTRACTOR',
+				label: 'Anbieter',
+				type: 'select',
+				options: [
+					{ value: 'gemini', label: 'Google Gemini' },
+					{ value: 'claude', label: 'Anthropic Claude' },
+					{ value: 'openai', label: 'OpenAI-kompatibel (OpenAI, Azure, Ollama …)' },
+					{ value: 'mock', label: 'Demo (ohne KI, liefert Beispielrezepte)' }
+				],
+				fallback: 'gemini'
+			},
+			{
+				key: 'GEMINI_API_KEY',
+				label: 'Gemini-API-Key',
+				type: 'secret',
+				help: 'Kostenlos: mit einem Google-Konto im Google AI Studio anmelden, den Nutzungsbedingungen zustimmen und „API-Schlüssel erstellen“ wählen. Die kostenlose Stufe braucht keine Kreditkarte und hat ein Tageskontingent, das für den Familienbetrieb meist reicht.',
+				link: { href: 'https://aistudio.google.com/apikey', label: 'Kostenlosen Gemini-API-Key erstellen' },
+				when: { key: 'EXTRACTOR', is: ['gemini'] }
+			},
+			{
+				key: 'ANTHROPIC_API_KEY',
+				label: 'Anthropic-API-Key',
+				type: 'secret',
+				help: 'Aus der Claude-Konsole unter „API Keys“.',
+				when: { key: 'EXTRACTOR', is: ['claude'] }
+			},
+			{
+				key: 'OPENAI_BASE_URL',
+				label: 'API-Adresse',
+				type: 'url',
+				placeholder: 'https://api.openai.com/v1',
+				help: 'Leer = OpenAI. Azure OpenAI: …/openai/v1, Ollama: http://host:11434/v1.',
+				when: { key: 'EXTRACTOR', is: ['openai'] }
+			},
+			{
+				key: 'OPENAI_API_KEY',
+				label: 'API-Key',
+				type: 'secret',
+				help: 'Bei lokalen Modellen (z. B. Ollama) meist nicht nötig.',
+				when: { key: 'EXTRACTOR', is: ['openai'] }
+			},
+			{
+				key: 'EXTRACTOR_MODEL',
+				label: 'Modell',
+				type: 'text',
+				placeholder: 'leer = Standardmodell',
+				help: 'Nur ändern, wenn du ein bestimmtes Modell nutzen willst. Bei „OpenAI-kompatibel“ Pflicht (bei Azure der Deployment-Name).',
+				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
+			},
+			{
+				key: 'GEMINI_FALLBACK_MODEL',
+				label: 'Ausweich-Modelle',
+				type: 'text',
+				placeholder: 'gemini-3.5-flash,gemini-3.5-flash-lite',
+				help: 'Werden der Reihe nach probiert, wenn das Hauptmodell überlastet ist. „-“ = keine.',
+				when: { key: 'EXTRACTOR', is: ['gemini'] }
+			},
+			{
+				key: 'EXTRACTOR_EFFORT',
+				label: 'Gründlichkeit',
+				type: 'select',
+				options: ['low', 'medium', 'high', 'xhigh', 'max'].map((v) => ({ value: v, label: v })),
+				fallback: 'high',
+				when: { key: 'EXTRACTOR', is: ['claude'] }
+			}
+		]
+	},
+	{
+		id: 'anmeldung',
+		title: 'Anmeldung',
+		intro:
+			'Jede Person hat am besten ein eigenes Konto – Einladungen verschickst du unter „Jemanden einladen“. Für den Anfang kann die Familie auch ein gemeinsames Passwort nutzen: Damit meldet man sich mit seinem Namen an, bis man ein eigenes Passwort festlegt.',
+		fields: [
+			{
+				key: 'APP_PASSWORD',
+				label: 'Gemeinsames Familien-Passwort',
+				type: 'password',
+				help: 'Leer lassen, wenn sich alle nur mit eigenem Konto anmelden sollen.'
+			},
+			{
+				key: 'SESSION_DAYS',
+				label: 'Angemeldet bleiben (Tage)',
+				type: 'number',
+				fallback: '180'
+			}
+		]
+	},
+	{
+		id: 'pocketid',
+		title: 'Anmeldung über PocketID',
+		intro:
+			'Statt mit Passwort können sich alle über einen OpenID-Connect-Anbieter wie PocketID anmelden (z. B. per Passkey). Lege dort einen Client an und trage die Rückruf-Adresse unten ein. Danach verknüpft jede Person ihr Konto unter „Mein Profil“.',
+		fields: [
+			{ key: 'OIDC_ISSUER', label: 'Adresse des Anbieters', type: 'url', placeholder: 'https://id.example.org' },
+			{ key: 'OIDC_CLIENT_ID', label: 'Client-ID', type: 'text' },
+			{ key: 'OIDC_CLIENT_SECRET', label: 'Client-Secret', type: 'secret', help: 'Leer bei einem öffentlichen Client (nur PKCE).' },
+			{ key: 'OIDC_LABEL', label: 'Name auf dem Knopf', type: 'text', fallback: 'PocketID' },
+			{ key: 'OIDC_SCOPES', label: 'Scopes', type: 'text', fallback: 'openid profile email' },
+			{
+				key: 'OIDC_AUTO_CREATE',
+				label: 'Neue Konten automatisch anlegen',
+				type: 'bool',
+				help: 'Wer sich beim Anbieter anmelden darf, bekommt hier beim ersten Mal ein Konto. Sonst nur vorher verknüpfte Konten.'
+			},
+			{
+				key: 'OIDC_ONLY',
+				label: 'Nur noch über den Anbieter anmelden',
+				type: 'bool',
+				help: 'Anmeldeseite wird übersprungen; Passwörter, gemeinsames Passwort und Einladungen sind aus. Geht nur, wenn dein eigenes Konto schon verknüpft ist.'
+			}
+		]
+	},
+	{
+		id: 'oeffentlich',
+		title: 'Öffentliche Rezeptseite',
+		intro:
+			'Auf Wunsch sind alle fertigen Rezepte ohne Anmeldung unter /oeffentlich lesbar – als schlichte Seite zum Teilen und Drucken, ohne Bearbeiten und ohne Namen der Familienmitglieder. Suchmaschinen bleiben draußen, aber wer den Link kennt, kann alles lesen.',
+		fields: [
+			{ key: 'PUBLIC_RECIPES', label: 'Öffentliche Rezeptseite einschalten', type: 'bool' },
+			{
+				key: 'PUBLIC_PHOTOS',
+				label: 'Fotos zeigen',
+				type: 'select',
+				options: [
+					{ value: '', label: 'Keine Fotos' },
+					{ value: '1', label: 'Fotos vom fertigen Gericht' },
+					{ value: 'alle', label: 'Alle Fotos, auch die der Vorlagen' }
+				],
+				when: { key: 'PUBLIC_RECIPES', is: ['1', 'true'] }
+			}
+		]
+	},
+	{
+		id: 'mealie',
+		title: 'Rezepte aus Mealie',
+		intro:
+			'Wer schon Rezepte in Mealie hat, kann sie in der Verwaltung mit einem Klick übernehmen. Dafür braucht es die Adresse und ein API-Token (in Mealie unter Profil → API-Tokens). Mealie bleibt dabei unverändert.',
+		fields: [
+			{ key: 'MEALIE_URL', label: 'Mealie-Adresse', type: 'url', placeholder: 'https://mealie.example.org' },
+			{ key: 'MEALIE_TOKEN', label: 'API-Token', type: 'secret' }
+		]
+	}
+];
+
+export const SETTING_FIELDS = SETTING_SECTIONS.flatMap((s) => s.fields);

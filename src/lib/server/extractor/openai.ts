@@ -38,7 +38,13 @@ function toStrictSchema(s: JsonSchema): JsonSchema {
 const recipeSchema = toStrictSchema(z.toJSONSchema(ExtractionResultSchema) as JsonSchema);
 const classifySchema = toStrictSchema(z.toJSONSchema(ClassifyResultSchema) as JsonSchema);
 
-type Content = string | ({ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } })[];
+type Content =
+	| string
+	| (
+			| { type: 'text'; text: string }
+			| { type: 'image_url'; image_url: { url: string } }
+			| { type: 'file'; file: { filename: string; file_data: string } }
+	  )[];
 
 class HttpError extends Error {
 	readonly status: number;
@@ -70,13 +76,35 @@ export class OpenAIExtractor implements RecipeExtractor {
 	}
 
 	async extract(images: ExtractorImage[], hints: ExtractorHints): Promise<ExtractionOutput> {
+		// als string verglichen: PDFs kommen mit dem PDF-Import (#23) in ExtractorImage dazu
+		const isPdf = (img: ExtractorImage) => (img.mime as string) === 'application/pdf';
 		const content: Content = [];
 		images.forEach((img, i) => {
-			content.push({ type: 'text', text: `Bild ${i + 1} von ${images.length}:` });
-			content.push({ type: 'image_url', image_url: { url: `data:${img.mime};base64,${img.data.toString('base64')}` } });
+			const url = `data:${img.mime};base64,${img.data.toString('base64')}`;
+			if (isPdf(img)) {
+				// PDFs gehen als Datei-Block, nicht als Bild (image_url nimmt nur Bilder an)
+				content.push({ type: 'text', text: `PDF ${i + 1} von ${images.length}:` });
+				content.push({ type: 'file', file: { filename: `vorlage-${i + 1}.pdf`, file_data: url } });
+			} else {
+				content.push({ type: 'text', text: `Bild ${i + 1} von ${images.length}:` });
+				content.push({ type: 'image_url', image_url: { url } });
+			}
 		});
 		content.push({ type: 'text', text: userPrompt(hints) });
-		return this.recipe(SYSTEM_PROMPT, content, `${images.length} Bild(ern)`);
+		const pdfs = images.filter(isPdf).length;
+		const what = pdfs ? `${images.length - pdfs} Bild(ern) und ${pdfs} PDF(s)` : `${images.length} Bild(ern)`;
+		try {
+			return await this.recipe(SYSTEM_PROMPT, content, what);
+		} catch (err) {
+			// Viele kompatible Anbieter (z. B. Ollama, LM Studio) kennen keine Datei-Blöcke
+			if (pdfs && err instanceof HttpError && err.status >= 400 && err.status < 500) {
+				console.warn(err.message);
+				throw new Error(
+					`Dieser Anbieter bzw. dieses Modell kann keine PDFs lesen (HTTP ${err.status}). Bitte die Seiten als Foto hochladen oder ein Modell mit PDF-Unterstützung wählen.`
+				);
+			}
+			throw err;
+		}
 	}
 
 	async extractText(text: string, hints: ExtractorHints): Promise<ExtractionOutput> {

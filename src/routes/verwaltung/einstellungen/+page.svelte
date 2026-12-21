@@ -117,6 +117,9 @@
 							{/if}
 						{/if}
 						{#if f.help}<small class="muted">{f.help}</small>{/if}
+						{#if f.link}
+							<a class="ext" href={f.link.href} target="_blank" rel="noopener noreferrer">{f.link.label} ↗</a>
+						{/if}
 						<small class="source">
 							{#if (f.type === 'secret' || f.type === 'password') && st.set}<span class="badge">gesetzt</span>{/if}
 							{#if st.source === 'verwaltung'}
@@ -223,6 +226,11 @@
 		flex-wrap: wrap;
 		gap: 0.5rem;
 		justify-content: flex-end;
+	}
+	.ext {
+		justify-self: start;
+		font-size: 0.92rem;
+		font-weight: 600;
 	}
 	.ok {
 		color: var(--accent);

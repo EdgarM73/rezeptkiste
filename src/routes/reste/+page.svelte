@@ -24,7 +24,7 @@
 	</label>
 	<label class="check">
 		<input type="checkbox" name="basis" value="1" checked={data.assumeStaples} onchange={(e) => e.currentTarget.form?.requestSubmit()} />
-		<span>{t('left.staples')} <small class="muted">({data.staples.join(', ')})</small></span>
+		<span>{t('left.staples')} <small class="muted">({t('left.staplesList', data.staples.join(', '))})</small></span>
 	</label>
 	<button class="primary">{t('left.find')}</button>
 </form>

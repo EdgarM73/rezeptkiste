@@ -508,6 +508,7 @@ const de = {
 	'pdf.sharedBy': (n: string) => `geteilt von ${n}`,
 	'pdf.page': (n: number, total: number) => `Seite ${n}/${total}`,
 	'backup.confirmWord': 'EINSPIELEN',
+	'left.staplesList': (list: string) => list,
 };
 
 export default de;

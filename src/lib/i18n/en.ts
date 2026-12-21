@@ -509,6 +509,7 @@ const en: Dict = {
 	'pdf.sharedBy': (n: string) => `shared by ${n}`,
 	'pdf.page': (n: number, total: number) => `Page ${n}/${total}`,
 	'backup.confirmWord': 'RESTORE',
+	'left.staplesList': () => 'salt, pepper, oil, water, sugar, flour, vinegar, baking powder, baking soda, nutmeg',
 };
 
 export default en;

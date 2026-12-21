@@ -79,7 +79,14 @@ const EXACT: Record<string, string> = {
 	"Gerade läuft noch eine Rezept-Erkennung oder ein Import – bitte warten und dann erneut einspielen.": "A recipe recognition or import is still running – please wait and then restore again.",
 	'OpenAI-kompatibel': 'OpenAI-compatible',
 	'Beispiel (ohne KI)': 'Sample (no AI)',
-	'Bitte zur Bestätigung EINSPIELEN eintippen.': 'Please type RESTORE to confirm.'
+	'Bitte zur Bestätigung EINSPIELEN eintippen.': 'Please type RESTORE to confirm.',
+	'Nicht gefunden': 'Not found',
+	'Rezept nicht gefunden': 'Recipe not found',
+	'offset fehlt': 'offset missing',
+	'Ungültige Upload-Kennung.': 'Invalid upload ID.',
+	'Das Backup stammt aus einer anderen Variante der Rezeptkiste und passt nicht zu dieser Datenbank-Version.': 'The backup comes from a different variant of Rezeptkiste and doesn’t match this database version.',
+	'Das Backup ist zu alt (noch ohne Benutzerkonten).': 'The backup is too old (no user accounts yet).',
+	'Im Backup kann sich niemand über PocketID anmelden.': 'Nobody in the backup can sign in via PocketID.'
 };
 
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [

@@ -3,9 +3,12 @@ import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { findAccount, getAccount, hasOwnLogin, sharedLoginEnabled, touchLastSeen, type Account } from '#lib/server/accounts.ts';
 import { createSessionToken, readSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import { startWorker } from '#lib/server/jobs.ts';
+import { oidcOnly } from '#lib/server/oidc.ts';
 
 export const init: ServerInit = () => {
 	startWorker();
+	if (process.env.OIDC_ONLY && !oidcOnly()) console.warn('OIDC_ONLY ist gesetzt, aber OIDC_ISSUER/OIDC_CLIENT_ID fehlen – Passwort-Login bleibt an.');
+	if (oidcOnly()) console.log('Anmeldung nur über OpenID Connect (OIDC_ONLY)');
 };
 
 const PUBLIC_PATHS = ['/login', '/login/oidc', '/login/oidc/callback', '/manifest.webmanifest', '/favicon.svg', '/robots.txt', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png'];
@@ -30,6 +33,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	// Ohne eigenen Zugang (Passwort oder PocketID) zählt die Sitzung nur, solange das gemeinsame Passwort erlaubt ist
 	if (account && !hasOwnLogin(account) && !sharedLoginEnabled()) account = undefined;
+	// Nur über den Anbieter: Sitzungen von Konten ohne Verknüpfung (z. B. alte Passwort-Sitzungen) zählen nicht
+	if (account && oidcOnly() && !account.oidc_sub) account = undefined;
 
 	event.locals.user = account
 		? { id: account.id, name: account.name, role: account.role, ownLogin: hasOwnLogin(account) }
@@ -40,6 +45,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	const path = event.url.pathname;
+	// Einladungen und Reset-Links setzen Passwörter – bei OIDC_ONLY gibt es keine
+	if (oidcOnly() && (path === '/einladen' || path.startsWith('/einladung/'))) redirect(303, '/');
 	const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith('/_app/') || path.startsWith('/einladung/');
 	if (!event.locals.user && !isPublic) {
 		if (session) event.cookies.delete(SESSION_COOKIE, { path: '/' });

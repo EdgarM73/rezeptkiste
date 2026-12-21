@@ -11,7 +11,7 @@ import {
 	verifyPassword,
 	type Account
 } from '#lib/server/accounts.ts';
-import { oidcLabel } from '#lib/server/oidc.ts';
+import { oidcLabel, oidcOnly } from '#lib/server/oidc.ts';
 import { db } from '#lib/server/db.ts';
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -26,6 +26,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		hasPassword: !!me.password_hash,
 		ownLogin: hasOwnLogin(me),
 		oidc: oidcLabel(),
+		oidcOnly: oidcOnly(),
 		oidcLinked: !!me.oidc_sub,
 		oidcStatus: status === 'ok' || status === 'vergeben' || status === 'fehler' ? status : null,
 		created: me.created_at,
@@ -42,6 +43,7 @@ export const actions: Actions = {
 		return { nameOk: true };
 	},
 	password: async ({ request, locals, cookies, url }) => {
+		if (oidcOnly()) return fail(400, { pwError: 'Passwörter sind abgeschaltet – Anmelden geht nur über den Anbieter.' });
 		const form = await request.formData();
 		const me = getAccount(locals.user!.id)!;
 		if (me.password_hash) {
@@ -55,6 +57,7 @@ export const actions: Actions = {
 		return { pwOk: true, nowAdmin: updated.role === 'admin' && me.role !== 'admin' };
 	},
 	unlinkOidc: ({ locals }) => {
+		if (oidcOnly()) return fail(400, { oidcError: 'Die Verknüpfung ist der einzige Zugang und lässt sich nicht lösen.' });
 		const problem = unlinkOidc(locals.user!.id);
 		if (problem) return fail(400, { oidcError: problem });
 		return { oidcUnlinked: true };

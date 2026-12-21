@@ -60,7 +60,7 @@
 				<div class="who">
 					<strong>{a.name}</strong>
 					{#if a.role === 'admin'}<span class="badge">Admin</span>{/if}
-					{#if a.disabled}<span class="badge error">gesperrt</span>{:else if !a.has_password}<span class="badge processing">kein eigenes Passwort</span>{/if}
+					{#if a.disabled}<span class="badge error">gesperrt</span>{:else if data.oidcOnly && !a.has_oidc}<span class="badge processing">nicht verknüpft – kein Zugang</span>{:else if !a.has_password}<span class="badge processing">kein eigenes Passwort</span>{/if}
 					{#if a.has_oidc}<span class="badge">PocketID</span>{/if}
 					{#if a.id === data.me}<span class="muted">(du)</span>{/if}
 					<div class="muted small">
@@ -68,7 +68,7 @@
 					</div>
 				</div>
 				<div class="actions">
-					{#if !a.disabled}
+					{#if !a.disabled && !data.oidcOnly}
 						<form method="POST" action="?/code">
 							<input type="hidden" name="id" value={a.id} />
 							<button class="small">{a.has_password ? 'Passwort-Reset' : 'Einladen'}</button>
@@ -90,10 +90,19 @@
 			</li>
 		{/each}
 	</ul>
-	<p><a class="button" href="/einladen">+ Neue Person einladen</a></p>
+	{#if data.oidcOnly}
+		<p class="muted">
+			Anmelden geht nur über {data.oidcOnly}.
+			{data.oidcAutoCreate
+				? `Neue Personen bekommen beim ersten Login automatisch ein Konto – wer hinein darf, regelst du in ${data.oidcOnly}.`
+				: `Neue Personen kommen nur hinein, wenn OIDC_AUTO_CREATE gesetzt ist.`}
+		</p>
+	{:else}
+		<p><a class="button" href="/einladen">+ Neue Person einladen</a></p>
+	{/if}
 </section>
 
-<section class="card stack">
+{#if !data.oidcOnly}<section class="card stack">
 	<h2>Gemeinsames Familien-Passwort</h2>
 	{#if data.shared}
 		<p>
@@ -111,7 +120,7 @@
 			<button>Wieder einschalten</button>
 		</form>
 	{/if}
-</section>
+</section>{/if}
 
 <section class="card stack">
 	<h2>Aus Mealie übernehmen</h2>
@@ -166,7 +175,7 @@
 	{/if}
 </section>
 
-{#if data.invites.length}
+{#if data.invites.length && !data.oidcOnly}
 	<section>
 		<h2>Einladungen und Reset-Links</h2>
 		<ul class="people">

@@ -1,6 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { authenticate, sharedLoginEnabled } from '#lib/server/accounts.ts';
-import { oidcLabel } from '#lib/server/oidc.ts';
+import { oidcLabel, oidcOnly } from '#lib/server/oidc.ts';
 import {
 	checkPassword,
 	createSessionToken,
@@ -16,7 +16,14 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = ({ locals, url }) => {
 	if (locals.user) redirect(303, safeNext(url.searchParams.get('next')));
 	const fehler = url.searchParams.get('fehler');
+	const only = oidcOnly();
+	// Nur über den Anbieter: Anmeldeseite überspringen – außer nach einem Fehler oder dem Abmelden
+	if (only && !fehler && !url.searchParams.has('abgemeldet')) {
+		redirect(303, `/login/oidc?next=${encodeURIComponent(safeNext(url.searchParams.get('next')))}`);
+	}
 	return {
+		only,
+		loggedOut: url.searchParams.has('abgemeldet'),
 		shared: sharedLoginEnabled(),
 		oidc: oidcLabel(),
 		next: safeNext(url.searchParams.get('next')),
@@ -26,13 +33,16 @@ export const load: PageServerLoad = ({ locals, url }) => {
 				: fehler === 'pocketid'
 					? `Die Anmeldung über ${oidcLabel() ?? 'den Anbieter'} hat nicht geklappt. Bitte noch einmal versuchen.`
 					: fehler === 'unbekannt'
-						? `Für dieses ${oidcLabel() ?? 'Anbieter'}-Konto gibt es hier noch keinen Zugang. Bitte zuerst normal anmelden und es unter „Mein Profil“ verknüpfen.`
+						? only
+							? `Für dieses ${oidcLabel() ?? 'Anbieter'}-Konto gibt es hier keinen Zugang. Bitte wende dich an einen Admin.`
+							: `Für dieses ${oidcLabel() ?? 'Anbieter'}-Konto gibt es hier noch keinen Zugang. Bitte zuerst normal anmelden und es unter „Mein Profil“ verknüpfen.`
 						: null
 	};
 };
 
 export const actions: Actions = {
 	default: async ({ request, cookies, getClientAddress, url }) => {
+		if (oidcOnly()) return fail(403, { name: '', error: `Anmelden geht nur über ${oidcLabel()}.` });
 		const form = await request.formData();
 		const name = String(form.get('name') ?? '').trim().slice(0, 40);
 		const password = String(form.get('password') ?? '');

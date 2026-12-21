@@ -9,14 +9,14 @@
 <div class="login">
 	<div class="card">
 		<h1>Rezeptkiste</h1>
-		<p class="muted">Unsere Familienrezepte. Bitte melde dich an.</p>
+		<p class="muted">{data.loggedOut ? 'Du bist abgemeldet.' : 'Unsere Familienrezepte. Bitte melde dich an.'}</p>
 		{#if data.oidc}
 			<!-- Link statt Formular: die Weiterleitung zum Anbieter verträgt sich so mit der CSP -->
 			<a class="button primary sso" href="/login/oidc?next={encodeURIComponent(data.next)}" data-sveltekit-reload>Mit {data.oidc} anmelden</a>
 			{#if data.oidcError}<p class="error" role="alert">{data.oidcError}</p>{/if}
-			<p class="or muted"><span>oder mit Name und Passwort</span></p>
+			{#if !data.only}<p class="or muted"><span>oder mit Name und Passwort</span></p>{/if}
 		{/if}
-		<form method="POST">
+		{#if !data.only}<form method="POST">
 			<!-- Name ist zugleich der Benutzername -->
 			<label>
 				Dein Name
@@ -31,7 +31,7 @@
 			{/if}
 			{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
 			<button class="primary" type="submit">Anmelden</button>
-		</form>
+		</form>{/if}
 	</div>
 </div>
 

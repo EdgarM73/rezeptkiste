@@ -210,6 +210,11 @@ Dann erscheint auf der Anmeldeseite „Mit PocketID anmelden“.
 - Ein verknüpftes Konto zählt als eigener Zugang: Es bleibt angemeldet, wenn das gemeinsame Passwort
   abgeschaltet wird, und ist über das gemeinsame Passwort nicht mehr erreichbar.
 - Gibt es noch keinen Admin, wird das erste Konto mit eigenem Zugang Admin – mit `OIDC_AUTO_CREATE=1` auch über PocketID.
+- Mit `OIDC_ONLY=1` geht Anmelden **nur noch** über den Anbieter: Wer nicht angemeldet ist, landet ohne
+  Zwischenschritt dort. Passwort-Anmeldung, gemeinsames Passwort, Einladungen und Reset-Links sind abgeschaltet.
+  Nach dem Abmelden zeigt die Anmeldeseite nur „Mit PocketID anmelden“ (sonst würde der Anbieter gleich wieder
+  anmelden). Vorher alle bestehenden Konten verknüpfen – Sitzungen nicht verknüpfter Konten gelten nicht mehr.
+  Fällt der Anbieter aus, kommt niemand hinein; zum Zurückschalten die Variable wieder entfernen.
 
 ### Rezepte aus Mealie übernehmen
 

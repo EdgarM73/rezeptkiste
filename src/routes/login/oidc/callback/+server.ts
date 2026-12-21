@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { createOidcAccount, findAccountByOidc, getAccount, linkOidc } from '#lib/server/accounts.ts';
 import { finishLogin, OidcError } from '#lib/server/oidc.ts';
+import { config } from '#lib/server/config.ts';
 import { createSessionToken, safeNext, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import type { RequestHandler } from './$types';
 
@@ -28,7 +29,14 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 
 	let account = findAccountByOidc(identity.sub);
 	const isNew = !account;
-	account ??= createOidcAccount(identity.sub, identity.name);
+	if (!account) {
+		// Ohne OIDC_AUTO_CREATE kommen nur Konten hinein, die vorher im Profil verknüpft wurden
+		if (!config.oidc?.autoCreate) {
+			console.warn(`PocketID: unbekanntes Konto „${identity.name ?? identity.sub}“ abgewiesen (OIDC_AUTO_CREATE ist aus)`);
+			redirect(303, '/login?fehler=unbekannt');
+		}
+		account = createOidcAccount(identity.sub, identity.name);
+	}
 	if (account.disabled) redirect(303, '/login?fehler=gesperrt');
 	if (isNew) console.log(`PocketID: neues Konto „${account.name}“ angelegt`);
 

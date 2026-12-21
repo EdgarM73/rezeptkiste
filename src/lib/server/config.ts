@@ -47,7 +47,9 @@ export const config = {
 					/** leer = öffentlicher Client (nur PKCE) */
 					clientSecret: process.env.OIDC_CLIENT_SECRET || '',
 					label: process.env.OIDC_LABEL || 'PocketID',
-					scopes: process.env.OIDC_SCOPES || 'openid profile email'
+					scopes: process.env.OIDC_SCOPES || 'openid profile email',
+					/** Unbekannte Anbieter-Konten beim ersten Login anlegen? Sonst nur vorher verknüpfte Konten. */
+					autoCreate: process.env.OIDC_AUTO_CREATE === '1' || process.env.OIDC_AUTO_CREATE === 'true'
 				}
 			: null
 };

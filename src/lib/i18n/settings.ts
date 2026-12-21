@@ -64,7 +64,7 @@ const FIELDS_EN: Record<string, FieldEn> = {
 		placeholder: 'empty = default model',
 		help: 'Only change this if you want a specific model. Required for “OpenAI-compatible” (for Azure the deployment name).'
 	},
-	GEMINI_FALLBACK_MODEL: { label: 'Fallback models', help: 'Tried in order when the main model is overloaded. “-” = none.' },
+	GEMINI_FALLBACK_MODEL: { label: 'Fallback models', help: 'Tried in order when the main model is overloaded or out of quota. “-” = none.' },
 	EXTRACTOR_EFFORT: { label: 'Thoroughness' },
 	RECIPE_LANGUAGES: {
 		label: 'Recipe languages',

@@ -93,8 +93,17 @@
 								<span>{f.label}</span>
 							</label>
 						{:else}
-							<label for="f-{f.key}">{f.label}</label>
-							{#if f.type === 'select'}
+							{#if f.type === 'multi'}<span class="label">{f.label}</span>{:else}<label for="f-{f.key}">{f.label}</label>{/if}
+							{#if f.type === 'multi'}
+								<div class="multi" id="f-{f.key}" role="group" aria-label={f.label}>
+									{#each f.options ?? [] as o (o.value)}
+										<label class="check">
+											<input type="checkbox" name={f.key} value={o.value} checked={st.value.split(',').includes(o.value)} />
+											<span>{o.label}</span>
+										</label>
+									{/each}
+								</div>
+							{:else if f.type === 'select'}
 								<select id="f-{f.key}" name={f.key} value={vals[f.key]} onchange={(e) => (vals[f.key] = e.currentTarget.value)}>
 									{#each f.options ?? [] as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
 								</select>
@@ -199,6 +208,19 @@
 		gap: 0.5rem;
 		font-weight: 600;
 		min-height: 44px;
+	}
+	.multi .check {
+		font-weight: 400;
+		font-size: 1rem;
+	}
+	.label {
+		font-weight: 600;
+		font-size: 0.95rem;
+	}
+	.multi {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+		gap: 0.35rem 1rem;
 	}
 	.check input {
 		width: 1.25rem;

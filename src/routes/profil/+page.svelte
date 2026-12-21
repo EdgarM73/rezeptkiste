@@ -128,6 +128,25 @@
 		<noscript><button>Speichern</button></noscript>
 	</form>
 
+	{#if data.languages.length > 1}
+		<form method="POST" action="?/language" class="card stack" id="sprache" use:enhance={() => ({ update }) => update({ reset: false })}>
+			<h2>Sprache der Rezepte</h2>
+			<label>
+				Rezepte zeigen auf
+				<select name="lang" value={data.user!.langChoice ?? ''}>
+					<option value="">Standard ({data.languages[0].label})</option>
+					{#each data.languages as l (l.code)}<option value={l.code}>{l.label}</option>{/each}
+				</select>
+			</label>
+			<p class="muted small">
+				Gibt es ein Rezept (noch) nicht in dieser Sprache, siehst du das Original. Beim Rezept kannst du jederzeit umschalten.
+			</p>
+			{#if form && 'langError' in form}<p class="error" role="alert">{form.langError}</p>{/if}
+			{#if form?.langOk}<p class="ok" role="status">✓ Gespeichert.</p>{/if}
+			<button>Sprache speichern</button>
+		</form>
+	{/if}
+
 	<form method="POST" action="?/others" class="card stack">
 		<h2>Angemeldete Geräte</h2>
 		<p class="muted small">Handy verloren oder an einem fremden Rechner angemeldet? Hier meldest du alle anderen Geräte ab – dieses bleibt angemeldet.</p>

@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { ClassifyResultSchema, ExtractionResultSchema, type ClassifyResult } from '#lib/recipe.ts';
-import { CLASSIFY_PROMPT, describeVorlagen, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
-import { classifyUserPrompt, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
+import { ClassifyResultSchema, ExtractionResultSchema, TranslateResultSchema, type ClassifyResult } from '#lib/recipe.ts';
+import { CLASSIFY_PROMPT, TRANSLATE_PROMPT, describeVorlagen, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
+import { classifyUserPrompt, translateUserPrompt, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
 
 const ENDPOINT = process.env.GEMINI_ENDPOINT || 'https://generativelanguage.googleapis.com/v1beta/models/';
 
@@ -65,6 +65,7 @@ function toGeminiSchema(s: JsonSchema): Record<string, unknown> {
 
 export const geminiResponseSchema = toGeminiSchema(z.toJSONSchema(ExtractionResultSchema) as JsonSchema);
 const geminiClassifySchema = toGeminiSchema(z.toJSONSchema(ClassifyResultSchema) as JsonSchema);
+const geminiTranslateSchema = toGeminiSchema(z.toJSONSchema(TranslateResultSchema) as JsonSchema);
 
 interface Answer<T> {
 	data: T;
@@ -129,6 +130,17 @@ export class GeminiExtractor implements RecipeExtractor {
 			geminiClassifySchema
 		);
 		return a.data;
+	}
+
+	async translate(content: TranslateInput, from: string, to: string): Promise<TranslateOutput> {
+		const a = await this.withFallback(
+			TRANSLATE_PROMPT,
+			[{ text: translateUserPrompt(content, from, to) }],
+			`Übersetzung ${from} → ${to}`,
+			TranslateResultSchema,
+			geminiTranslateSchema
+		);
+		return { result: a.data, model: a.model };
 	}
 
 	private async recipe(system: string, parts: unknown[], what: string): Promise<ExtractionOutput> {

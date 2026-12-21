@@ -1,4 +1,4 @@
-import type { ClassifyResult, ExtractionResult } from '#lib/recipe.ts';
+import type { ClassifyResult, ExtractionResult, TranslateResult } from '#lib/recipe.ts';
 
 export interface ExtractorImage {
 	data: Buffer;
@@ -29,6 +29,26 @@ export interface RecipeExtractor {
 	extractText(text: string, hints: ExtractorHints): Promise<ExtractionOutput>;
 	/** Gang und feste Kategorien für bestehende Rezepte bestimmen – nur Text, kein Foto. */
 	classify(items: ClassifyItem[]): Promise<ClassifyResult>;
+	/** Texte eines Rezepts in eine andere Sprache übertragen – nur Text, kein Foto. */
+	translate(content: TranslateInput, from: string, to: string): Promise<TranslateOutput>;
+}
+
+/** Was übersetzt wird: nur die Texte (Mengen und Einheiten bleiben beim Original). */
+export interface TranslateInput {
+	title: string;
+	description: string | null;
+	ingredients: { group: string | null; item: string; note: string | null }[];
+	steps: string[];
+	notes: string | null;
+}
+
+export interface TranslateOutput {
+	result: TranslateResult;
+	model: string;
+}
+
+export function translateUserPrompt(content: TranslateInput, from: string, to: string) {
+	return `Von: ${from}\nNach: ${to}\n\n${JSON.stringify(content)}`;
 }
 
 export interface ClassifyItem {

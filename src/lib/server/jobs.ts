@@ -1,3 +1,4 @@
+import { normalizeLang } from '#lib/languages.ts';
 import { TAG_VERSION } from '#lib/tags.ts';
 import { db } from './db.ts';
 import { extractor } from './extractor/index.ts';
@@ -5,6 +6,11 @@ import { getPhoto, isPdf, photoForExtraction, savePhoto } from './photos.ts';
 import {
 	applyClassification,
 	attachPhotos,
+	correctOriginalLang,
+	missingLanguages,
+	recipesToTranslate,
+	saveTranslation,
+	translationSource,
 	createImportRecipe,
 	createPendingRecipe,
 	extractedToInput,
@@ -18,7 +24,7 @@ import { ImportError, loadImage, loadRecipePage, type PdfLink } from './webimpor
 
 interface JobRow {
 	id: number;
-	type: 'extract' | 'import' | 'classify' | 'mealie';
+	type: 'extract' | 'import' | 'classify' | 'mealie' | 'translate';
 	recipe_id: number | null;
 	payload: string;
 	attempts: number;
@@ -151,7 +157,8 @@ async function runExtract(job: JobRow) {
 		const input = extractedToInput(r, source || null);
 		input.origin = input.origin || payload.origin || null;
 		if (hint) input.notes = [input.notes, `⚠ ${hint}`].filter(Boolean).join('\n\n');
-		saveRecipe(id, input, { status: 'review', by: payload.createdBy, lang: r.source_lang || 'de', tagsVersion: TAG_VERSION });
+		saveRecipe(id, input, { status: 'review', by: payload.createdBy, lang: normalizeLang(r.source_lang) ?? (r.source_lang || 'de'), tagsVersion: TAG_VERSION });
+		enqueueTranslation(id);
 	});
 }
 
@@ -190,7 +197,8 @@ function saveImported(recipeId: number, r: Extracted['result']['recipes'][number
 	const input = extractedToInput(r, null);
 	input.source_url = page.url;
 	input.origin = input.origin || page.author || page.siteName;
-	saveRecipe(recipeId, input, { status: 'review', by, lang: r.source_lang || 'de', tagsVersion: TAG_VERSION });
+	saveRecipe(recipeId, input, { status: 'review', by, lang: normalizeLang(r.source_lang) ?? (r.source_lang || 'de'), tagsVersion: TAG_VERSION });
+	enqueueTranslation(recipeId);
 }
 
 /** Bild der Seite als Gericht-Foto übernehmen – nur Zugabe, Fehler werden bloß protokolliert. */
@@ -380,7 +388,7 @@ async function runMealie(job: JobRow) {
 	let lastError: string | null = null;
 	for (const r of open.slice(0, MEALIE_BATCH)) {
 		try {
-			await importMealieRecipe(r.slug, payload.createdBy);
+			enqueueTranslation(await importMealieRecipe(r.slug, payload.createdBy));
 		} catch (err) {
 			lastError = `${r.slug}: ${err instanceof Error ? err.message : String(err)}`;
 			console.warn(`Mealie ${lastError}`);
@@ -415,6 +423,102 @@ async function runClassify() {
 	}
 }
 
+// ---------------------------------------------------------------------------
+// Übersetzungen in die eingestellten Sprachen
+
+/** Nach dem Speichern eines Rezepts: fehlende bzw. veraltete Übersetzungen im Hintergrund anlegen. */
+export function enqueueTranslation(recipeId: number) {
+	if (!missingLanguages(recipeId).length) return;
+	const open = db()
+		.prepare(`SELECT 1 FROM jobs WHERE type = 'translate' AND status = 'queued' AND (recipe_id = ? OR json_extract(payload, '$.all') = 1)`)
+		.get(recipeId);
+	if (!open) db().prepare(`INSERT INTO jobs (type, recipe_id, payload) VALUES ('translate', ?, '{}')`).run(recipeId);
+	kick();
+}
+
+// Der Job für alle ist im payload markiert – nicht über recipe_id IS NULL: Wird ein Rezept gelöscht,
+// setzt die Datenbank recipe_id seines wartenden Jobs auf NULL, und der darf nicht alles übersetzen.
+const ALL = `type = 'translate' AND json_extract(payload, '$.all') = 1`;
+
+/** Alle Rezepte nachträglich übersetzen (Knopf in der Verwaltung) – ein Job für alle. */
+export function enqueueTranslateAll() {
+	const open = db().prepare(`SELECT 1 FROM jobs WHERE ${ALL} AND status IN ('queued', 'running')`).get();
+	if (!open) db().prepare(`INSERT INTO jobs (type, payload) VALUES ('translate', '{"all":true}')`).run();
+	kick();
+}
+
+export function translateAllRunning() {
+	return !!db().prepare(`SELECT 1 FROM jobs WHERE ${ALL} AND status IN ('queued', 'running')`).get();
+}
+
+/** Letzter Lauf für alle: Fehler beim Abbruch oder einzelne Rezepte, die nicht übersetzt werden konnten. */
+export function lastTranslateAllError() {
+	const row = db()
+		.prepare(`SELECT status, error, result FROM jobs WHERE ${ALL} ORDER BY id DESC LIMIT 1`)
+		.get() as { status: string; error: string | null; result: string | null } | undefined;
+	if (!row) return null;
+	if (row.status === 'error') return row.error;
+	const r = row.result ? (JSON.parse(row.result) as { failed?: number; lastError?: string | null }) : null;
+	return r?.failed ? `${r.failed} ${r.failed === 1 ? 'Rezept' : 'Rezepte'} nicht übersetzt – zuletzt: ${r.lastError}` : null;
+}
+
+/**
+ * Ein Rezept in alle fehlenden Sprachen übersetzen. Jede Sprache wird gleich gespeichert – bricht es
+ * mittendrin ab (z. B. KI überlastet), macht der nächste Lauf dort weiter.
+ */
+async function translateRecipe(id: number) {
+	// Höchstens einmal neu anfangen: nach einer korrigierten Sprache des Originals
+	for (let round = 0; round < 2; round++) {
+		const src = translationSource(id);
+		if (!src) return;
+		let restart = false;
+		for (const lang of missingLanguages(id)) {
+			const out = await extractor().translate(src.content, src.lang, lang);
+			const detected = normalizeLang(out.result.source_lang);
+			if (detected && detected !== src.lang) {
+				console.log(`Rezept ${id}: Original ist ${detected}, nicht ${src.lang} – korrigiert`);
+				correctOriginalLang(id, detected);
+				restart = true;
+				// In die Sprache des Originals braucht es keine Übersetzung; sonst ist das Ergebnis brauchbar
+				if (detected !== lang) saveTranslation(id, lang, src.hash, out.result, out.model);
+				break;
+			}
+			saveTranslation(id, lang, src.hash, out.result, out.model);
+		}
+		if (!restart) return;
+	}
+}
+
+/** KI gerade nicht nutzbar (Kontingent, Überlastung, Schlüssel) – dann bringt das nächste Rezept auch nichts. */
+const fatal = (msg: string) => /kontingent|ratenlimit|überlastet|503|429|api-key|api-schlüssel|schlüssel ungültig/i.test(msg);
+
+async function runTranslate(job: JobRow) {
+	const payload = JSON.parse(job.payload) as { all?: boolean };
+	if (!payload.all) {
+		// Rezept inzwischen gelöscht: nichts zu tun
+		if (job.recipe_id) await translateRecipe(job.recipe_id);
+		return;
+	}
+	const ids = recipesToTranslate();
+	let done = 0;
+	let failed = 0;
+	let lastError: string | null = null;
+	for (const id of ids) {
+		try {
+			await translateRecipe(id);
+			done++;
+		} catch (err) {
+			lastError = `Rezept ${id}: ${errorText(err)}`;
+			console.warn(`Übersetzung ${lastError}`);
+			if (fatal(lastError)) throw err;
+			// Ein einzelnes Rezept, das sich nicht übersetzen lässt, hält die anderen nicht auf
+			failed++;
+		}
+		db().prepare('UPDATE jobs SET result = ? WHERE id = ?').run(JSON.stringify({ done, failed, total: ids.length, lastError }), job.id);
+	}
+	console.log(`Übersetzung: ${done} von ${ids.length} Rezepten, ${failed} fehlgeschlagen`);
+}
+
 let running = false;
 
 async function tick() {
@@ -436,6 +540,7 @@ async function tick() {
 				else if (job.type === 'import') await runImport(job);
 				else if (job.type === 'classify') await runClassify();
 				else if (job.type === 'mealie') await runMealie(job);
+				else if (job.type === 'translate') await runTranslate(job);
 				console.log(`Job ${job.id} fertig nach ${((Date.now() - started) / 1000).toFixed(1)} s`);
 				db().prepare(`UPDATE jobs SET status = 'done', finished_at = datetime('now') WHERE id = ?`).run(job.id);
 			} catch (err) {
@@ -444,7 +549,10 @@ async function tick() {
 				db()
 					.prepare(`UPDATE jobs SET status = 'error', error = ?, finished_at = datetime('now') WHERE id = ?`)
 					.run(msg, job.id);
-				if (job.recipe_id) setRecipeStatus(job.recipe_id, 'error', `${job.type === 'import' ? 'Übernahme' : 'Erkennung'} fehlgeschlagen: ${msg}`);
+				// Eine fehlgeschlagene Übersetzung lässt das Rezept, wie es ist (es bleibt im Original lesbar)
+				if (job.recipe_id && (job.type === 'extract' || job.type === 'import')) {
+					setRecipeStatus(job.recipe_id, 'error', `${job.type === 'import' ? 'Übernahme' : 'Erkennung'} fehlgeschlagen: ${msg}`);
+				}
 			}
 		}
 	} finally {
@@ -475,7 +583,7 @@ export function startWorker() {
 		.all(MAX_ATTEMPTS) as { id: number; recipe_id: number | null; type: JobRow['type'] }[];
 	for (const j of stuck) {
 		console.warn(`Job ${j.id} (${j.type}) nach ${MAX_ATTEMPTS} Versuchen aufgegeben`);
-		if (j.recipe_id) setRecipeStatus(j.recipe_id, 'error', `${j.type === 'import' ? 'Übernahme' : 'Erkennung'} mehrfach abgebrochen. Mit „Erneut versuchen“ noch einmal starten.`);
+		if (j.recipe_id && (j.type === 'extract' || j.type === 'import')) setRecipeStatus(j.recipe_id, 'error', `${j.type === 'import' ? 'Übernahme' : 'Erkennung'} mehrfach abgebrochen. Mit „Erneut versuchen“ noch einmal starten.`);
 	}
 	db().prepare(`UPDATE jobs SET status = 'queued' WHERE status = 'running'`).run();
 	kick();

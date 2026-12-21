@@ -169,7 +169,8 @@ function checkDb(file: string) {
 			!forkSchema &&
 			((version >= 7 && !hasColumn(d, 'persons', 'theme')) ||
 				(version >= 8 && !hasColumn(d, 'persons', 'oidc_sub')) ||
-				(version >= 9 && !hasTable(d, 'mealie_imports')))
+				(version >= 9 && !hasTable(d, 'mealie_imports')) ||
+				(version >= 10 && !hasColumn(d, 'persons', 'lang')))
 		) {
 			throw new BackupError('Das Backup stammt aus einer anderen Variante der Rezeptkiste und passt nicht zu dieser Datenbank-Version.');
 		}

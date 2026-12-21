@@ -12,6 +12,10 @@ declare global {
 				ownLogin: boolean;
 				theme: import('#lib/themes.ts').Theme;
 				colorMode: import('#lib/themes.ts').ColorMode;
+				/** Sprache, in der die Rezepte gezeigt werden (gewählt oder erste eingestellte) */
+				lang: string;
+				/** selbst gewählt? null = Standard */
+				langChoice: string | null;
 			} | null;
 		}
 	}

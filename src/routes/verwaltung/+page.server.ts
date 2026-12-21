@@ -15,6 +15,7 @@ import {
 	sharedLoginEnabled
 } from '#lib/server/accounts.ts';
 import { aboutInstallation } from '#lib/server/about.ts';
+import { backupStats } from '#lib/server/backup.ts';
 import { classifyRunning, enqueueClassify, enqueueMealieImport, lastClassifyError, lastMealieRun, mealieRunning } from '#lib/server/jobs.ts';
 import { config } from '#lib/server/config.ts';
 import { oidcLabel, oidcOnly } from '#lib/server/oidc.ts';
@@ -34,6 +35,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		oidcAutoCreate: !!config.oidc?.autoCreate,
 		/** PUBLIC_RECIPES: Fotomodus der öffentlichen Seite, sonst null */
 		publicPage: publicEnabled() ? publicPhotoMode() : null,
+		backup: backupStats(),
 		accounts: listAccounts(),
 		invites: listInvites().map((i) => ({ ...i, status: inviteStatus(i) })),
 		toClassify: countToClassify(),

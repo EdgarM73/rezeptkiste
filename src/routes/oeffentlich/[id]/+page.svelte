@@ -1,0 +1,201 @@
+<script lang="ts">
+	import { COURSE_LABEL } from '#lib/course.ts';
+	import { formatQty, unitLabel } from '#lib/units.ts';
+	import type { Ingredient } from '#lib/recipe.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	let r = $derived(data.recipe);
+
+	function qty(i: Ingredient) {
+		const q = formatQty(i.qty) + (i.qty_max !== null ? `–${formatQty(i.qty_max)}` : '');
+		return [q, unitLabel(i.unit, i.qty_max ?? i.qty)].filter(Boolean).join(' ');
+	}
+	function host(url: string) {
+		try {
+			return new URL(url).host.replace(/^www\./, '');
+		} catch {
+			return url;
+		}
+	}
+
+	let times = $derived(
+		[
+			r.prep_min ? `Vorbereitung ${r.prep_min} Min.` : null,
+			r.cook_min ? `Garen ${r.cook_min} Min.` : null,
+			r.rest_min ? `Ruhen ${r.rest_min} Min.` : null
+		].filter(Boolean)
+	);
+	// Zutaten nach Zwischenüberschrift gruppieren
+	let groups = $derived(
+		r.ingredients.reduce<{ name: string | null; items: Ingredient[] }[]>((acc, i) => {
+			const name = i.group ?? null;
+			if (!acc.length || acc[acc.length - 1].name !== name) acc.push({ name, items: [] });
+			acc[acc.length - 1].items.push(i);
+			return acc;
+		}, [])
+	);
+</script>
+
+<svelte:head><title>{r.title} · Rezeptkiste</title></svelte:head>
+
+<a class="back" href="/oeffentlich">‹ Alle Rezepte</a>
+
+<article>
+	<h1>{r.title}</h1>
+	<p class="meta muted">
+		{[r.course ? COURSE_LABEL[r.course] : null, r.origin ? `von ${r.origin}` : null].filter(Boolean).join(' · ')}
+	</p>
+	{#if r.photos.length}
+		<div class="photos">
+			{#each r.photos as p (p)}<img src="/oeffentlich/foto/{p}/view" alt="Foto zu {r.title}" />{/each}
+		</div>
+	{/if}
+	{#if r.description}<p class="desc">{r.description}</p>{/if}
+
+	{#if r.servings_qty || times.length}
+		<p class="facts">
+			{#if r.servings_qty}<span>Für {formatQty(r.servings_qty)} {r.servings_unit ?? 'Portionen'}</span>{/if}
+			{#each times as t (t)}<span>{t}</span>{/each}
+		</p>
+	{/if}
+
+	<div class="cols">
+		{#if r.ingredients.length}
+			<section class="ingredients">
+				<h2>Zutaten</h2>
+				{#each groups as g, gi (gi)}
+					{#if g.name}<h3>{g.name}</h3>{/if}
+					<table>
+						<tbody>
+							{#each g.items as i, ii (ii)}
+								<tr>
+									<td class="q">{qty(i)}</td>
+									<td>{i.item}{i.note ? `, ${i.note}` : ''}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				{/each}
+			</section>
+		{/if}
+		{#if r.steps.length}
+			<section class="steps">
+				<h2>Zubereitung</h2>
+				<ol>
+					{#each r.steps as s, si (si)}<li>{s.text}</li>{/each}
+				</ol>
+			</section>
+		{/if}
+	</div>
+
+	{#if r.notes}
+		<section>
+			<h2>Anmerkungen</h2>
+			<p class="notes">{r.notes}</p>
+		</section>
+	{/if}
+
+	{#if r.tags.length}<p class="tags">{#each r.tags as t (t)}<span class="badge">{t}</span>{/each}</p>{/if}
+	{#if r.source_url}
+		<p class="muted">Quelle: <a href={r.source_url} rel="noopener noreferrer nofollow">{host(r.source_url)}</a></p>
+	{/if}
+</article>
+
+<style>
+	.back {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--accent);
+		font-weight: 600;
+		text-decoration: none;
+	}
+	h1 {
+		margin: 0.25rem 0 0.2rem;
+		overflow-wrap: anywhere;
+	}
+	.meta {
+		margin: 0 0 1rem;
+	}
+	.photos {
+		display: flex;
+		gap: 0.5rem;
+		overflow-x: auto;
+		margin-bottom: 1rem;
+	}
+	.photos img {
+		max-height: 320px;
+		max-width: 100%;
+		border-radius: 8px;
+		object-fit: cover;
+	}
+	.desc {
+		font-size: 1.05rem;
+	}
+	.facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 1rem;
+		color: var(--muted, inherit);
+	}
+	.facts span {
+		white-space: nowrap;
+	}
+	.cols {
+		display: grid;
+		gap: 1.5rem;
+	}
+	@media (min-width: 800px) {
+		.cols {
+			grid-template-columns: minmax(240px, 1fr) 2fr;
+			align-items: start;
+		}
+	}
+	h2 {
+		margin: 1rem 0 0.5rem;
+	}
+	h3 {
+		margin: 0.75rem 0 0.25rem;
+		font-size: 1rem;
+	}
+	table {
+		border-collapse: collapse;
+		width: 100%;
+	}
+	td {
+		padding: 0.3rem 0;
+		vertical-align: top;
+		border-bottom: 1px solid var(--border);
+	}
+	td.q {
+		width: 1%;
+		padding-right: 0.75rem;
+		white-space: nowrap;
+		text-align: right;
+		font-weight: 600;
+	}
+	ol {
+		padding-left: 1.3rem;
+		margin: 0;
+	}
+	ol li {
+		margin-bottom: 0.75rem;
+		white-space: pre-line;
+		line-height: 1.5;
+	}
+	.notes {
+		white-space: pre-line;
+	}
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		margin-top: 1.5rem;
+	}
+	@media print {
+		.back {
+			display: none;
+		}
+	}
+</style>

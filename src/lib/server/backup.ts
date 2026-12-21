@@ -6,6 +6,9 @@ import Database from 'better-sqlite3';
 import { config } from './config.ts';
 import { closeDb, db, SCHEMA_VERSION } from './db.ts';
 import { jobsBusy } from './jobs.ts';
+import { oidcOnly } from './oidc.ts';
+import { invalidateSettings } from './settings.ts';
+import { resetSetupState } from './setup.ts';
 import { extractTarEntry, readTarIndex, TAR_END, tarHeader, tarPadding } from './tar.ts';
 
 /**
@@ -160,14 +163,29 @@ function checkDb(file: string) {
 			if (!hasTable(d, t)) throw new BackupError('Das ist keine Datenbank der Rezeptkiste.');
 		}
 		// Forks zählen Migrationen womöglich anders: Stimmen die Spuren nicht, ablehnen statt falsch zu migrieren
-		if ((version >= 7 && !hasColumn(d, 'persons', 'theme')) || (version >= 8 && !hasColumn(d, 'persons', 'oidc_sub'))) {
+		if (
+			(version >= 7 && !hasColumn(d, 'persons', 'theme')) ||
+			(version >= 8 && !hasColumn(d, 'persons', 'oidc_sub')) ||
+			(version >= 9 && !hasTable(d, 'mealie_imports'))
+		) {
 			throw new BackupError('Das Backup stammt aus einer anderen Variante der Rezeptkiste und passt nicht zu dieser Datenbank-Version.');
 		}
 		if (version < 4) throw new BackupError('Das Backup ist zu alt (noch ohne Benutzerkonten).');
 		// Danach muss sich noch jemand als Admin anmelden können
-		const loginCol = version >= 8 ? '(password_hash IS NOT NULL OR oidc_sub IS NOT NULL)' : 'password_hash IS NOT NULL';
+		const onlyRestored = hasTable(d, 'settings')
+			? ['1', 'true'].includes((d.prepare(`SELECT value FROM settings WHERE key = 'env:OIDC_ONLY'`).get() as { value: string } | undefined)?.value ?? '')
+			: false;
+		const needOidc = oidcOnly() || onlyRestored;
+		const loginCol = version >= 8 ? (needOidc ? 'oidc_sub IS NOT NULL' : '(password_hash IS NOT NULL OR oidc_sub IS NOT NULL)') : 'password_hash IS NOT NULL';
+		if (needOidc && version < 8) throw new BackupError('Im Backup kann sich niemand über PocketID anmelden.');
 		const admins = (d.prepare(`SELECT COUNT(*) AS n FROM persons WHERE role = 'admin' AND disabled = 0 AND ${loginCol}`).get() as { n: number }).n;
-		if (!admins) throw new BackupError('Im Backup gibt es keinen Admin mit eigenem Zugang – danach käme niemand mehr in die Verwaltung.');
+		if (!admins) {
+			throw new BackupError(
+				needOidc
+					? 'Im Backup gibt es keinen Admin, der mit PocketID verknüpft ist – danach käme niemand mehr in die Verwaltung.'
+					: 'Im Backup gibt es keinen Admin mit eigenem Zugang – danach käme niemand mehr in die Verwaltung.'
+			);
+		}
 		return {
 			version,
 			recipes: (d.prepare('SELECT COUNT(*) AS n FROM recipes').get() as { n: number }).n,
@@ -256,6 +274,8 @@ export async function restoreUpload(id: string) {
 			db();
 			throw new BackupError(`Einspielen fehlgeschlagen, alter Stand bleibt: ${err instanceof Error ? err.message : err}`);
 		}
+		invalidateSettings();
+		resetSetupState();
 		console.log(`Backup eingespielt: ${info.recipes} Rezepte, ${info.photos} Fotos (vorheriger Stand: ${path.basename(before)})`);
 		return { recipes: info.recipes, photos: info.photos, addedPhotos: missing.length };
 	} finally {

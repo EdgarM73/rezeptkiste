@@ -17,6 +17,11 @@ export function needsSetup() {
 	return !done;
 }
 
+/** Nach dem Einspielen eines Backups neu prüfen. */
+export function resetSetupState() {
+	done = false;
+}
+
 // ohne leicht verwechselbare Zeichen (0/O, 1/I/L)
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let code: string | null = null;

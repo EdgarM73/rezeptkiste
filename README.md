@@ -275,7 +275,8 @@ Einstellungen sowie alle Fotos – als eine `.tar`-Datei. „Backup einspielen�
 (darum auch hinter Proxys mit Größengrenze), prüft sie vollständig und ersetzt dann alle Rezepte, Konten und
 Einstellungen; Fotos werden nur ergänzt. Abgelehnt werden fremde oder beschädigte Dateien, Backups aus einer
 neueren Version und Backups, nach denen sich kein Admin mehr anmelden könnte. Der vorige Stand bleibt als
-`.backup/vorher-<zeit>.db` im Datenordner. Danach sind alle abgemeldet, offene Einladungen ungültig.
+`.backup/vorher-<zeit>.db` im Datenordner. Danach sind alle abgemeldet, offene Einladungen ungültig. In der App
+gespeicherte API-Keys sind nur mit demselben `SESSION_SECRET` lesbar.
 
 **Auf dem Server** macht der Container `backup` jede Nacht (Standard 03:30, `BACKUP_TIME`):
 - eine konsistente Kopie der Datenbank nach `backups/db/` (gzip, `BACKUP_KEEP_DAYS` = 30 Tage aufbewahrt)

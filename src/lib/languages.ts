@@ -21,6 +21,16 @@ const CODES = new Set<string>(LANGUAGES.map((l) => l.code));
 
 export const isLang = (v: unknown): v is LangCode => typeof v === 'string' && CODES.has(v);
 
+/**
+ * Sprachcode der KI („de“, „de-AT“, „German“?) auf die Liste abbilden. Bosnisch und Serbisch gehören zu
+ * Kroatisch/Bosnisch/Serbisch. null = nicht in der Liste.
+ */
+export function normalizeLang(v: string | null | undefined): LangCode | null {
+	const c = (v ?? '').trim().toLowerCase().slice(0, 2);
+	const mapped = c === 'bs' || c === 'sr' ? 'hr' : c;
+	return isLang(mapped) ? mapped : null;
+}
+
 /** „de,en“ → ['de', 'en']; Unbekanntes fällt weg, leer → Standard. */
 export function parseLanguages(v: string | null | undefined): LangCode[] {
 	const list = [...new Set((v ?? '').split(',').map((x) => x.trim().toLowerCase()))].filter(isLang);

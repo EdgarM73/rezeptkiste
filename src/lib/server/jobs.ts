@@ -1,4 +1,4 @@
-import { isLang } from '#lib/languages.ts';
+import { normalizeLang } from '#lib/languages.ts';
 import { TAG_VERSION } from '#lib/tags.ts';
 import { db } from './db.ts';
 import { extractor } from './extractor/index.ts';
@@ -157,7 +157,7 @@ async function runExtract(job: JobRow) {
 		const input = extractedToInput(r, source || null);
 		input.origin = input.origin || payload.origin || null;
 		if (hint) input.notes = [input.notes, `⚠ ${hint}`].filter(Boolean).join('\n\n');
-		saveRecipe(id, input, { status: 'review', by: payload.createdBy, lang: r.source_lang || 'de', tagsVersion: TAG_VERSION });
+		saveRecipe(id, input, { status: 'review', by: payload.createdBy, lang: normalizeLang(r.source_lang) ?? (r.source_lang || 'de'), tagsVersion: TAG_VERSION });
 		enqueueTranslation(id);
 	});
 }
@@ -197,7 +197,7 @@ function saveImported(recipeId: number, r: Extracted['result']['recipes'][number
 	const input = extractedToInput(r, null);
 	input.source_url = page.url;
 	input.origin = input.origin || page.author || page.siteName;
-	saveRecipe(recipeId, input, { status: 'review', by, lang: r.source_lang || 'de', tagsVersion: TAG_VERSION });
+	saveRecipe(recipeId, input, { status: 'review', by, lang: normalizeLang(r.source_lang) ?? (r.source_lang || 'de'), tagsVersion: TAG_VERSION });
 	enqueueTranslation(recipeId);
 }
 
@@ -436,22 +436,30 @@ export function enqueueTranslation(recipeId: number) {
 	kick();
 }
 
+// Der Job für alle ist im payload markiert – nicht über recipe_id IS NULL: Wird ein Rezept gelöscht,
+// setzt die Datenbank recipe_id seines wartenden Jobs auf NULL, und der darf nicht alles übersetzen.
+const ALL = `type = 'translate' AND json_extract(payload, '$.all') = 1`;
+
 /** Alle Rezepte nachträglich übersetzen (Knopf in der Verwaltung) – ein Job für alle. */
 export function enqueueTranslateAll() {
-	const open = db().prepare(`SELECT 1 FROM jobs WHERE type = 'translate' AND recipe_id IS NULL AND status IN ('queued', 'running')`).get();
-	if (!open) db().prepare(`INSERT INTO jobs (type, payload) VALUES ('translate', '{}')`).run();
+	const open = db().prepare(`SELECT 1 FROM jobs WHERE ${ALL} AND status IN ('queued', 'running')`).get();
+	if (!open) db().prepare(`INSERT INTO jobs (type, payload) VALUES ('translate', '{"all":true}')`).run();
 	kick();
 }
 
 export function translateAllRunning() {
-	return !!db().prepare(`SELECT 1 FROM jobs WHERE type = 'translate' AND recipe_id IS NULL AND status IN ('queued', 'running')`).get();
+	return !!db().prepare(`SELECT 1 FROM jobs WHERE ${ALL} AND status IN ('queued', 'running')`).get();
 }
 
+/** Letzter Lauf für alle: Fehler beim Abbruch oder einzelne Rezepte, die nicht übersetzt werden konnten. */
 export function lastTranslateAllError() {
 	const row = db()
-		.prepare(`SELECT status, error FROM jobs WHERE type = 'translate' AND recipe_id IS NULL ORDER BY id DESC LIMIT 1`)
-		.get() as { status: string; error: string | null } | undefined;
-	return row?.status === 'error' ? row.error : null;
+		.prepare(`SELECT status, error, result FROM jobs WHERE ${ALL} ORDER BY id DESC LIMIT 1`)
+		.get() as { status: string; error: string | null; result: string | null } | undefined;
+	if (!row) return null;
+	if (row.status === 'error') return row.error;
+	const r = row.result ? (JSON.parse(row.result) as { failed?: number; lastError?: string | null }) : null;
+	return r?.failed ? `${r.failed} ${r.failed === 1 ? 'Rezept' : 'Rezepte'} nicht übersetzt – zuletzt: ${r.lastError}` : null;
 }
 
 /**
@@ -466,8 +474,8 @@ async function translateRecipe(id: number) {
 		let restart = false;
 		for (const lang of missingLanguages(id)) {
 			const out = await extractor().translate(src.content, src.lang, lang);
-			const detected = out.result.source_lang.trim().toLowerCase().slice(0, 2);
-			if (detected !== src.lang && isLang(detected)) {
+			const detected = normalizeLang(out.result.source_lang);
+			if (detected && detected !== src.lang) {
 				console.log(`Rezept ${id}: Original ist ${detected}, nicht ${src.lang} – korrigiert`);
 				correctOriginalLang(id, detected);
 				restart = true;
@@ -481,16 +489,34 @@ async function translateRecipe(id: number) {
 	}
 }
 
+/** KI gerade nicht nutzbar (Kontingent, Überlastung, Schlüssel) – dann bringt das nächste Rezept auch nichts. */
+const fatal = (msg: string) => /kontingent|ratenlimit|überlastet|503|429|api-key|api-schlüssel|schlüssel ungültig/i.test(msg);
+
 async function runTranslate(job: JobRow) {
-	if (job.recipe_id) return translateRecipe(job.recipe_id);
+	const payload = JSON.parse(job.payload) as { all?: boolean };
+	if (!payload.all) {
+		// Rezept inzwischen gelöscht: nichts zu tun
+		if (job.recipe_id) await translateRecipe(job.recipe_id);
+		return;
+	}
 	const ids = recipesToTranslate();
 	let done = 0;
+	let failed = 0;
+	let lastError: string | null = null;
 	for (const id of ids) {
-		await translateRecipe(id);
-		done++;
-		db().prepare('UPDATE jobs SET result = ? WHERE id = ?').run(JSON.stringify({ done, total: ids.length }), job.id);
+		try {
+			await translateRecipe(id);
+			done++;
+		} catch (err) {
+			lastError = `Rezept ${id}: ${errorText(err)}`;
+			console.warn(`Übersetzung ${lastError}`);
+			if (fatal(lastError)) throw err;
+			// Ein einzelnes Rezept, das sich nicht übersetzen lässt, hält die anderen nicht auf
+			failed++;
+		}
+		db().prepare('UPDATE jobs SET result = ? WHERE id = ?').run(JSON.stringify({ done, failed, total: ids.length, lastError }), job.id);
 	}
-	console.log(`Übersetzung: ${done} Rezepte`);
+	console.log(`Übersetzung: ${done} von ${ids.length} Rezepten, ${failed} fehlgeschlagen`);
 }
 
 let running = false;

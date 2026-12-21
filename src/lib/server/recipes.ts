@@ -657,6 +657,7 @@ export function saveTranslation(id: number, lang: string, hash: string, t: Trans
  */
 export function correctOriginalLang(id: number, lang: string) {
 	if (!isLang(lang)) return;
+	// (Aufrufer bildet den Code der KI vorher mit normalizeLang auf die Liste ab)
 	db().transaction(() => {
 		const o = originalRow(id);
 		if (!o || o.lang === lang) return;

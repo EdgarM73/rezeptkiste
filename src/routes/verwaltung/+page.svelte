@@ -307,7 +307,7 @@
 								<span class="muted">{#if mounted}{dateTime(e.finishedAt)}{' · '}{/if}{JOB_LABEL[e.type] ?? e.type}</span>
 								{#if e.recipeId}
 									· <a href="/rezept/{e.recipeId}">{e.title || `Rezept ${e.recipeId}`}</a>
-									{#if e.recipeStatus && e.recipeStatus !== 'error'}<span class="muted">(inzwischen {e.recipeStatus === 'processing' ? 'in Arbeit' : 'erledigt'})</span>{/if}
+									{#if (e.type === 'extract' || e.type === 'import') && e.recipeStatus && e.recipeStatus !== 'error'}<span class="muted">(inzwischen {e.recipeStatus === 'processing' ? 'in Arbeit' : 'erledigt'})</span>{/if}
 								{:else if e.type === 'extract' || e.type === 'import'}
 									<span class="muted">· Rezept gelöscht</span>
 								{/if}

@@ -105,7 +105,7 @@ export class MockExtractor implements RecipeExtractor {
 	 * MOCK:UEBERSETZUNG-FEHLER im Titel: Fehlerfall. MOCK:ENGLISCH im Titel: Original ist in Wahrheit Englisch.
 	 */
 	async translate(content: TranslateInput, from: string, to: string): Promise<TranslateOutput> {
-		await new Promise((r) => setTimeout(r, 300));
+		await new Promise((r) => setTimeout(r, /MOCK:LANGSAM/.test(content.title) ? 3000 : 300));
 		if (/MOCK:UEBERSETZUNG-FEHLER/.test(content.title)) throw new Error('Beispiel-Fehler bei der Übersetzung.');
 		const tag = (s: string) => `[${to}] ${s}`;
 		const opt = (s: string | null) => (s === null ? null : tag(s));

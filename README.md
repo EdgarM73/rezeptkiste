@@ -184,7 +184,7 @@ Bilder verstehen und strukturierte Ausgabe (JSON Schema) unterstützen. Microsof
 solche Schnittstelle; die Modelle dahinter gibt es über Azure OpenAI.
 
 **Was das Haus verlässt:** Beim Erkennen gehen die Rezeptfotos, PDFs bzw. der Text an den gewählten
-KI-Anbieter, beim Neu-Einordnen nur Rezepttexte. Alles andere – Konten, Rezepte, Fotos – bleibt auf dem
+KI-Anbieter, beim Neu-Einordnen und Übersetzen nur Rezepttexte. Alles andere – Konten, Rezepte, Fotos – bleibt auf dem
 eigenen Server; die App lädt keine Schriften, Skripte oder Tracker von außen. Bei der kostenlosen
 Gemini-Stufe darf Google Eingaben zur Produktverbesserung nutzen; wer das nicht will, nimmt die bezahlte
 Stufe, `EXTRACTOR=claude` oder ein lokales Modell über `EXTRACTOR=openai`.
@@ -239,6 +239,18 @@ Notiz an der Zutat. Die Rezepte stehen danach auf „zu prüfen“; Gang und Kat
 „Rezepte neu einordnen“ nach der festen Liste. Ein zweiter Abgleich holt nur neue Rezepte. Mealie bleibt
 unverändert (nur lesender Zugriff). Welche Endpunkte und Felder genutzt werden, steht in
 [docs/mealie-api.md](docs/mealie-api.md).
+
+### Rezepte in mehreren Sprachen
+
+`RECIPE_LANGUAGES` (Standard `de,en`, auch unter *Verwaltung → Einstellungen → Sprachen*) legt fest, in
+welchen Sprachen die Rezepte vorliegen – zur Wahl stehen Deutsch, Englisch, Französisch, Italienisch, Spanisch,
+Niederländisch, Kroatisch/Bosnisch/Serbisch und Türkisch. Das Original bleibt immer erhalten und wird bearbeitet;
+für jede weitere Sprache übersetzt die KI nach dem Erkennen und nach jeder Änderung im Hintergrund (nur der Text,
+Mengen und Einheiten bleiben beim Original). Ändert sich das Original, wird die alte Übersetzung nicht mehr gezeigt,
+bis die neue da ist. Ältere Rezepte übersetzt „Rezepte übersetzen“ in der Verwaltung. Jede Person wählt unter
+*Mein Profil*, in welcher Sprache sie die Rezepte sieht; beim Rezept lässt sich umschalten. Die öffentliche Seite
+zeigt die erste eingestellte Sprache. Kosten: pro Rezept und zusätzlicher Sprache eine KI-Anfrage – wer nur
+Deutsch will, setzt `RECIPE_LANGUAGES=de`.
 
 ### Öffentliche Rezeptseite
 

@@ -52,7 +52,7 @@ export function webUserPrompt(text: string, hints: ExtractorHints) {
 	return `Erfasse das Rezept von dieser Webseite${hints.url ? ` (${hints.url})` : ''}:\n\n${text}`;
 }
 
-const isPdfInput = (img: ExtractorImage) => img.mime === 'application/pdf';
+export const isPdfInput = (img: ExtractorImage) => img.mime === 'application/pdf';
 
 /** Beschriftung vor jeder Vorlage in der Anfrage: „Bild“ oder „PDF-Dokument“. */
 export const vorlageLabel = (img: ExtractorImage) => (isPdfInput(img) ? 'PDF-Dokument' : 'Bild');

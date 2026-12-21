@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ClassifyResultSchema, ExtractionResultSchema, type ClassifyResult } from '#lib/recipe.ts';
-import { CLASSIFY_PROMPT, SYSTEM_PROMPT, userPrompt, WEB_PROMPT, webUserPrompt } from './prompt.ts';
+import { CLASSIFY_PROMPT, describeVorlagen, isPdfInput, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
 import { classifyUserPrompt, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
 
 type JsonSchema = Record<string, unknown> & {
@@ -76,23 +76,20 @@ export class OpenAIExtractor implements RecipeExtractor {
 	}
 
 	async extract(images: ExtractorImage[], hints: ExtractorHints): Promise<ExtractionOutput> {
-		// als string verglichen: PDFs kommen mit dem PDF-Import (#23) in ExtractorImage dazu
-		const isPdf = (img: ExtractorImage) => (img.mime as string) === 'application/pdf';
 		const content: Content = [];
 		images.forEach((img, i) => {
 			const url = `data:${img.mime};base64,${img.data.toString('base64')}`;
-			if (isPdf(img)) {
+			content.push({ type: 'text', text: `${vorlageLabel(img)} ${i + 1} von ${images.length}:` });
+			if (isPdfInput(img)) {
 				// PDFs gehen als Datei-Block, nicht als Bild (image_url nimmt nur Bilder an)
-				content.push({ type: 'text', text: `PDF ${i + 1} von ${images.length}:` });
 				content.push({ type: 'file', file: { filename: `vorlage-${i + 1}.pdf`, file_data: url } });
 			} else {
-				content.push({ type: 'text', text: `Bild ${i + 1} von ${images.length}:` });
 				content.push({ type: 'image_url', image_url: { url } });
 			}
 		});
-		content.push({ type: 'text', text: userPrompt(hints) });
-		const pdfs = images.filter(isPdf).length;
-		const what = pdfs ? `${images.length - pdfs} Bild(ern) und ${pdfs} PDF(s)` : `${images.length} Bild(ern)`;
+		content.push({ type: 'text', text: userPrompt(hints, images) });
+		const pdfs = images.filter(isPdfInput).length;
+		const what = describeVorlagen(images);
 		try {
 			return await this.recipe(SYSTEM_PROMPT, content, what);
 		} catch (err) {

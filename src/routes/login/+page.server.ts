@@ -25,7 +25,9 @@ export const load: PageServerLoad = ({ locals, url }) => {
 				? 'Dieser Zugang ist gesperrt.'
 				: fehler === 'pocketid'
 					? `Die Anmeldung über ${oidcLabel() ?? 'den Anbieter'} hat nicht geklappt. Bitte noch einmal versuchen.`
-					: null
+					: fehler === 'unbekannt'
+						? `Für dieses ${oidcLabel() ?? 'Anbieter'}-Konto gibt es hier noch keinen Zugang. Bitte zuerst normal anmelden und es unter „Mein Profil“ verknüpfen.`
+						: null
 	};
 };
 

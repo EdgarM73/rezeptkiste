@@ -196,12 +196,14 @@ einen Client mit der Rückleitungs-Adresse `<ORIGIN>/login/oidc/callback` anlege
 `OIDC_ISSUER`, `OIDC_CLIENT_ID` und `OIDC_CLIENT_SECRET` setzen (siehe [`.env.example`](.env.example)).
 Dann erscheint auf der Anmeldeseite „Mit PocketID anmelden“.
 
-- Wer sich zum ersten Mal so anmeldet, bekommt automatisch ein Konto mit dem Namen vom Anbieter
-  (bei Gleichstand nummeriert). Wer hinein darf, regelt man beim Anbieter (z. B. erlaubte Gruppen in PocketID).
 - Bestehende Konten verknüpft man unter *Mein Profil* → „Mit PocketID verknüpfen“; Rezepte und Rolle bleiben.
+  Standardmäßig kommen nur so verknüpfte Konten hinein.
+- Mit `OIDC_AUTO_CREATE=1` bekommt, wer sich zum ersten Mal so anmeldet, automatisch ein Konto mit dem Namen
+  vom Anbieter (bei Gleichstand nummeriert). Wer hinein darf, regelt dann allein der Anbieter – für PocketID
+  mit erlaubten Gruppen kann man es bedenkenlos einschalten, für große öffentliche Anbieter nicht.
 - Ein verknüpftes Konto zählt als eigener Zugang: Es bleibt angemeldet, wenn das gemeinsame Passwort
   abgeschaltet wird, und ist über das gemeinsame Passwort nicht mehr erreichbar.
-- Gibt es noch keinen Admin, wird das erste Konto mit eigenem Zugang Admin – auch über PocketID.
+- Gibt es noch keinen Admin, wird das erste Konto mit eigenem Zugang Admin – mit `OIDC_AUTO_CREATE=1` auch über PocketID.
 
 ### Rezepte aus Mealie übernehmen
 

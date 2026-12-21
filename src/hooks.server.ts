@@ -5,10 +5,17 @@ import { createSessionToken, readSessionToken, SESSION_COOKIE, sessionCookieOpti
 import { startWorker } from '#lib/server/jobs.ts';
 import { oidcOnly } from '#lib/server/oidc.ts';
 import { isPublicPath, publicEnabled } from '#lib/server/public.ts';
+import { safeMode } from '#lib/server/settings.ts';
+import { needsSetup, setupCode } from '#lib/server/setup.ts';
 
 export const init: ServerInit = () => {
 	startWorker();
-	if (process.env.OIDC_ONLY && !oidcOnly()) console.warn('OIDC_ONLY ist gesetzt, aber OIDC_ISSUER/OIDC_CLIENT_ID fehlen – Passwort-Login bleibt an.');
+	if (process.env.OIDC_ONLY && !oidcOnly()) console.warn('OIDC_ONLY ist gesetzt, aber PocketID ist nicht eingerichtet (oder in der Verwaltung ausgeschaltet).');
+	if (safeMode()) console.warn('SETTINGS_SAFE_MODE: Einstellungen aus der Verwaltung werden ignoriert, es gelten nur die Umgebungsvariablen.');
+	if (needsSetup()) {
+		const origin = process.env.ORIGIN?.replace(/\/+$/, '') ?? '';
+		console.log(`Neue Installation – Einrichtung unter ${origin}/einrichtung mit dem Code: ${setupCode()}`);
+	}
 	if (oidcOnly()) console.log('Anmeldung nur über OpenID Connect (OIDC_ONLY)');
 	if (publicEnabled()) console.log('Öffentliche Rezeptseite unter /oeffentlich (PUBLIC_RECIPES)');
 };
@@ -47,9 +54,15 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	const path = event.url.pathname;
+	// Frische Installation: alles führt zur Einrichtung des ersten Admins – auch die Anmeldung,
+	// sonst ließe sich über das gemeinsame Passwort oder PocketID vorher ein Konto anlegen.
+	const setup = needsSetup();
+	if (setup && !(path === '/einrichtung' || path.startsWith('/_app/') || (PUBLIC_PATHS.includes(path) && !path.startsWith('/login')))) {
+		redirect(303, '/einrichtung');
+	}
 	// Einladungen und Reset-Links setzen Passwörter – bei OIDC_ONLY gibt es keine
 	if (oidcOnly() && (path === '/einladen' || path.startsWith('/einladung/'))) redirect(303, '/');
-	const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith('/_app/') || path.startsWith('/einladung/') || isPublicPath(path);
+	const isPublic = (setup && path === '/einrichtung') || PUBLIC_PATHS.includes(path) || path.startsWith('/_app/') || path.startsWith('/einladung/') || isPublicPath(path);
 	if (!event.locals.user && !isPublic) {
 		if (session) event.cookies.delete(SESSION_COOKIE, { path: '/' });
 		redirect(303, `/login?next=${encodeURIComponent(path + event.url.search)}`);

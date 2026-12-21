@@ -320,7 +320,9 @@ export async function authenticate(
 		return { account };
 	}
 	await verifyPassword(pw, DUMMY_HASH); // gleiche Antwortzeit
-	if (!sharedLoginEnabled() || !checkShared(pw)) return { error: 'Name oder Passwort stimmt nicht.' };
+	const shared = config.appPassword;
+	const sharedOk = shared?.startsWith('scrypt$') ? await verifyPassword(pw, shared) : checkShared(pw);
+	if (!sharedLoginEnabled() || !sharedOk) return { error: 'Name oder Passwort stimmt nicht.' };
 	// Mit PocketID verknüpfte Namen gehören ihrem Konto – nicht über das gemeinsame Passwort erreichbar
 	if (account?.oidc_sub) return { error: 'Name oder Passwort stimmt nicht.' };
 	if (account?.disabled) return { error: 'Dieser Zugang ist gesperrt.' };
@@ -387,6 +389,6 @@ export function setSetting(key: string, value: string) {
 
 /** Gemeinsames Familien-Passwort noch erlaubt? (Standard: ja, bis ein Admin es abschaltet) */
 export function sharedLoginEnabled() {
-	if (config.oidc?.only) return false;
+	if (config.oidc?.only || !config.appPassword) return false;
 	return getSetting('shared_login') !== 'off';
 }

@@ -1,4 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
+import { backupStats } from '#lib/server/backup.ts';
 import { publicEnabled, publicPhotoMode } from '#lib/server/public.ts';
 import {
 	createInvite,
@@ -33,6 +34,7 @@ export const load: PageServerLoad = ({ locals }) => {
 		oidcAutoCreate: !!config.oidc?.autoCreate,
 		/** PUBLIC_RECIPES: Fotomodus der öffentlichen Seite, sonst null */
 		publicPage: publicEnabled() ? publicPhotoMode() : null,
+		backup: backupStats(),
 		accounts: listAccounts(),
 		invites: listInvites().map((i) => ({ ...i, status: inviteStatus(i) })),
 		toClassify: countToClassify(),

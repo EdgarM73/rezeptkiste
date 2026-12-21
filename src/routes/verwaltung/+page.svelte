@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BackupRestore from '#lib/components/BackupRestore.svelte';
 	import ShareLink from '#lib/components/ShareLink.svelte';
 	import type { PageProps } from './$types';
 
@@ -125,6 +126,26 @@
 			unter /oeffentlich lesbar machen, auf Wunsch mit Fotos.
 		</p>
 	{/if}
+</section>
+
+<section class="card stack" id="backup">
+	<h2>Backup</h2>
+	<p>
+		Lädt alles herunter – {data.backup.recipes} Rezepte, {data.backup.photos} Fotos, Konten und Einstellungen – als eine
+		Datei (.tar). Gut aufheben: Sie enthält auch Passwort-Hashes. Hier gespeicherte API-Keys lassen sich nach dem
+		Einspielen nur mit demselben <code>SESSION_SECRET</code> lesen.
+	</p>
+	<div><a class="button" href="/verwaltung/backup/herunterladen" download>Backup herunterladen</a></div>
+	<details>
+		<summary>Backup einspielen</summary>
+		<p>
+			Ersetzt <strong>alle</strong> Rezepte, Konten und Einstellungen durch den Stand aus dem Backup; Fotos werden
+			ergänzt. Der jetzige Stand bleibt auf dem Server als Sicherheitskopie (<code>.backup/vorher-….db</code>) liegen.
+			Danach sind alle abgemeldet. Kommt nach dem Einspielen niemand mehr hinein (z. B. andere PocketID-Daten im Backup),
+			hilft <code>SETTINGS_SAFE_MODE=1</code> in der Konfiguration.
+		</p>
+		<BackupRestore />
+	</details>
 </section>
 
 <section class="card stack">

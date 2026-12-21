@@ -114,6 +114,24 @@
 </section>
 
 <section class="card stack">
+	<h2>Öffentliche Rezeptseite</h2>
+	{#if data.publicPage}
+		<p>
+			Alle fertigen und zu prüfenden Rezepte sind ohne Anmeldung lesbar unter
+			<a href="/oeffentlich">/oeffentlich</a> –
+			{data.publicPage === 'none' ? 'ohne Fotos' : data.publicPage === 'dish' ? 'mit Fotos vom fertigen Gericht' : 'mit allen Fotos, auch denen der Vorlagen'}.
+			Bearbeiten geht dort nicht, Namen der Familienmitglieder erscheinen nicht.
+		</p>
+		<p class="muted">Ausschalten: <code>PUBLIC_RECIPES</code> in der Konfiguration entfernen und neu starten.</p>
+	{:else}
+		<p class="muted">
+			Aus. Mit <code>PUBLIC_RECIPES=1</code> in der Konfiguration sind alle Rezepte unter /oeffentlich ohne Anmeldung
+			lesbar; Fotos zusätzlich mit <code>PUBLIC_PHOTOS=1</code> (Gericht) oder <code>PUBLIC_PHOTOS=alle</code>.
+		</p>
+	{/if}
+</section>
+
+<section class="card stack">
 	<h2>Gang und Kategorien</h2>
 	<p>
 		Kategorien kommen aus einer festen Liste in Gruppen (Ernährung, Küche, Hauptzutat, Art, Anlass). Neue Rezepte

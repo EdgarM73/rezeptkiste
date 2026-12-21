@@ -50,5 +50,16 @@ export const config = {
 					/** Unbekannte Anbieter-Konten beim ersten Login anlegen? Sonst nur vorher verknüpfte Konten. */
 					autoCreate: process.env.OIDC_AUTO_CREATE === '1' || process.env.OIDC_AUTO_CREATE === 'true'
 				}
-			: null
+			: null,
+	/** Alle Rezepte ohne Anmeldung lesbar unter /oeffentlich; null = aus.
+	 *  photos: none = nur Text, dish = Fotos vom fertigen Gericht, all = auch Fotos der Vorlagen */
+	publicRecipes: ['1', 'true'].includes(process.env.PUBLIC_RECIPES ?? '')
+		? {
+				photos: (process.env.PUBLIC_PHOTOS === 'alle'
+					? 'all'
+					: ['1', 'true'].includes(process.env.PUBLIC_PHOTOS ?? '')
+						? 'dish'
+						: 'none') as 'none' | 'dish' | 'all'
+			}
+		: null
 };

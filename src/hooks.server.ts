@@ -4,9 +4,11 @@ import { findAccount, getAccount, hasOwnLogin, sharedLoginEnabled, touchLastSeen
 import { createSessionToken, readSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import { startWorker } from '#lib/server/jobs.ts';
 import { DEFAULT_THEME, isColorMode, isTheme } from '#lib/themes.ts';
+import { isPublicPath, publicEnabled } from '#lib/server/public.ts';
 
 export const init: ServerInit = () => {
 	startWorker();
+	if (publicEnabled()) console.log('Öffentliche Rezeptseite unter /oeffentlich (PUBLIC_RECIPES)');
 };
 
 const PUBLIC_PATHS = ['/login', '/login/oidc', '/login/oidc/callback', '/manifest.webmanifest', '/favicon.svg', '/robots.txt', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png'];
@@ -49,7 +51,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	const path = event.url.pathname;
-	const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith('/_app/') || path.startsWith('/einladung/');
+	const isPublic = PUBLIC_PATHS.includes(path) || path.startsWith('/_app/') || path.startsWith('/einladung/') || isPublicPath(path);
 	if (!event.locals.user && !isPublic) {
 		if (session) event.cookies.delete(SESSION_COOKIE, { path: '/' });
 		redirect(303, `/login?next=${encodeURIComponent(path + event.url.search)}`);

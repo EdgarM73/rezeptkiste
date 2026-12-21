@@ -430,7 +430,7 @@ async function runClassify() {
 export function enqueueTranslation(recipeId: number) {
 	if (!missingLanguages(recipeId).length) return;
 	const open = db()
-		.prepare(`SELECT 1 FROM jobs WHERE type = 'translate' AND status = 'queued' AND (recipe_id = ? OR recipe_id IS NULL)`)
+		.prepare(`SELECT 1 FROM jobs WHERE type = 'translate' AND status = 'queued' AND (recipe_id = ? OR json_extract(payload, '$.all') = 1)`)
 		.get(recipeId);
 	if (!open) db().prepare(`INSERT INTO jobs (type, recipe_id, payload) VALUES ('translate', ?, '{}')`).run(recipeId);
 	kick();

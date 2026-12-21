@@ -242,15 +242,16 @@ unverändert (nur lesender Zugriff). Welche Endpunkte und Felder genutzt werden,
 
 ### Rezepte in mehreren Sprachen
 
-`RECIPE_LANGUAGES` (Standard `de,en`, auch unter *Verwaltung → Einstellungen → Sprachen*) legt fest, in
+`RECIPE_LANGUAGES` (Standard `de`, auch unter *Verwaltung → Einstellungen → Sprachen*) legt fest, in
 welchen Sprachen die Rezepte vorliegen – zur Wahl stehen Deutsch, Englisch, Französisch, Italienisch, Spanisch,
 Niederländisch, Kroatisch/Bosnisch/Serbisch und Türkisch. Das Original bleibt immer erhalten und wird bearbeitet;
 für jede weitere Sprache übersetzt die KI nach dem Erkennen und nach jeder Änderung im Hintergrund (nur der Text,
 Mengen und Einheiten bleiben beim Original). Ändert sich das Original, wird die alte Übersetzung nicht mehr gezeigt,
 bis die neue da ist. Ältere Rezepte übersetzt „Rezepte übersetzen“ in der Verwaltung. Jede Person wählt unter
 *Mein Profil*, in welcher Sprache sie die Rezepte sieht; beim Rezept lässt sich umschalten. Die öffentliche Seite
-zeigt die erste eingestellte Sprache. Kosten: pro Rezept und zusätzlicher Sprache eine KI-Anfrage – wer nur
-Deutsch will, setzt `RECIPE_LANGUAGES=de`.
+zeigt die erste eingestellte Sprache. Ohne Einstellung bleibt alles auf Deutsch, ohne Übersetzungen; wer z. B.
+Englisch dazu will, setzt `RECIPE_LANGUAGES=de,en` oder das Häkchen in den Einstellungen. Kosten: pro Rezept und
+zusätzlicher Sprache eine KI-Anfrage.
 
 ### Öffentliche Rezeptseite
 

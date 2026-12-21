@@ -117,7 +117,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				label: 'Sprachen der Rezepte',
 				type: 'multi',
 				options: LANGUAGES.map((l) => ({ value: l.code, label: l.label })),
-				fallback: 'de,en',
+				fallback: 'de',
 				help: 'Die erste ausgewählte Sprache (in der Reihenfolge der Liste) gilt für alle, die noch nichts gewählt haben, und für die öffentliche Seite.'
 			}
 		]

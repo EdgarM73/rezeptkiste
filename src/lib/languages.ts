@@ -15,7 +15,8 @@ export const LANGUAGES = [
 
 export type LangCode = (typeof LANGUAGES)[number]['code'];
 
-export const DEFAULT_LANGUAGES: LangCode[] = ['de', 'en'];
+// Standard nur Deutsch: Übersetzungen kosten KI-Anfragen, also nur, wer sie einschaltet
+export const DEFAULT_LANGUAGES: LangCode[] = ['de'];
 
 const CODES = new Set<string>(LANGUAGES.map((l) => l.code));
 

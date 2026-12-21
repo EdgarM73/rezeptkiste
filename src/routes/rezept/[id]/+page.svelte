@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { t, tagName, courseName, uiLocale } from '#lib/i18n/t.ts';
+	import { t, tagName, courseName, uiLang, uiLocale } from '#lib/i18n/t.ts';
+	import { msg } from '#lib/i18n/messages.ts';
 	import { enhance } from '$app/forms';
 	import { afterNavigate, goto, invalidateAll, onNavigate } from '$app/navigation';
 	import { untrack } from 'svelte';
@@ -322,7 +323,7 @@
 						{t('recipe.text')}
 						<textarea name="text" rows="8" placeholder={t('recipe.textPlaceholder')} value={form?.pasted ?? ''}></textarea>
 					</label>
-					{#if form?.pasteError}<p class="error" role="alert">{form.pasteError}</p>{/if}
+					{#if form?.pasteError}<p class="error" role="alert">{msg(uiLang(), form.pasteError)}</p>{/if}
 					<button class="primary">{t('recipe.fromText')}</button>
 				</form>
 			</div>
@@ -371,7 +372,7 @@
 				<img src="/foto/{r.dish_photo_id}/view" alt={t('recipe.dishAlt', r.title)} />
 			</figure>
 		{/if}
-		{#if form?.dishError}<p class="error" role="alert">{form.dishError}</p>{/if}
+		{#if form?.dishError}<p class="error" role="alert">{msg(uiLang(), form.dishError)}</p>{/if}
 		<header>
 			<div class="title-row">
 				<h1>{r.title}</h1>

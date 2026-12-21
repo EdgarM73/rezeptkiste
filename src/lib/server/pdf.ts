@@ -1,3 +1,4 @@
+import { locale, translate } from '#lib/i18n/index.ts';
 import PDFDocument from 'pdfkit';
 import sharp from 'sharp';
 import { formatQty as fmtQty, toMetric, unitLabel as unitName, type UnitSystem } from '#lib/units.ts';
@@ -48,9 +49,9 @@ export function pdfText(s: string | null | undefined): string {
 	return out;
 }
 
-function minutes(m: number | null) {
+function minutes(r: Recipe, m: number | null) {
 	if (!m) return null;
-	return m >= 60 ? `${Math.floor(m / 60)} Std.${m % 60 ? ` ${m % 60} Min.` : ''}` : `${m} Min.`;
+	return translate(unitLang(r.lang), 'time.minutes', m);
 }
 
 function host(url: string) {
@@ -103,16 +104,17 @@ function layout(doc: Doc, r: Recipe, o: PdfOptions, L: Layout, photo: Buffer | n
 
 	// --- Kopf
 	y += text(pdfText(r.title), M, y, W, 'Times-Bold', 24 * s, C.text) + 4 * s;
-	if (r.origin) y += text(pdfText(`Rezept von ${r.origin}`), M, y, W, 'Times-Italic', 12 * s, C.accent) + 2 * s;
+	if (r.origin) y += text(pdfText(translate(unitLang(r.lang), 'pdf.origin', r.origin)), M, y, W, 'Times-Italic', 12 * s, C.accent) + 2 * s;
 
 	const servings = o.servings ?? r.servings_qty;
+	const lg = unitLang(r.lang);
 	const facts = [
-		servings ? `für ${formatQty(servings)} ${r.servings_unit ?? 'Portionen'}` : null,
-		minutes(r.prep_min) && `Vorbereitung ${minutes(r.prep_min)}`,
-		minutes(r.cook_min) && `Garen ${minutes(r.cook_min)}`,
-		minutes(r.rest_min) && `Ruhen ${minutes(r.rest_min)}`,
-		r.source_text && `Quelle: ${r.source_text}`,
-		r.source_url && `Quelle: ${host(r.source_url)}`
+		servings ? translate(lg, 'pdf.for', formatQty(servings), r.servings_unit ?? translate(lg, 'pub.servings')) : null,
+		minutes(r, r.prep_min) && `${translate(lg, 'recipe.prep')} ${minutes(r, r.prep_min)}`,
+		minutes(r, r.cook_min) && `${translate(lg, 'recipe.cook')} ${minutes(r, r.cook_min)}`,
+		minutes(r, r.rest_min) && `${translate(lg, 'recipe.rest')} ${minutes(r, r.rest_min)}`,
+		r.source_text && `${translate(lg, 'recipe.source')} ${r.source_text}`,
+		r.source_url && `${translate(lg, 'recipe.source')} ${host(r.source_url)}`
 	].filter(Boolean);
 	if (facts.length) y += text(pdfText(facts.join('  ·  ')), M, y, W, 'Helvetica', 9 * s, C.muted) + 4 * s;
 	if (r.description) y += text(pdfText(r.description), M, y, W, 'Helvetica', 10.5 * s, C.text) + 4 * s;
@@ -139,7 +141,7 @@ function layout(doc: Doc, r: Recipe, o: PdfOptions, L: Layout, photo: Buffer | n
 	const top = y;
 
 	let iy = y;
-	iy += text('Zutaten', M, iy, ingW, 'Times-Bold', 14 * s, C.accent) + 4 * s;
+	iy += text(translate(unitLang(r.lang), 'recipe.ingredients'), M, iy, ingW, 'Times-Bold', 14 * s, C.accent) + 4 * s;
 	let group: string | null = null;
 	const qtyW = 62 * s;
 	for (const ing of r.ingredients) {
@@ -186,7 +188,7 @@ function layout(doc: Doc, r: Recipe, o: PdfOptions, L: Layout, photo: Buffer | n
 		room(40 * s);
 		sy = y;
 	}
-	sy += text('Zubereitung', stepX, sy, stepW, 'Times-Bold', 14 * s, C.accent) + 4 * s;
+	sy += text(translate(unitLang(r.lang), 'recipe.steps'), stepX, sy, stepW, 'Times-Bold', 14 * s, C.accent) + 4 * s;
 	const numW = 16 * s;
 	r.steps.forEach((st, i) => {
 		doc.font('Helvetica').fontSize(10 * s);
@@ -211,7 +213,7 @@ function layout(doc: Doc, r: Recipe, o: PdfOptions, L: Layout, photo: Buffer | n
 		room(h + 20 * s);
 		if (draw) doc.moveTo(M, y).lineTo(M + W, y).lineWidth(0.6).strokeColor(C.line).stroke();
 		y += 8 * s;
-		y += text('Anmerkungen', M, y, W, 'Times-Bold', 12 * s, C.accent) + 3 * s;
+		y += text(translate(unitLang(r.lang), 'recipe.notes'), M, y, W, 'Times-Bold', 12 * s, C.accent) + 3 * s;
 		y += text(pdfText(r.notes), M, y, W, 'Helvetica', 9.5 * s, C.text);
 	}
 	return y;
@@ -259,13 +261,13 @@ export async function recipePdf(r: Recipe, o: PdfOptions, opts: { by?: string | 
 	for (let i = range.start; i < range.start + range.count; i++) {
 		doc.switchToPage(i);
 		const footer = pdfText(
-			['Rezeptkiste', r.created_by && `erfasst von ${r.created_by}`, opts.by && opts.by !== r.created_by && `geteilt von ${opts.by}`]
+			['Rezeptkiste', r.created_by && translate(unitLang(r.lang), 'pdf.createdBy', r.created_by), opts.by && opts.by !== r.created_by && translate(unitLang(r.lang), 'pdf.sharedBy', opts.by)]
 				.filter(Boolean)
 				.join(' · ')
 		);
 		doc.font('Helvetica').fontSize(7.5).fillColor(C.muted);
 		doc.text(footer, M, PAGE.h - M - 8, { width: W * 0.7, lineBreak: false });
-		const right = range.count > 1 ? `Seite ${i - range.start + 1}/${range.count}` : new Date().toLocaleDateString('de-DE');
+		const right = range.count > 1 ? translate(unitLang(r.lang), 'pdf.page', i - range.start + 1, range.count) : new Date().toLocaleDateString(locale(unitLang(r.lang)));
 		doc.text(right, M + W * 0.7, PAGE.h - M - 8, { width: W * 0.3, align: 'right', lineBreak: false });
 	}
 	doc.end();

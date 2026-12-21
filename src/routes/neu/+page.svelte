@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/t.ts';
+	import { t, uiLang } from '#lib/i18n/t.ts';
+	import { msg } from '#lib/i18n/messages.ts';
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
 
@@ -66,7 +67,7 @@
 				autocomplete="off"
 			/>
 		</label>
-		{#if form?.linkError}<p class="error" role="alert">{form.linkError}</p>{/if}
+		{#if form?.linkError}<p class="error" role="alert">{msg(uiLang(), form.linkError)}</p>{/if}
 		<details open={data.pasteOpen || !!form?.pasted || (!!form && 'pasteOpen' in form)}>
 			<summary>{t('new.blocked')}</summary>
 			<p class="muted hint">
@@ -163,7 +164,7 @@
 			</div>
 		</details>
 
-		{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
+		{#if form?.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
 
 		{#if previews.length}
 			<button class="primary submit" type="submit" disabled={busy}>

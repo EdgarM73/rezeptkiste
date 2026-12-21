@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { t } from '#lib/i18n/t.ts';
+	import { t, uiLang } from '#lib/i18n/t.ts';
+	import { msg } from '#lib/i18n/messages.ts';
 	/** Backup einspielen: Datei in Stücken hochladen (Größengrenzen von App und Proxy), dann einspielen. */
 	const CHUNK = 16 * 1024 * 1024;
 
@@ -16,9 +17,9 @@
 	async function readError(res: Response) {
 		try {
 			const j = await res.json();
-			return j.error ?? j.message ?? `Fehler ${res.status}`;
+			return msg(uiLang(), j.error ?? j.message) || t('backup.httpError', res.status);
 		} catch {
-			return `Fehler ${res.status}`;
+			return t('backup.httpError', res.status);
 		}
 	}
 
@@ -49,7 +50,7 @@
 				body: JSON.stringify({ id, confirm: confirmText.trim() })
 			});
 			const j = await res.json().catch(() => ({}));
-			if (!res.ok || !j.ok) throw new Error(j.error ?? t('backup.httpError', res.status));
+			if (!res.ok || !j.ok) throw new Error(j.error ? msg(uiLang(), j.error) : t('backup.httpError', res.status));
 			done = { recipes: j.recipes, photos: j.photos };
 		} catch (err) {
 			error = err instanceof Error ? err.message : t('backup.failed');
@@ -80,7 +81,7 @@
 			}}
 		/>
 		{#if file}<small class="muted">{file.name} · {mb(file.size)}</small>{/if}
-		<label for="backup-confirm"><span>{t('backup.confirmBefore')}<strong>EINSPIELEN</strong>{t('backup.confirmAfter')}</span></label>
+		<label for="backup-confirm"><span>{t('backup.confirmBefore')}<strong>{t('backup.confirmWord')}</strong>{t('backup.confirmAfter')}</span></label>
 		<input id="backup-confirm" bind:value={confirmText} autocomplete="off" autocapitalize="characters" spellcheck="false" disabled={busy} />
 		{#if busy}
 			<progress max="100" value={phase === t('backup.uploading') ? Math.round(progress * 100) : undefined} aria-label={phase}></progress>
@@ -88,7 +89,7 @@
 		{/if}
 		{#if error}<p class="error" role="alert">{error}</p>{/if}
 		<div>
-			<button class="danger" disabled={busy || !file || confirmText.trim() !== 'EINSPIELEN'} onclick={start}>{t('backup.restore')}</button>
+			<button class="danger" disabled={busy || !file || confirmText.trim() !== t('backup.confirmWord')} onclick={start}>{t('backup.restore')}</button>
 		</div>
 	</div>
 {/if}

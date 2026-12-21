@@ -253,6 +253,13 @@ zeigt die erste eingestellte Sprache. Ohne Einstellung bleibt alles auf Deutsch,
 Englisch dazu will, setzt `RECIPE_LANGUAGES=de,en` oder das Häkchen in den Einstellungen. Kosten: pro Rezept und
 zusätzlicher Sprache eine KI-Anfrage.
 
+### Oberfläche auf Deutsch oder Englisch
+
+Menüs, Knöpfe und Meldungen gibt es auf Deutsch und Englisch – fest übersetzt, ohne KI. Jede Person wählt die
+Sprache der Oberfläche unter *Mein Profil*, unabhängig von der Sprache der Rezepte. Für alle anderen (und die
+Anmeldeseite) gilt `UI_LANGUAGE` (Standard `de`, auch unter *Verwaltung → Einstellungen → Sprachen*). Das PDF
+richtet sich nach der Sprache des Rezepts. Meldungen der KI und der Hintergrund-Jobs bleiben deutsch.
+
 ### Öffentliche Rezeptseite
 
 Mit `PUBLIC_RECIPES=1` sind alle fertigen (und noch zu prüfenden) Rezepte unter `/oeffentlich` ohne Anmeldung

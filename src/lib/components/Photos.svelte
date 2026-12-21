@@ -42,7 +42,7 @@
 <dialog bind:this={dialog} onclick={(e) => e.target === dialog && dialog.close()}>
 	{#if photos[current]}
 		<div class="bar">
-			<span>Foto {current + 1} / {photos.length}</span>
+			<span>{t('photos.counter', current + 1, photos.length)}</span>
 			<span class="actions">
 				{#if photos.length > 1}
 					<button type="button" class="small" aria-label={t('photos.prev')} onclick={() => (current = (current + photos.length - 1) % photos.length)}><Icon name="chevron-left" size={20} /></button>

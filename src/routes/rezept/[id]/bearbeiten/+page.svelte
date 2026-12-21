@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { t, tagName, groupName, courseName } from '#lib/i18n/t.ts';
+	import { t, tagName, groupName, courseName, uiLang } from '#lib/i18n/t.ts';
+	import { msg } from '#lib/i18n/messages.ts';
 	import { tick } from 'svelte';
 	import OriginalView from '#lib/components/OriginalView.svelte';
 	import { parseQty, parseRange, qtyToInput } from '#lib/qty.ts';
@@ -338,7 +339,7 @@
 			<label>{t('recipe.notes')} <textarea bind:value={notes} rows="3"></textarea></label>
 		</fieldset>
 
-		{#if clientError || form?.error}<p class="error" role="alert">{clientError || form?.error}</p>{/if}
+		{#if clientError || form?.error}<p class="error" role="alert">{clientError || msg(uiLang(), form?.error)}</p>{/if}
 
 		<section class="delete">
 			<div>

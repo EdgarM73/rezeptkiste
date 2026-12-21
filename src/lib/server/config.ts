@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { setting as s } from './settings.ts';
 
 function env(name: string, fallback?: string): string {
 	const v = process.env[name];
@@ -11,62 +12,88 @@ function env(name: string, fallback?: string): string {
 
 const dataDir = path.resolve(env('DATA_DIR', './data'));
 
+const on = (v: string | undefined) => v === '1' || v === 'true';
+
+/**
+ * Feste Werte (Pfade, SESSION_SECRET) kommen nur aus der Umgebung. Alles andere lässt sich in der
+ * Verwaltung unter „Einstellungen“ ändern – dort gespeicherte Werte gehen vor (siehe settings.ts).
+ * Darum sind das Getter: Änderungen wirken ohne Neustart.
+ */
 export const config = {
 	dataDir,
 	dbPath: path.join(dataDir, 'rezeptkiste.db'),
 	photoDir: path.join(dataDir, 'photos'),
+	/** Gemeinsames Familien-Passwort: Klartext aus der Umgebung oder scrypt-Hash aus der Verwaltung; null = keins */
 	get appPassword() {
-		return env('APP_PASSWORD');
+		return s('APP_PASSWORD') ?? null;
 	},
 	get sessionSecret() {
 		return env('SESSION_SECRET');
 	},
-	sessionDays: Number(env('SESSION_DAYS', '180')),
-	extractor: env('EXTRACTOR', 'gemini'),
-	/** leer = Standardmodell des jeweiligen Anbieters */
-	extractorModel: process.env.EXTRACTOR_MODEL || undefined,
-	get geminiApiKey() {
-		return env('GEMINI_API_KEY');
+	get sessionDays() {
+		const n = Number(s('SESSION_DAYS'));
+		return Number.isFinite(n) && n >= 1 ? Math.min(n, 3650) : 180;
 	},
-	geminiFallback: env('GEMINI_FALLBACK_MODEL', 'gemini-3.5-flash,gemini-3.5-flash-lite')
-		.split(',')
-		.map((s) => s.trim())
-		.filter((s) => s && s !== '-'),
+	get extractor() {
+		return s('EXTRACTOR') ?? 'gemini';
+	},
+	/** leer = Standardmodell des jeweiligen Anbieters */
+	get extractorModel() {
+		return s('EXTRACTOR_MODEL');
+	},
+	get geminiApiKey() {
+		return s('GEMINI_API_KEY') ?? null;
+	},
+	get anthropicApiKey() {
+		return s('ANTHROPIC_API_KEY') ?? null;
+	},
+	get geminiFallback() {
+		return (s('GEMINI_FALLBACK_MODEL') ?? 'gemini-3.5-flash,gemini-3.5-flash-lite')
+			.split(',')
+			.map((x) => x.trim())
+			.filter((x) => x && x !== '-');
+	},
+	get extractorEffort() {
+		const e = s('EXTRACTOR_EFFORT');
+		return (['low', 'medium', 'high', 'xhigh', 'max'].includes(e ?? '') ? e : 'high') as 'low' | 'medium' | 'high' | 'xhigh' | 'max';
+	},
 	/** OpenAI-kompatible API: OpenAI, Azure OpenAI (…/openai/v1) oder lokal, z. B. Ollama (http://host:11434/v1) */
-	openaiBaseUrl: env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
+	get openaiBaseUrl() {
+		return s('OPENAI_BASE_URL') ?? 'https://api.openai.com/v1';
+	},
 	/** bei lokalen Modellen meist nicht nötig */
-	openaiApiKey: process.env.OPENAI_API_KEY || undefined,
-	extractorEffort: env('EXTRACTOR_EFFORT', 'high') as 'low' | 'medium' | 'high' | 'xhigh' | 'max',
+	get openaiApiKey() {
+		return s('OPENAI_API_KEY');
+	},
 	/** Rezepte aus einer Mealie-Instanz übernehmen (Verwaltung); null = aus */
-	mealie:
-		process.env.MEALIE_URL && process.env.MEALIE_TOKEN
-			? { url: process.env.MEALIE_URL.replace(/\/+$/, ''), token: process.env.MEALIE_TOKEN }
-			: null,
+	get mealie() {
+		const url = s('MEALIE_URL');
+		const token = s('MEALIE_TOKEN');
+		return url && token ? { url: url.replace(/\/+$/, ''), token } : null;
+	},
 	/** Anmeldung über einen OpenID-Connect-Anbieter (z. B. PocketID); null = aus */
-	oidc:
-		process.env.OIDC_ISSUER && process.env.OIDC_CLIENT_ID
-			? {
-					issuer: process.env.OIDC_ISSUER.replace(/\/+$/, ''),
-					clientId: process.env.OIDC_CLIENT_ID,
-					/** leer = öffentlicher Client (nur PKCE) */
-					clientSecret: process.env.OIDC_CLIENT_SECRET || '',
-					label: process.env.OIDC_LABEL || 'PocketID',
-					scopes: process.env.OIDC_SCOPES || 'openid profile email',
-					/** Unbekannte Anbieter-Konten beim ersten Login anlegen? Sonst nur vorher verknüpfte Konten. */
-					autoCreate: process.env.OIDC_AUTO_CREATE === '1' || process.env.OIDC_AUTO_CREATE === 'true',
-					/** Nur noch über den Anbieter anmelden: kein Passwort-Login, Anmeldeseite wird übersprungen */
-					only: process.env.OIDC_ONLY === '1' || process.env.OIDC_ONLY === 'true'
-				}
-			: null,
+	get oidc() {
+		const issuer = s('OIDC_ISSUER');
+		const clientId = s('OIDC_CLIENT_ID');
+		if (!issuer || !clientId) return null;
+		return {
+			issuer: issuer.replace(/\/+$/, ''),
+			clientId,
+			/** leer = öffentlicher Client (nur PKCE) */
+			clientSecret: s('OIDC_CLIENT_SECRET') ?? '',
+			label: s('OIDC_LABEL') ?? 'PocketID',
+			scopes: s('OIDC_SCOPES') ?? 'openid profile email',
+			/** Unbekannte Anbieter-Konten beim ersten Login anlegen? Sonst nur vorher verknüpfte Konten. */
+			autoCreate: on(s('OIDC_AUTO_CREATE')),
+			/** Nur noch über den Anbieter anmelden: kein Passwort-Login, Anmeldeseite wird übersprungen */
+			only: on(s('OIDC_ONLY'))
+		};
+	},
 	/** Alle Rezepte ohne Anmeldung lesbar unter /oeffentlich; null = aus.
 	 *  photos: none = nur Text, dish = Fotos vom fertigen Gericht, all = auch Fotos der Vorlagen */
-	publicRecipes: ['1', 'true'].includes(process.env.PUBLIC_RECIPES ?? '')
-		? {
-				photos: (process.env.PUBLIC_PHOTOS === 'alle'
-					? 'all'
-					: ['1', 'true'].includes(process.env.PUBLIC_PHOTOS ?? '')
-						? 'dish'
-						: 'none') as 'none' | 'dish' | 'all'
-			}
-		: null
+	get publicRecipes() {
+		if (!on(s('PUBLIC_RECIPES'))) return null;
+		const p = s('PUBLIC_PHOTOS');
+		return { photos: (p === 'alle' ? 'all' : on(p) ? 'dish' : 'none') as 'none' | 'dish' | 'all' };
+	}
 };

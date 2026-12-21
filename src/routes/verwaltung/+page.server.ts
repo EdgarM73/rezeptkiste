@@ -27,6 +27,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		me: locals.user.id,
 		shared: sharedLoginEnabled(),
+		/** gemeinsames Passwort überhaupt festgelegt? */
+		sharedSet: !!config.appPassword,
 		/** OIDC_ONLY: Anbieter-Name, sonst null */
 		oidcOnly: oidcOnly() ? oidcLabel() : null,
 		oidcAutoCreate: !!config.oidc?.autoCreate,

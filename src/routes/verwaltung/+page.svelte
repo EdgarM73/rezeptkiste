@@ -31,6 +31,11 @@
 
 <h1>Verwaltung</h1>
 
+<a class="card settings-link" href="/verwaltung/einstellungen">
+	<strong>Einstellungen</strong>
+	<span class="muted">Rezept-Erkennung, Anmeldung, PocketID, öffentliche Seite, Mealie</span>
+</a>
+
 {#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
 
 {#if form?.created}
@@ -104,7 +109,9 @@
 
 {#if !data.oidcOnly}<section class="card stack">
 	<h2>Gemeinsames Familien-Passwort</h2>
-	{#if data.shared}
+	{#if !data.sharedSet}
+		<p class="muted">Keins festgelegt – anmelden geht nur mit eigenem Konto. Festlegen unter <a href="/verwaltung/einstellungen#anmeldung">Einstellungen</a>.</p>
+	{:else if data.shared}
 		<p>
 			Ist noch <strong>aktiv</strong>: Wer es kennt, kann sich mit jedem Namen anmelden, der noch kein eigenes Passwort hat.
 			{#if withoutPassword}Noch {withoutPassword} {withoutPassword === 1 ? 'Person nutzt' : 'Personen nutzen'} es – lade sie vorher über „Einladen“ ein.{/if}
@@ -121,6 +128,24 @@
 		</form>
 	{/if}
 </section>{/if}
+
+<section class="card stack">
+	<h2>Öffentliche Rezeptseite</h2>
+	{#if data.publicPage}
+		<p>
+			Alle fertigen und zu prüfenden Rezepte sind ohne Anmeldung lesbar unter
+			<a href="/oeffentlich">/oeffentlich</a> –
+			{data.publicPage === 'none' ? 'ohne Fotos' : data.publicPage === 'dish' ? 'mit Fotos vom fertigen Gericht' : 'mit allen Fotos, auch denen der Vorlagen'}.
+			Bearbeiten geht dort nicht, Namen der Familienmitglieder erscheinen nicht.
+		</p>
+		<p class="muted">Ändern oder ausschalten unter <a href="/verwaltung/einstellungen#oeffentlich">Einstellungen</a>.</p>
+	{:else}
+		<p class="muted">
+			Aus. Unter <a href="/verwaltung/einstellungen#oeffentlich">Einstellungen</a> lassen sich alle Rezepte ohne Anmeldung
+			unter /oeffentlich lesbar machen, auf Wunsch mit Fotos.
+		</p>
+	{/if}
+</section>
 
 <section class="card stack">
 	<h2>Aus Mealie übernehmen</h2>
@@ -149,26 +174,8 @@
 		{/if}
 	{:else}
 		<p class="muted">
-			Nicht eingerichtet. Dafür in der Konfiguration <code>MEALIE_URL</code> (Adresse der Mealie-Instanz) und
-			<code>MEALIE_TOKEN</code> (in Mealie unter <em>Profil → API-Tokens</em> erzeugen) setzen.
-		</p>
-	{/if}
-</section>
-
-<section class="card stack">
-	<h2>Öffentliche Rezeptseite</h2>
-	{#if data.publicPage}
-		<p>
-			Alle fertigen und zu prüfenden Rezepte sind ohne Anmeldung lesbar unter
-			<a href="/oeffentlich">/oeffentlich</a> –
-			{data.publicPage === 'none' ? 'ohne Fotos' : data.publicPage === 'dish' ? 'mit Fotos vom fertigen Gericht' : 'mit allen Fotos, auch denen der Vorlagen'}.
-			Bearbeiten geht dort nicht, Namen der Familienmitglieder erscheinen nicht.
-		</p>
-		<p class="muted">Ausschalten: <code>PUBLIC_RECIPES</code> in der Konfiguration entfernen und neu starten.</p>
-	{:else}
-		<p class="muted">
-			Aus. Mit <code>PUBLIC_RECIPES=1</code> in der Konfiguration sind alle Rezepte unter /oeffentlich ohne Anmeldung
-			lesbar; Fotos zusätzlich mit <code>PUBLIC_PHOTOS=1</code> (Gericht) oder <code>PUBLIC_PHOTOS=alle</code>.
+			Nicht eingerichtet. Adresse und API-Token (in Mealie unter <em>Profil → API-Tokens</em>) unter
+			<a href="/verwaltung/einstellungen#mealie">Einstellungen</a> eintragen.
 		</p>
 	{/if}
 </section>
@@ -266,6 +273,16 @@
 </section>
 
 <style>
+	.settings-link {
+		display: grid;
+		gap: 0.2rem;
+		margin-bottom: 1rem;
+		color: var(--text);
+		text-decoration: none;
+	}
+	.settings-link strong {
+		color: var(--accent);
+	}
 	section {
 		margin-bottom: 2rem;
 	}

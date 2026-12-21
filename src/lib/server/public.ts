@@ -41,7 +41,8 @@ export function publicList(opts: { q?: string; course?: Course } = {}): PublicLi
 					)
 				)
 			: null;
-	return listRecipes({ q: opts.q, courses: opts.course ? [opts.course] : undefined, sort: 'az' })
+	// Ohne Anmeldung gibt es keine eigene Sprache: die erste eingestellte
+	return listRecipes({ q: opts.q, courses: opts.course ? [opts.course] : undefined, sort: 'az', lang: config.recipeLanguages[0] })
 		.filter((r) => r.status === 'ready' || r.status === 'review')
 		.map((r) => ({
 			id: r.id,
@@ -54,6 +55,8 @@ export function publicList(opts: { q?: string; course?: Course } = {}): PublicLi
 
 export interface PublicRecipe {
 	id: number;
+	/** Sprache der gezeigten Texte */
+	lang: string;
 	title: string;
 	description: string | null;
 	course: Course | null;
@@ -72,7 +75,7 @@ export interface PublicRecipe {
 }
 
 export function publicRecipe(id: number): PublicRecipe | null {
-	const r = getRecipe(id);
+	const r = getRecipe(id, config.recipeLanguages[0]);
 	if (!r || (r.status !== 'ready' && r.status !== 'review')) return null;
 	const mode = publicPhotoMode();
 	const photos: number[] = [];
@@ -80,6 +83,7 @@ export function publicRecipe(id: number): PublicRecipe | null {
 	if (mode === 'all') for (const p of r.photos) if (p.mime !== 'application/pdf' && !photos.includes(p.id)) photos.push(p.id);
 	return {
 		id: r.id,
+		lang: r.lang,
 		title: r.title,
 		description: r.description,
 		course: r.course,

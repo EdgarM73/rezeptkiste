@@ -13,7 +13,8 @@
 	import TechieTable from '#lib/components/TechieTable.svelte';
 	import { techie } from '#lib/techie.svelte.ts';
 	import type { Ingredient } from '#lib/recipe.ts';
-	import { formatQty, toMetric, unitLabel, type UnitSystem } from '#lib/units.ts';
+	import { formatQty as fmtQty, toMetric, unitLabel as unitName, type UnitSystem } from '#lib/units.ts';
+	import { langLabel, langNameDe, unitLang } from '#lib/languages.ts';
 	import type { Snapshot } from '@sveltejs/kit';
 	import type { PageProps } from './$types';
 
@@ -28,6 +29,12 @@
 		};
 	};
 	let r = $derived(data.recipe);
+	// Mengen und Einheiten in der Sprache der gezeigten Fassung (andere Sprachen: englisch)
+	const formatQty = (q: number | null) => fmtQty(q, unitLang(r.lang));
+	const unitLabel = (u: Parameters<typeof unitName>[0], q: number | null) => unitName(u, q, unitLang(r.lang));
+	// Umschalter: alle Sprachen, in denen es das Rezept gibt, dazu die eingestellten, die noch folgen
+	let langChoices = $derived([...new Set([...r.languages, ...data.configuredLanguages])]);
+	const langHref = (code: string) => `/rezept/${r.id}?sprache=${code}`;
 
 	let servings = $state<number | null>(null);
 	let system = $state<UnitSystem>('original');
@@ -57,6 +64,7 @@
 		const q = new URLSearchParams();
 		if (servings && servings !== r.servings_qty) q.set('portionen', String(servings));
 		if (system === 'metric') q.set('einheiten', 'metrisch');
+		if (data.configuredLanguages.length > 1 || r.lang !== r.original_lang) q.set('sprache', r.lang);
 		const qs = q.toString();
 		return `/rezept/${r.id}/pdf${qs ? `?${qs}` : ''}`;
 	});
@@ -370,6 +378,31 @@
 				<h1>{r.title}</h1>
 				<a class="button small edit" href="/rezept/{r.id}/bearbeiten">Bearbeiten</a>
 			</div>
+			{#if langChoices.length > 1}
+				<nav class="langs" aria-label="Sprache des Rezepts">
+					{#each langChoices as code (code)}
+						{#if r.languages.includes(code)}
+							<a href={langHref(code)} aria-current={code === r.lang ? 'true' : undefined} lang={code} data-sveltekit-replacestate
+								>{langLabel(code)}</a
+							>
+						{:else}
+							<span class="pending" title="Übersetzung folgt" lang={code}>{langLabel(code)}</span>
+						{/if}
+					{/each}
+				</nav>
+			{/if}
+			{#if r.translated_by}
+				<p class="translated muted">
+					Automatisch übersetzt aus dem Original ({langNameDe(r.original_lang)}).
+					<a href={langHref(r.original_lang)} data-sveltekit-replacestate>Original zeigen</a>
+				</p>
+			{:else if data.wanted !== r.lang}
+				<p class="translated muted">
+					{#if data.pendingLanguages.includes(data.wanted)}Auf {langLabel(data.wanted)} gibt es das Rezept noch nicht – die Übersetzung folgt.
+					{:else}Auf {langLabel(data.wanted)} gibt es das Rezept nicht.{/if}
+					Du siehst das Original.
+				</p>
+			{/if}
 			{#if r.origin}<p class="origin">Rezept von <a href="/?von={encodeURIComponent(r.origin)}">{r.origin}</a></p>{/if}
 			{#if r.description}<p class="lead">{r.description}</p>{/if}
 			<p class="facts muted">
@@ -707,6 +740,38 @@
 	h1 {
 		margin: 0.25rem 0 0.5rem;
 		font-size: clamp(1.7rem, 5vw, 2.4rem);
+	}
+	.langs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin: 0.4rem 0 0;
+	}
+	.langs a,
+	.langs .pending {
+		display: inline-flex;
+		align-items: center;
+		min-height: 36px;
+		padding: 0 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: 999px;
+		font-size: 0.9rem;
+		text-decoration: none;
+		color: inherit;
+	}
+	.langs a[aria-current] {
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--accent-contrast);
+		font-weight: 600;
+	}
+	.langs .pending {
+		border-style: dashed;
+		color: var(--muted);
+	}
+	.translated {
+		margin: 0.4rem 0 0.75rem;
+		font-size: 0.9rem;
 	}
 	.origin {
 		margin: -0.25rem 0 0.5rem;

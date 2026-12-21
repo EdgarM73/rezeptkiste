@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import { canonicalTags } from '#lib/tags.ts';
 import { config } from './config.ts';
+import { contentHash } from './content-hash.ts';
 
 /** Kategorien aller Rezepte über die feste Liste vereinheitlichen (Synonyme, Gang-Wörter weg). */
 function normalizeAllTags(db: Database.Database) {
@@ -186,7 +187,17 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 		recipe_id INTEGER REFERENCES recipes(id) ON DELETE SET NULL,
 		imported_at TEXT NOT NULL DEFAULT (datetime('now'))
 	);
-	`
+	`,
+	// 10: Rezepte in mehreren Sprachen – Sprache pro Person (NULL = erste eingestellte Sprache) und
+	// Fingerabdruck der Originale, damit veraltete Übersetzungen erkannt werden
+	(db) => {
+		db.exec('ALTER TABLE persons ADD COLUMN lang TEXT');
+		const rows = db
+			.prepare('SELECT recipe_id, lang, title, description, ingredients, steps, notes FROM recipe_content WHERE is_original = 1')
+			.all() as { recipe_id: number; lang: string; title: string; description: string | null; ingredients: string; steps: string; notes: string | null }[];
+		const set = db.prepare('UPDATE recipe_content SET source_hash = ? WHERE recipe_id = ? AND lang = ?');
+		for (const r of rows) set.run(contentHash(r), r.recipe_id, r.lang);
+	}
 ];
 
 /** Stand der Datenbank (user_version) und Zahl der Migrationen dieser Version */

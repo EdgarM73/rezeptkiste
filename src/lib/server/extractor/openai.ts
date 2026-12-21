@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { ClassifyResultSchema, ExtractionResultSchema, type ClassifyResult } from '#lib/recipe.ts';
-import { CLASSIFY_PROMPT, describeVorlagen, isPdfInput, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
-import { classifyUserPrompt, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
+import { ClassifyResultSchema, ExtractionResultSchema, TranslateResultSchema, type ClassifyResult } from '#lib/recipe.ts';
+import { CLASSIFY_PROMPT, TRANSLATE_PROMPT, describeVorlagen, isPdfInput, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
+import { classifyUserPrompt, translateUserPrompt, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
 
 type JsonSchema = Record<string, unknown> & {
 	type?: string | string[];
@@ -37,6 +37,7 @@ function toStrictSchema(s: JsonSchema): JsonSchema {
 
 const recipeSchema = toStrictSchema(z.toJSONSchema(ExtractionResultSchema) as JsonSchema);
 const classifySchema = toStrictSchema(z.toJSONSchema(ClassifyResultSchema) as JsonSchema);
+const translateSchema = toStrictSchema(z.toJSONSchema(TranslateResultSchema) as JsonSchema);
 
 type Content =
 	| string
@@ -111,6 +112,18 @@ export class OpenAIExtractor implements RecipeExtractor {
 	async classify(items: ClassifyItem[]): Promise<ClassifyResult> {
 		const a = await this.ask(CLASSIFY_PROMPT, classifyUserPrompt(items), `Einordnung von ${items.length} Rezepten`, 'einordnung', ClassifyResultSchema, classifySchema);
 		return a.data;
+	}
+
+	async translate(content: TranslateInput, from: string, to: string): Promise<TranslateOutput> {
+		const a = await this.ask(
+			TRANSLATE_PROMPT,
+			translateUserPrompt(content, from, to),
+			`Übersetzung ${from} → ${to}`,
+			'uebersetzung',
+			TranslateResultSchema,
+			translateSchema
+		);
+		return { result: a.data, model: a.model };
 	}
 
 	private async recipe(system: string, content: Content, what: string): Promise<ExtractionOutput> {

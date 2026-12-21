@@ -7,6 +7,7 @@ import {
 	passwordProblem,
 	renameAccount,
 	setAppearance,
+	setLanguage,
 	setPassword,
 	unlinkOidc,
 	verifyPassword,
@@ -14,6 +15,8 @@ import {
 } from '#lib/server/accounts.ts';
 import { oidcLabel, oidcOnly } from '#lib/server/oidc.ts';
 import { db } from '#lib/server/db.ts';
+import { config } from '#lib/server/config.ts';
+import { langLabel } from '#lib/languages.ts';
 import { isColorMode, isTheme } from '#lib/themes.ts';
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -33,7 +36,8 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		oidcStatus: status === 'ok' || status === 'vergeben' || status === 'fehler' ? status : null,
 		created: me.created_at,
 		recipeCount: n,
-		minPassword: MIN_PASSWORD
+		minPassword: MIN_PASSWORD,
+		languages: config.recipeLanguages.map((code) => ({ code, label: langLabel(code) }))
 	};
 };
 
@@ -45,6 +49,12 @@ export const actions: Actions = {
 		if (!isTheme(theme) || !isColorMode(mode)) return fail(400, { appearanceError: 'Unbekannte Auswahl.' });
 		setAppearance(locals.user!.id, theme, mode);
 		return { appearanceOk: true };
+	},
+	language: async ({ request, locals }) => {
+		const v = String((await request.formData()).get('lang') ?? '');
+		if (v !== '' && !config.recipeLanguages.includes(v as never)) return fail(400, { langError: 'Diese Sprache ist nicht eingestellt.' });
+		setLanguage(locals.user!.id, v || null);
+		return { langOk: true };
 	},
 	name: async ({ request, locals }) => {
 		const name = String((await request.formData()).get('name') ?? '');

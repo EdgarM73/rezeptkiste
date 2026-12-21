@@ -23,7 +23,13 @@
 			: n >= 1024 ** 2
 				? `${Math.round(n / 1024 ** 2).toLocaleString('de-DE')} MB`
 				: `${Math.max(1, Math.round(n / 1024)).toLocaleString('de-DE')} KB`;
-	const JOB_LABEL: Record<string, string> = { extract: 'Erkennung', import: 'Übernahme', classify: 'Einordnen', mealie: 'Mealie-Abgleich' };
+	const JOB_LABEL: Record<string, string> = {
+		extract: 'Erkennung',
+		import: 'Übernahme',
+		classify: 'Einordnen',
+		mealie: 'Mealie-Abgleich',
+		translate: 'Übersetzung'
+	};
 	const n = (v: number, one: string, many: string) => `${v.toLocaleString('de-DE')} ${v === 1 ? one : many}`;
 	const date = (s: string | null) => (s ? new Date(s + 'Z').toLocaleDateString('de-DE') : '–');
 	let withoutPassword = $derived(data.accounts.filter((a) => !a.has_password && !a.disabled).length);
@@ -222,6 +228,27 @@
 	{/if}
 </section>
 
+{#if data.languages.length > 1}
+	<section class="card stack">
+		<h2>Übersetzungen</h2>
+		<p>
+			Rezepte sollen auf {data.languages.join(', ')} vorliegen (ändern unter <a href="/verwaltung/einstellungen#sprachen">Einstellungen</a>).
+			Neue und geänderte Rezepte übersetzt die KI von selbst. Ältere Rezepte und Rezepte für eine neu hinzugefügte Sprache
+			übersetzt sie hier auf einen Klick – pro Rezept und Sprache eine Anfrage, nur Text, ohne Fotos.
+		</p>
+		{#if data.translating}
+			<p class="muted"><strong>Läuft gerade …</strong> Seite später neu laden.</p>
+		{:else if data.toTranslate}
+			<form method="POST" action="?/translate">
+				<button>{data.toTranslate} {data.toTranslate === 1 ? 'Rezept' : 'Rezepte'} übersetzen</button>
+			</form>
+			{#if data.translateError}<p class="error">Letzter Versuch fehlgeschlagen: {data.translateError}</p>{/if}
+		{:else}
+			<p class="muted">Alle Rezepte sind übersetzt. ✓</p>
+		{/if}
+	</section>
+{/if}
+
 {#if data.invites.length && !data.oidcOnly}
 	<section>
 		<h2>Einladungen und Reset-Links</h2>
@@ -280,7 +307,7 @@
 								<span class="muted">{#if mounted}{dateTime(e.finishedAt)}{' · '}{/if}{JOB_LABEL[e.type] ?? e.type}</span>
 								{#if e.recipeId}
 									· <a href="/rezept/{e.recipeId}">{e.title || `Rezept ${e.recipeId}`}</a>
-									{#if e.recipeStatus && e.recipeStatus !== 'error'}<span class="muted">(inzwischen {e.recipeStatus === 'processing' ? 'in Arbeit' : 'erledigt'})</span>{/if}
+									{#if (e.type === 'extract' || e.type === 'import') && e.recipeStatus && e.recipeStatus !== 'error'}<span class="muted">(inzwischen {e.recipeStatus === 'processing' ? 'in Arbeit' : 'erledigt'})</span>{/if}
 								{:else if e.type === 'extract' || e.type === 'import'}
 									<span class="muted">· Rezept gelöscht</span>
 								{/if}

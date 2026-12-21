@@ -38,6 +38,19 @@ ${TAG_RULE}
 Die bisherigen Kategorien ("bisher") sind nur ein Hinweis – sie wurden frei vergeben und sind oft uneinheitlich.
 Gib für jede id genau einen Eintrag zurück.`;
 
+/** Rezept-Texte übersetzen: gleiche Struktur zurück, nichts dazuerfinden. */
+export const TRANSLATE_PROMPT = `Du übersetzt Rezepte aus einem Familien-Rezeptbuch. Du bekommst die Texte eines Rezepts als JSON,
+die Ausgangssprache ("Von") und die Zielsprache ("Nach") als ISO-639-1-Code.
+- Übersetze Titel, Beschreibung, Zwischenüberschriften ("group"), Zutaten ("item"), Zusätze ("note"),
+  alle Schritte und die Anmerkungen natürlich und so, wie man in der Zielsprache ein Rezept schreibt.
+- Gib "ingredients" und "steps" in genau derselben Reihenfolge und Anzahl zurück. Nichts zusammenfassen,
+  weglassen oder ergänzen. null bleibt null.
+- Mengen, Zahlen, Temperaturen und Zeiten unverändert lassen; nicht in andere Einheiten umrechnen.
+- Eigennamen von Gerichten (z. B. "Kaiserschmarrn", "Ćevapi") und Personennamen dürfen bleiben, wie sie sind,
+  gern mit kurzer Erklärung in der Beschreibung, wenn es sonst unverständlich wäre.
+- [unleserlich] wird sinngemäß übersetzt (z. B. "[illegible]").
+- "source_lang": die Sprache, in der das Rezept tatsächlich geschrieben ist – auch wenn "Von" etwas anderes sagt.`;
+
 /** Zusatz für Rezepte von Webseiten: der Text ist schon lesbar, es geht nur um die Struktur. */
 export const WEB_PROMPT = `Diesmal kommt das Rezept nicht als Foto, sondern als Text von einer Rezept-Webseite
 (strukturierte Rezeptdaten der Seite und/oder bereinigter Seitentext).

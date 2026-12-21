@@ -11,6 +11,8 @@ export interface SettingField {
 	key: string;
 	label: string;
 	help?: string;
+	/** Weiterführender Link unter dem Feld (z. B. wo es den API-Key gibt) */
+	link?: { href: string; label: string };
 	type: FieldType;
 	options?: { value: string; label: string }[];
 	placeholder?: string;
@@ -50,7 +52,8 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				key: 'GEMINI_API_KEY',
 				label: 'Gemini-API-Key',
 				type: 'secret',
-				help: 'Kostenlos erhältlich im Google AI Studio unter „Get API key“.',
+				help: 'Kostenlos: mit einem Google-Konto im Google AI Studio anmelden, den Nutzungsbedingungen zustimmen und „API-Schlüssel erstellen“ wählen. Die kostenlose Stufe braucht keine Kreditkarte und hat ein Tageskontingent, das für den Familienbetrieb meist reicht.',
+				link: { href: 'https://aistudio.google.com/apikey', label: 'Kostenlosen Gemini-API-Key erstellen' },
 				when: { key: 'EXTRACTOR', is: ['gemini'] }
 			},
 			{

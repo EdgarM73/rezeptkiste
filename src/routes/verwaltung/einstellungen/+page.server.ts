@@ -100,6 +100,10 @@ export const actions: Actions = {
 				});
 			}
 		}
+		// OpenAI-kompatibel braucht immer ein Modell (bzw. bei Azure den Deployment-Namen)
+		if (section.id === 'erkennung' && after('EXTRACTOR') === 'openai' && !after('EXTRACTOR_MODEL')) {
+			return fail(400, { section: section.id, error: 'Für „OpenAI-kompatibel“ bitte ein Modell angeben.' });
+		}
 		if (changes.get('OIDC_ISSUER')) {
 			try {
 				await fetchDiscovery(changes.get('OIDC_ISSUER')!.replace(/\/+$/, ''));

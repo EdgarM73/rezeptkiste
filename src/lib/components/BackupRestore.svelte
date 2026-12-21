@@ -1,0 +1,106 @@
+<script lang="ts">
+	/** Backup einspielen: Datei in Stücken hochladen (Größengrenzen von App und Proxy), dann einspielen. */
+	const CHUNK = 16 * 1024 * 1024;
+
+	let file: File | null = $state(null);
+	let confirmText = $state('');
+	let busy = $state(false);
+	let progress = $state(0);
+	let phase = $state('');
+	let error = $state('');
+	let done: { recipes: number; photos: number } | null = $state(null);
+
+	const mb = (n: number) => `${(n / 1024 / 1024).toFixed(n < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+
+	async function readError(res: Response) {
+		try {
+			const j = await res.json();
+			return j.error ?? j.message ?? `Fehler ${res.status}`;
+		} catch {
+			return `Fehler ${res.status}`;
+		}
+	}
+
+	async function start() {
+		if (!file) return;
+		busy = true;
+		error = '';
+		progress = 0;
+		try {
+			let id: string | null = null;
+			phase = 'Hochladen';
+			for (let offset = 0; offset < file.size; offset += CHUNK) {
+				const q = new URLSearchParams({ offset: String(offset) });
+				if (id) q.set('id', id);
+				const res = await fetch(`/verwaltung/backup/hochladen?${q}`, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/octet-stream' },
+					body: file.slice(offset, offset + CHUNK)
+				});
+				if (!res.ok) throw new Error(await readError(res));
+				id = (await res.json()).id;
+				progress = Math.min(1, (offset + CHUNK) / file.size);
+			}
+			phase = 'Prüfen und einspielen';
+			const res = await fetch('/verwaltung/backup/einspielen', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ id, confirm: confirmText.trim() })
+			});
+			const j = await res.json().catch(() => ({}));
+			if (!res.ok || !j.ok) throw new Error(j.error ?? `Fehler ${res.status}`);
+			done = { recipes: j.recipes, photos: j.photos };
+		} catch (err) {
+			error = err instanceof Error ? err.message : 'Einspielen fehlgeschlagen.';
+		} finally {
+			busy = false;
+			phase = '';
+		}
+	}
+</script>
+
+{#if done}
+	<div class="notice" role="status">
+		<strong>Backup eingespielt:</strong>
+		{done.recipes} Rezepte, {done.photos} Fotos. Aus Sicherheitsgründen sind jetzt alle abgemeldet.
+		<a class="button primary small" href="/login">Neu anmelden</a>
+	</div>
+{:else}
+	<div class="stack restore">
+		<label for="backup-file">Backup-Datei (.tar)</label>
+		<input
+			id="backup-file"
+			type="file"
+			accept=".tar,application/x-tar"
+			disabled={busy}
+			onchange={(e) => {
+				file = e.currentTarget.files?.[0] ?? null;
+				error = '';
+			}}
+		/>
+		{#if file}<small class="muted">{file.name} · {mb(file.size)}</small>{/if}
+		<label for="backup-confirm"><span>Zur Bestätigung <strong>EINSPIELEN</strong> eintippen</span></label>
+		<input id="backup-confirm" bind:value={confirmText} autocomplete="off" autocapitalize="characters" spellcheck="false" disabled={busy} />
+		{#if busy}
+			<progress max="100" value={phase === 'Hochladen' ? Math.round(progress * 100) : undefined} aria-label={phase}></progress>
+			<small class="muted">{phase} … {phase === 'Hochladen' ? `${Math.round(progress * 100)} %` : ''}</small>
+		{/if}
+		{#if error}<p class="error" role="alert">{error}</p>{/if}
+		<div>
+			<button class="danger" disabled={busy || !file || confirmText.trim() !== 'EINSPIELEN'} onclick={start}>Backup einspielen</button>
+		</div>
+	</div>
+{/if}
+
+<style>
+	.restore {
+		margin-top: 0.5rem;
+	}
+	progress {
+		width: 100%;
+		accent-color: var(--accent);
+	}
+	.notice .button {
+		margin-left: 0.5rem;
+	}
+</style>

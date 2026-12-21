@@ -95,6 +95,12 @@ export function saveSetting(name: string, value: string, kind: 'plain' | 'secret
 	warned.delete(name);
 }
 
+/** Nach dem Einspielen eines Backups: gespeicherte Werte neu lesen. */
+export function invalidateSettings() {
+	cache = undefined;
+	warned.clear();
+}
+
 /** Wert aus der Verwaltung entfernen – dann gilt wieder die Umgebungsvariable bzw. der Standard. */
 export function resetSetting(name: string) {
 	db().prepare('DELETE FROM settings WHERE key = ?').run(PREFIX + name);

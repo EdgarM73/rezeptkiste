@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/t.ts';
 	/** Link mit Einmal-Code weitergeben: Teilen-Menü des Handys, sonst Kopieren, WhatsApp, Mail, SMS. */
 	let { url, code, text, title }: { url: string; code: string; text: string; title: string } = $props();
 
@@ -36,13 +37,13 @@
 	<p class="code" aria-label="Code">{code}</p>
 	<input id="share-url" readonly value={url} aria-label="Link" onfocus={(e) => e.currentTarget.select()} />
 	<div class="buttons">
-		{#if canShare}<button type="button" class="primary" onclick={share}>Teilen …</button>{/if}
-		<button type="button" class:primary={!canShare} onclick={copy}>{copied ? '✓ Kopiert' : 'Link kopieren'}</button>
+		{#if canShare}<button type="button" class="primary" onclick={share}>{t('share.share')}</button>{/if}
+		<button type="button" class:primary={!canShare} onclick={copy}>{copied ? t('share.copied') : t('share.copy')}</button>
 		<a class="button" href="https://wa.me/?text={encodeURIComponent(message)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-		<a class="button" href="mailto:?subject={encodeURIComponent(title)}&body={encodeURIComponent(message)}">E-Mail</a>
+		<a class="button" href="mailto:?subject={encodeURIComponent(title)}&body={encodeURIComponent(message)}">{t('share.email')}</a>
 		<a class="button" href="sms:?&body={encodeURIComponent(message)}">SMS</a>
 	</div>
-	<p class="muted small">Der Link funktioniert genau einmal. Wer ihn hat, kann ihn einlösen – also nur direkt an die Person schicken.</p>
+	<p class="muted small">{t('share.once')}</p>
 </div>
 
 <style>

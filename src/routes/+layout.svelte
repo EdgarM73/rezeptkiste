@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/t.ts';
 	import '../app.css';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
@@ -70,14 +71,14 @@
 	<header class="top">
 		<a href="/" class="brand">Rezeptkiste</a>
 		<nav>
-			<a href="/neu" class="button primary small">+ Rezept</a>
+			<a href="/neu" class="button primary small">{t('nav.newRecipe')}</a>
 			<div class="profile" bind:this={menu}>
 				<button
 					type="button"
 					class="avatar"
 					aria-haspopup="menu"
 					aria-expanded={menuOpen}
-					aria-label="Profilmenü ({data.user.name})"
+					aria-label={t('nav.profileMenu', data.user.name)}
 					onclick={() => (menuOpen = !menuOpen)}
 				>
 					{initial}
@@ -86,13 +87,13 @@
 					<div class="menu card" role="menu">
 						<div class="me">
 							<strong>{data.user.name}</strong>
-							<small class="muted">{data.user.role === 'admin' ? 'Admin' : 'Mitglied'}</small>
+							<small class="muted">{data.user.role === 'admin' ? t('role.admin') : t('role.member')}</small>
 						</div>
-						<a href="/profil" role="menuitem">Mein Profil</a>
-						<a href="/einladen" role="menuitem">Jemanden einladen</a>
-						{#if data.user.role === 'admin'}<a href="/verwaltung" role="menuitem">Verwaltung</a>{/if}
+						<a href="/profil" role="menuitem">{t('nav.profile')}</a>
+						<a href="/einladen" role="menuitem">{t('nav.invite')}</a>
+						{#if data.user.role === 'admin'}<a href="/verwaltung" role="menuitem">{t('nav.admin')}</a>{/if}
 						<form method="POST" action="/logout">
-							<button class="link" role="menuitem">Abmelden</button>
+							<button class="link" role="menuitem">{t('nav.logout')}</button>
 						</form>
 					</div>
 				{/if}
@@ -100,11 +101,11 @@
 		</nav>
 	</header>
 	{#if page.url.searchParams.has('willkommen')}
-		<p class="nudge welcome">Willkommen in der Rezeptkiste, {data.user.name}!</p>
+		<p class="nudge welcome">{t('nav.welcome', data.user.name)}</p>
 	{/if}
 	{#if !data.user.ownLogin && page.url.pathname !== '/profil'}
 		<p class="nudge">
-			Du nutzt noch das gemeinsame Passwort. <a href="/profil#passwort">Eigenes Passwort festlegen</a>
+			{t('nav.sharedPassword')} <a href="/profil#passwort">{t('nav.setOwnPassword')}</a>
 		</p>
 	{/if}
 {/if}
@@ -116,7 +117,7 @@
 {#if app}
 	<footer class="muted">
 		<!-- Verstecktes Extra: fünfmal schnell antippen schaltet den Techie-Modus um -->
-		<button type="button" class="version" onclick={() => techieTap() && (techieNote = techie.on ? 'Techie-Modus an – Rezepte haben jetzt „Tabelle“' : 'Techie-Modus aus')}>
+		<button type="button" class="version" onclick={() => techieTap() && (techieNote = techie.on ? t('nav.techieOn') : t('nav.techieOff'))}>
 			Rezeptkiste {__APP_VERSION__}
 		</button>
 		{#if techieNote}<span class="techie-note" role="status">{techieNote}</span>{/if}

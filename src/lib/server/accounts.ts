@@ -25,6 +25,8 @@ export interface Account {
 	color_mode: string | null;
 	/** gewünschte Sprache der Rezepte; NULL = erste eingestellte Sprache */
 	lang: string | null;
+	/** Sprache der Oberfläche (de/en); NULL = Standard der Installation */
+	ui_lang: string | null;
 	/** Kennung beim OpenID-Connect-Anbieter (PocketID), falls verknüpft */
 	oidc_sub: string | null;
 	last_seen_at: string | null;
@@ -76,7 +78,7 @@ export function passwordProblem(pw: string, confirm: string): string | null {
 // ---------------------------------------------------------------------------
 // Personen
 
-const SELECT = `SELECT id, name, role, disabled, session_version, password_hash, oidc_sub, theme, color_mode, lang, last_seen_at, created_at FROM persons`;
+const SELECT = `SELECT id, name, role, disabled, session_version, password_hash, oidc_sub, theme, color_mode, lang, ui_lang, last_seen_at, created_at FROM persons`;
 
 export function getAccount(id: number) {
 	return db().prepare(`${SELECT} WHERE id = ?`).get(id) as Account | undefined;
@@ -157,6 +159,11 @@ export function setAppearance(id: number, theme: Theme, mode: ColorMode) {
 /** Sprache der Rezepte speichern; null = Standard (erste eingestellte Sprache). */
 export function setLanguage(id: number, lang: string | null) {
 	db().prepare('UPDATE persons SET lang = ? WHERE id = ?').run(lang, id);
+}
+
+/** Sprache der Oberfläche speichern; null = Standard der Installation. */
+export function setUiLanguage(id: number, lang: string | null) {
+	db().prepare('UPDATE persons SET ui_lang = ? WHERE id = ?').run(lang, id);
 }
 
 export function renameAccount(id: number, name: string): string | null {

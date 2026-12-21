@@ -1,11 +1,11 @@
 <script lang="ts">
+	import { t, tagName, groupName, courseName } from '#lib/i18n/t.ts';
 	import { tick } from 'svelte';
 	import OriginalView from '#lib/components/OriginalView.svelte';
 	import { parseQty, parseRange, qtyToInput } from '#lib/qty.ts';
 	import { UNIT_CODES, unitLabel, type UnitCode } from '#lib/units.ts';
-	import { COURSES, COURSE_LABEL, type Course } from '#lib/course.ts';
+	import { COURSES, type Course } from '#lib/course.ts';
 	import { canonicalTags, TAG_GROUPS } from '#lib/tags.ts';
-	import { langNameDe } from '#lib/languages.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -128,7 +128,7 @@
 		const ings = ingredients.filter((i): i is IngRow => i.kind === 'ing');
 		const bad = ings.find((i) => parseRange(i.qty).some(Number.isNaN));
 		if (bad) {
-			clientError = `Menge bei „${bad.item || 'Zutat'}“ nicht lesbar (Beispiele: 250, 1,5, ½, 1/2, 2–3).`;
+			clientError = t('edit.badQty', bad.item || t('edit.ingredient'));
 			return null;
 		}
 		clientError = '';
@@ -166,13 +166,13 @@
 	}
 </script>
 
-<svelte:head><title>Bearbeiten: {r.title} · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{t('edit.titleTag', r.title)} · Rezeptkiste</title></svelte:head>
 
 <div class="page" class:with-photos={r.photos.length > 0 || dishOnly}>
 	{#if r.photos.length}
 		<aside class:open={showPhotos}>
 			<div class="sticky">
-				<h2>Original</h2>
+				<h2>{t('recipe.original')}</h2>
 				<OriginalView photos={r.photos} />
 			</div>
 		</aside>
@@ -180,9 +180,9 @@
 		<!-- Kein Original (z. B. Link-Import): das übernommene Foto vom Gericht zeigen -->
 		<aside class="dish">
 			<div class="sticky">
-				<h2>Foto vom Gericht</h2>
-				<img src="/foto/{r.dish_photo_id}/view" alt="Foto vom fertigen Gericht: {r.title}" />
-				{#if r.source_url}<p class="muted">Von der Webseite übernommen. Ändern oder entfernen auf der Rezeptseite.</p>{/if}
+				<h2>{t('edit.dishPhoto')}</h2>
+				<img src="/foto/{r.dish_photo_id}/view" alt={t('recipe.dishAlt', r.title)} />
+				{#if r.source_url}<p class="muted">{t('edit.dishFromWeb')}</p>{/if}
 			</div>
 		</aside>
 	{/if}
@@ -191,7 +191,7 @@
 		method="POST"
 		onsubmit={(e) => {
 			if (e.submitter?.hasAttribute('data-delete')) {
-				if (!confirm(`„${title || 'Rezept'}“ wirklich löschen?`)) e.preventDefault();
+				if (!confirm(t('edit.deleteConfirm', title || t('recipe.recipe')))) e.preventDefault();
 				return;
 			}
 			const json = serialize();
@@ -201,69 +201,69 @@
 	>
 		<input type="hidden" name="data" />
 		<div class="head">
-			<h1>{r.status === 'review' ? 'Rezept prüfen' : 'Rezept bearbeiten'}</h1>
+			<h1>{r.status === 'review' ? t('edit.review') : t('edit.edit')}</h1>
 			{#if r.photos.length}
 				<button type="button" class="small toggle" onclick={() => (showPhotos = !showPhotos)}>
-					{showPhotos ? 'Foto ausblenden' : 'Original anzeigen'}
+					{showPhotos ? t('edit.hidePhoto') : t('edit.showOriginal')}
 				</button>
 			{/if}
 		</div>
 
 		{#if data.translated}
 			<p class="muted">
-				Du bearbeitest das Original ({langNameDe(r.original_lang)}). Die Übersetzungen erstellt die KI nach dem Speichern neu.
+				{t('edit.editingOriginal', r.original_lang)}
 			</p>
 		{/if}
 		{#if r.status === 'review'}
-			<p class="notice">Bitte mit dem {r.photos.length || !r.source_url ? 'Original' : 'Rezept auf der Webseite'} vergleichen und Fehler korrigieren. Mit „Speichern“ gilt das Rezept als geprüft.</p>
+			<p class="notice">{t('edit.reviewNotice', !!r.photos.length || !r.source_url)}</p>
 		{/if}
 
 		<fieldset class="card">
-			<label>Titel <input bind:value={title} required maxlength="200" /></label>
-			<label>Beschreibung <textarea bind:value={description} rows="2"></textarea></label>
+			<label>{t('edit.title')} <input bind:value={title} required maxlength="200" /></label>
+			<label>{t('edit.description')} <textarea bind:value={description} rows="2"></textarea></label>
 			<div class="cols">
-				<label>Portionen <input bind:value={servings} inputmode="decimal" /></label>
-				<label>Einheit <input bind:value={servingsUnit} placeholder="Personen, Stück, Blech …" /></label>
+				<label>{t('recipe.servings')} <input bind:value={servings} inputmode="decimal" /></label>
+				<label>{t('edit.unit')} <input bind:value={servingsUnit} placeholder={t('edit.unitPlaceholder')} /></label>
 			</div>
 			<div class="cols three">
-				<label>Vorbereitung (Min.) <input bind:value={prep} type="number" min="0" inputmode="numeric" /></label>
-				<label>Garen (Min.) <input bind:value={cook} type="number" min="0" inputmode="numeric" /></label>
-				<label>Ruhen (Min.) <input bind:value={rest} type="number" min="0" inputmode="numeric" /></label>
+				<label>{t('edit.prepMin')} <input bind:value={prep} type="number" min="0" inputmode="numeric" /></label>
+				<label>{t('edit.cookMin')} <input bind:value={cook} type="number" min="0" inputmode="numeric" /></label>
+				<label>{t('edit.restMin')} <input bind:value={rest} type="number" min="0" inputmode="numeric" /></label>
 			</div>
 			<div class="cols two">
-				<label>Rezept von <input bind:value={origin} list="origins" maxlength="100" placeholder="Oma Hilde, Tante Erna …" /></label>
-				<label>Quelle <input bind:value={source} placeholder="Kochbuch, Seite, Zeitschrift …" /></label>
+				<label>{t('home.from')} <input bind:value={origin} list="origins" maxlength="100" placeholder={t('edit.originsPlaceholder')} /></label>
+				<label>{t('edit.sourceShort')} <input bind:value={source} placeholder={t('edit.sourcesPlaceholder')} /></label>
 			</div>
-			<label>Link zum Rezept <input bind:value={sourceUrl} type="url" inputmode="url" placeholder="https://…" /></label>
+			<label>{t('new.link')} <input bind:value={sourceUrl} type="url" inputmode="url" placeholder="https://…" /></label>
 			<datalist id="origins">{#each data.origins as o}<option value={o}></option>{/each}</datalist>
 			<div class="cols two">
 				<label>
-					Gang
+					{t('home.course')}
 					<select bind:value={course}>
-						<option value="">– offen –</option>
-						{#each COURSES as c}<option value={c}>{COURSE_LABEL[c]}</option>{/each}
+						<option value="">{t('edit.courseOpen')}</option>
+						{#each COURSES as c}<option value={c}>{courseName(c)}</option>{/each}
 					</select>
 				</label>
-				<label>Kategorien <input bind:value={tags} placeholder="z. B. vegetarisch, Kartoffeln, Auflauf" /></label>
+				<label>{t('edit.categories')} <input bind:value={tags} placeholder={t('edit.categoriesPlaceholder')} /></label>
 			</div>
 			<details class="vocab">
-				<summary>Kategorien aus der Liste wählen</summary>
+				<summary>{t('edit.chooseCategories')}</summary>
 				{#each TAG_GROUPS as g (g.key)}
 					<div class="vocab-group">
-						<span class="muted">{g.label}</span>
+						<span class="muted">{groupName(g.key, g.label)}</span>
 						<div class="vocab-chips">
-							{#each Object.keys(g.tags) as t (t)}
-								<button type="button" class="vchip" aria-pressed={chosen.has(t.toLowerCase())} onclick={() => toggleTag(t)}>{t}</button>
+							{#each Object.keys(g.tags) as tg (tg)}
+								<button type="button" class="vchip" aria-pressed={chosen.has(tg.toLowerCase())} onclick={() => toggleTag(tg)}>{tagName(tg)}</button>
 							{/each}
 						</div>
 					</div>
 				{/each}
-				<p class="muted vocab-hint">Eigene Schlagwörter einfach oben ins Feld schreiben, mit Komma getrennt.</p>
+				<p class="muted vocab-hint">{t('edit.ownTags')}</p>
 			</details>
 		</fieldset>
 
 		<fieldset class="card">
-			<legend>Zutaten</legend>
+			<legend>{t('recipe.ingredients')}</legend>
 			<ul class="ings">
 				{#each ingredients as row, i (row.key)}
 					{#if row.kind === 'group'}
@@ -272,31 +272,31 @@
 								id="group-{row.key}"
 								class="group-name"
 								bind:value={row.name}
-								placeholder="Zwischenüberschrift, z. B. Für den Teig"
-								aria-label="Zwischenüberschrift"
+								placeholder={t('edit.groupPlaceholder')}
+								aria-label={t('edit.group')}
 							/>
-							<button type="button" class="icon danger" onclick={() => ingredients.splice(i, 1)} aria-label="Zwischenüberschrift entfernen">✕</button>
+							<button type="button" class="icon danger" onclick={() => ingredients.splice(i, 1)} aria-label={t('edit.removeGroup')}>✕</button>
 						</li>
 					{:else}
 						{@const ing = row}
 						<li>
 							<div class="ing-grid">
-								<input id="qty-{ing.key}" class="qty" bind:value={ing.qty} placeholder="Menge" aria-label="Menge" inputmode="decimal" />
-								<select bind:value={ing.unit} aria-label="Einheit">
+								<input id="qty-{ing.key}" class="qty" bind:value={ing.qty} placeholder={t('edit.qty')} aria-label={t('edit.qty')} inputmode="decimal" />
+								<select bind:value={ing.unit} aria-label={t('edit.unit')}>
 									<option value="">–</option>
-									{#each UNIT_CODES as u}<option value={u}>{unitLabel(u, 2) || 'Stück'}</option>{/each}
+									{#each UNIT_CODES as u}<option value={u}>{unitLabel(u, 2) || t('edit.piece')}</option>{/each}
 								</select>
-								<input class="item" bind:value={ing.item} placeholder="Zutat" aria-label="Zutat" />
+								<input class="item" bind:value={ing.item} placeholder={t('edit.ingredient')} aria-label={t('edit.ingredient')} />
 								{#if ing.showNote}
-									<input id="note-{ing.key}" class="note" bind:value={ing.note} placeholder="Zusatz, z. B. fein gehackt" aria-label="Zusatz" />
+									<input id="note-{ing.key}" class="note" bind:value={ing.note} placeholder={t('edit.notePlaceholder')} aria-label={t('edit.note')} />
 								{/if}
 							</div>
-							{#if ing.original}<small class="muted original">Original: {ing.original}</small>{/if}
+							{#if ing.original}<small class="muted original">{t('edit.originalText', ing.original)}</small>{/if}
 							<div class="row-foot">
 								{#if !ing.showNote}
-									<button type="button" class="link add-note" onclick={() => showNote(ing)}>+ Zusatz</button>
+									<button type="button" class="link add-note" onclick={() => showNote(ing)}>+ {t('edit.note')}</button>
 								{/if}
-								{@render rowActions(i, 'Zutat')}
+								{@render rowActions(i, t('edit.ingredient'))}
 							</div>
 						</li>
 					{/if}
@@ -304,53 +304,53 @@
 			</ul>
 			{#snippet rowActions(i: number, what: string)}
 				<div class="row-actions">
-					<button type="button" class="icon" onclick={() => insertIngredient(i)} aria-label="Zutat darunter einfügen" title="Zutat darunter einfügen">+</button>
-					<button type="button" class="icon" onclick={() => move(ingredients, i, -1)} aria-label="{what} nach oben" disabled={i === 0}>↑</button>
-					<button type="button" class="icon" onclick={() => move(ingredients, i, 1)} aria-label="{what} nach unten" disabled={i === ingredients.length - 1}>↓</button>
-					<button type="button" class="icon danger" onclick={() => ingredients.splice(i, 1)} aria-label="{what} entfernen">✕</button>
+					<button type="button" class="icon" onclick={() => insertIngredient(i)} aria-label={t('edit.insertIngredient')} title={t('edit.insertIngredient')}>+</button>
+					<button type="button" class="icon" onclick={() => move(ingredients, i, -1)} aria-label={t('edit.moveUp', what)} disabled={i === 0}>↑</button>
+					<button type="button" class="icon" onclick={() => move(ingredients, i, 1)} aria-label={t('edit.moveDown', what)} disabled={i === ingredients.length - 1}>↓</button>
+					<button type="button" class="icon danger" onclick={() => ingredients.splice(i, 1)} aria-label={t('edit.remove', what)}>✕</button>
 				</div>
 			{/snippet}
 			<div class="add">
-				<button type="button" onclick={addIngredient}>+ Zutat</button>
-				<button type="button" onclick={addGroup}>+ Zwischenüberschrift</button>
+				<button type="button" onclick={addIngredient}>+ {t('edit.ingredient')}</button>
+				<button type="button" onclick={addGroup}>+ {t('edit.group')}</button>
 			</div>
 		</fieldset>
 
 		<fieldset class="card">
-			<legend>Zubereitung</legend>
+			<legend>{t('recipe.steps')}</legend>
 			<ol class="steps">
 				{#each steps as s, i (s.key)}
 					<li>
-						<textarea id="step-{s.key}" bind:value={s.text} rows="3" aria-label="Schritt {i + 1}"></textarea>
+						<textarea id="step-{s.key}" bind:value={s.text} rows="3" aria-label={t('timer.step', i + 1)}></textarea>
 						<div class="row-actions">
-							<button type="button" class="icon" onclick={() => addStep(i)} aria-label="Schritt darunter einfügen" title="Schritt darunter einfügen">+</button>
-							<button type="button" class="icon" onclick={() => move(steps, i, -1)} aria-label="Schritt nach oben" disabled={i === 0}>↑</button>
-							<button type="button" class="icon" onclick={() => move(steps, i, 1)} aria-label="Schritt nach unten" disabled={i === steps.length - 1}>↓</button>
-							<button type="button" class="icon danger" onclick={() => steps.splice(i, 1)} aria-label="Schritt entfernen">✕</button>
+							<button type="button" class="icon" onclick={() => addStep(i)} aria-label={t('edit.insertStep')} title={t('edit.insertStep')}>+</button>
+							<button type="button" class="icon" onclick={() => move(steps, i, -1)} aria-label={t('edit.moveUp', t('edit.step'))} disabled={i === 0}>↑</button>
+							<button type="button" class="icon" onclick={() => move(steps, i, 1)} aria-label={t('edit.moveDown', t('edit.step'))} disabled={i === steps.length - 1}>↓</button>
+							<button type="button" class="icon danger" onclick={() => steps.splice(i, 1)} aria-label={t('edit.remove', t('edit.step'))}>✕</button>
 						</div>
 					</li>
 				{/each}
 			</ol>
-			<button type="button" onclick={() => addStep()}>+ Schritt</button>
+			<button type="button" onclick={() => addStep()}>+ {t('edit.step')}</button>
 		</fieldset>
 
 		<fieldset class="card">
-			<label>Anmerkungen <textarea bind:value={notes} rows="3"></textarea></label>
+			<label>{t('recipe.notes')} <textarea bind:value={notes} rows="3"></textarea></label>
 		</fieldset>
 
 		{#if clientError || form?.error}<p class="error" role="alert">{clientError || form?.error}</p>{/if}
 
 		<section class="delete">
 			<div>
-				<strong>Rezept löschen</strong>
-				<p class="muted">Das Rezept verschwindet aus der Kiste. Die Originalfotos bleiben gespeichert.</p>
+				<strong>{t('edit.deleteTitle')}</strong>
+				<p class="muted">{t('edit.deleteHint')}</p>
 			</div>
-			<button class="danger" type="submit" formaction="/rezept/{r.id}?/delete" formnovalidate data-delete>Löschen</button>
+			<button class="danger" type="submit" formaction="/rezept/{r.id}?/delete" formnovalidate data-delete>{t('common.delete')}</button>
 		</section>
 
 		<div class="save">
-			<a class="button" href="/rezept/{r.id}">Abbrechen</a>
-			<button class="primary" type="submit">Speichern</button>
+			<a class="button" href="/rezept/{r.id}">{t('common.cancel')}</a>
+			<button class="primary" type="submit">{t('common.save')}</button>
 		</div>
 	</form>
 </div>

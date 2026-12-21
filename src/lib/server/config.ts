@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { parseLanguages } from '#lib/languages.ts';
+import { DEFAULT_UI_LANG, isUiLang } from '#lib/i18n/index.ts';
 import { setting as s } from './settings.ts';
 
 function env(name: string, fallback?: string): string {
@@ -93,6 +94,11 @@ export const config = {
 	/** Sprachen, in denen Rezepte vorliegen sollen (Original + Übersetzungen); die erste ist der Standard. */
 	get recipeLanguages() {
 		return parseLanguages(s('RECIPE_LANGUAGES'));
+	},
+	/** Sprache der Oberfläche für alle, die keine gewählt haben, und vor der Anmeldung */
+	get uiLanguage() {
+		const v = s('UI_LANGUAGE');
+		return isUiLang(v) ? v : DEFAULT_UI_LANG;
 	},
 	/** Alle Rezepte ohne Anmeldung lesbar unter /oeffentlich; null = aus.
 	 *  photos: none = nur Text, dish = Fotos vom fertigen Gericht, all = auch Fotos der Vorlagen */

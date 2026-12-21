@@ -1,3 +1,4 @@
+import { translator } from '#lib/i18n/index.ts';
 import { fail } from '@sveltejs/kit';
 import { createInvite, findAccount, INVITE_DAYS, inviteStatus, listAccounts, listInvites, revokeInvite } from '#lib/server/accounts.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -23,8 +24,8 @@ export const actions: Actions = {
 		let personId: number | null = null;
 		if (name) {
 			const existing = findAccount(name);
-			if (existing?.password_hash) return fail(400, { name, error: `${existing.name} hat schon ein Konto.` });
-			if (existing?.disabled) return fail(400, { name, error: `${existing.name} ist gesperrt.` });
+			if (existing?.password_hash) return fail(400, { name, error: translator(locals.uiLang)('invite.hasAccount', existing.name) });
+			if (existing?.disabled) return fail(400, { name, error: translator(locals.uiLang)('invite.blocked', existing.name) });
 			// alter Name ohne Konto: Einladung daran knüpfen, damit „Erfasst von“ erhalten bleibt
 			personId = existing?.id ?? null;
 		}

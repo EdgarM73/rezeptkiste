@@ -197,7 +197,9 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 			.all() as { recipe_id: number; lang: string; title: string; description: string | null; ingredients: string; steps: string; notes: string | null }[];
 		const set = db.prepare('UPDATE recipe_content SET source_hash = ? WHERE recipe_id = ? AND lang = ?');
 		for (const r of rows) set.run(contentHash(r), r.recipe_id, r.lang);
-	}
+	},
+	// 11: Sprache der Oberfläche pro Person (de/en; NULL = Standard der Installation)
+	`ALTER TABLE persons ADD COLUMN ui_lang TEXT;`
 ];
 
 /** Stand der Datenbank (user_version) und Zahl der Migrationen dieser Version */

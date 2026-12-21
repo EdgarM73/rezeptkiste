@@ -1,8 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
-import { ClassifyResultSchema, ExtractionResultSchema, type ClassifyResult } from '#lib/recipe.ts';
-import { CLASSIFY_PROMPT, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
-import { classifyUserPrompt, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
+import { ClassifyResultSchema, ExtractionResultSchema, TranslateResultSchema, type ClassifyResult } from '#lib/recipe.ts';
+import { CLASSIFY_PROMPT, TRANSLATE_PROMPT, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
+import { classifyUserPrompt, translateUserPrompt, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
 
 
 export class ClaudeExtractor implements RecipeExtractor {
@@ -49,6 +49,21 @@ export class ClaudeExtractor implements RecipeExtractor {
 		});
 		if (!response.parsed_output) throw new Error('Einordnung konnte nicht gelesen werden.');
 		return response.parsed_output;
+	}
+
+	async translate(content: TranslateInput, from: string, to: string): Promise<TranslateOutput> {
+		const response = await this.client.beta.messages.parse({
+			model: this.model,
+			max_tokens: 16000,
+			system: TRANSLATE_PROMPT,
+			output_config: { effort: 'low', format: betaZodOutputFormat(TranslateResultSchema) },
+			betas: ['server-side-fallback-2026-07-01'],
+			fallbacks: 'default',
+			messages: [{ role: 'user', content: translateUserPrompt(content, from, to) }]
+		});
+		if (response.stop_reason === 'max_tokens') throw new Error('Übersetzung abgeschnitten.');
+		if (!response.parsed_output) throw new Error('Übersetzung konnte nicht gelesen werden.');
+		return { result: response.parsed_output, model: response.model };
 	}
 
 	private async ask(

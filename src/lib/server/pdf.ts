@@ -1,6 +1,7 @@
 import PDFDocument from 'pdfkit';
 import sharp from 'sharp';
-import { formatQty, toMetric, unitLabel, type UnitSystem } from '#lib/units.ts';
+import { formatQty as fmtQty, toMetric, unitLabel as unitName, type UnitSystem } from '#lib/units.ts';
+import { unitLang } from '#lib/languages.ts';
 import { getPhoto, photoPath } from './photos.ts';
 import type { Recipe } from './recipes.ts';
 
@@ -80,6 +81,9 @@ type Doc = PDFKit.PDFDocument;
  * Beide Wege laufen durch denselben Code, damit Messen und Zeichnen nicht auseinanderlaufen.
  */
 function layout(doc: Doc, r: Recipe, o: PdfOptions, L: Layout, photo: Buffer | null, draw: boolean): number {
+	// Mengen und Einheiten in der Sprache der Fassung (andere Sprachen: englisch)
+	const formatQty = (q: number | null) => fmtQty(q, unitLang(r.lang));
+	const unitLabel = (u: Parameters<typeof unitName>[0], q: number | null) => unitName(u, q, unitLang(r.lang));
 	const s = L.scale;
 	let y = M;
 	const factor = r.servings_qty && o.servings ? o.servings / r.servings_qty : 1;

@@ -1,11 +1,14 @@
 <script lang="ts">
 	import { COURSE_LABEL } from '#lib/course.ts';
-	import { formatQty, unitLabel } from '#lib/units.ts';
+	import { formatQty as fmtQty, unitLabel as unitName } from '#lib/units.ts';
+	import { unitLang } from '#lib/languages.ts';
 	import type { Ingredient } from '#lib/recipe.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	let r = $derived(data.recipe);
+	const formatQty = (q: number | null) => fmtQty(q, unitLang(r.lang));
+	const unitLabel = (u: Parameters<typeof unitName>[0], q: number | null) => unitName(u, q, unitLang(r.lang));
 
 	function qty(i: Ingredient) {
 		const q = formatQty(i.qty) + (i.qty_max !== null ? `–${formatQty(i.qty_max)}` : '');

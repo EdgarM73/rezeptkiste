@@ -14,7 +14,7 @@ function current(f: SettingField) {
 	const v = setting(f.key);
 	if (isSecret(f)) return '';
 	if (f.type === 'bool') return on(v) ? '1' : '';
-	return v ?? (f.type === 'select' ? (f.fallback ?? '') : '');
+	return v ?? (f.type === 'select' || f.type === 'multi' ? (f.fallback ?? '') : '');
 }
 
 export const load: PageServerLoad = ({ locals, url }) => {
@@ -52,6 +52,7 @@ function validate(f: SettingField, v: string): string | null {
 	}
 	if (f.type === 'number' && !(/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 3650)) return `${f.label}: bitte eine Zahl von 1 bis 3650.`;
 	if (f.type === 'select' && !f.options!.some((o) => o.value === v)) return `${f.label}: ungültige Auswahl.`;
+	if (f.type === 'multi' && !v.split(',').every((x) => f.options!.some((o) => o.value === x))) return `${f.label}: ungültige Auswahl.`;
 	return null;
 }
 
@@ -68,7 +69,12 @@ export const actions: Actions = {
 			if (!shown.has(f.key)) continue;
 			let v: string;
 			if (f.type === 'bool') v = form.get(f.key) ? '1' : '';
-			else v = String(form.get(f.key) ?? '').trim();
+			else if (f.type === 'multi') {
+				// in der Reihenfolge der Liste speichern, damit „die erste“ eindeutig ist
+				const picked = new Set(form.getAll(f.key).map(String));
+				v = f.options!.filter((o) => picked.has(o.value)).map((o) => o.value).join(',');
+				if (!v) return fail(400, { section: section.id, error: `${f.label}: bitte mindestens eine auswählen.` });
+			} else v = String(form.get(f.key) ?? '').trim();
 			if (isSecret(f)) {
 				if (form.get(`${f.key}__clear`)) v = '';
 				else if (v === '') continue; // leer = behalten

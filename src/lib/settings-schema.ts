@@ -5,7 +5,9 @@
  * GEMINI_ENDPOINT und WEBIMPORT_ALLOW_PRIVATE (Schutz vor Zugriffen ins interne Netz).
  */
 
-export type FieldType = 'text' | 'url' | 'number' | 'bool' | 'select' | 'secret' | 'password';
+import { LANGUAGES } from './languages.ts';
+
+export type FieldType = 'text' | 'url' | 'number' | 'bool' | 'select' | 'multi' | 'secret' | 'password';
 
 export interface SettingField {
 	key: string;
@@ -101,6 +103,22 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				options: ['low', 'medium', 'high', 'xhigh', 'max'].map((v) => ({ value: v, label: v })),
 				fallback: 'high',
 				when: { key: 'EXTRACTOR', is: ['claude'] }
+			}
+		]
+	},
+	{
+		id: 'sprachen',
+		title: 'Sprachen',
+		intro:
+			'In welchen Sprachen die Rezepte vorliegen sollen. Das Original bleibt immer erhalten; für jede weitere Sprache übersetzt die KI im Hintergrund – nach dem Erkennen und nach jeder Änderung. Das kostet pro Rezept und Sprache eine Anfrage. Ältere Rezepte übersetzt du in der Verwaltung mit einem Klick. Jede Person wählt unter „Mein Profil“, in welcher Sprache sie die Rezepte sieht.',
+		fields: [
+			{
+				key: 'RECIPE_LANGUAGES',
+				label: 'Sprachen der Rezepte',
+				type: 'multi',
+				options: LANGUAGES.map((l) => ({ value: l.code, label: l.label })),
+				fallback: 'de',
+				help: 'Die erste ausgewählte Sprache (in der Reihenfolge der Liste) gilt für alle, die noch nichts gewählt haben, und für die öffentliche Seite.'
 			}
 		]
 	},

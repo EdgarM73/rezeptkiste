@@ -1,13 +1,26 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { canRetry, enqueueImport, MAX_PASTE_CHARS, retryExtraction } from '#lib/server/jobs.ts';
 import { savePhoto } from '#lib/server/photos.ts';
-import { deleteRecipe, getRecipe, neighbors, setDishPhoto, setRecipeStatus } from '#lib/server/recipes.ts';
+import { config } from '#lib/server/config.ts';
+import { deleteRecipe, getRecipe, missingLanguages, neighbors, setDishPhoto, setRecipeStatus } from '#lib/server/recipes.ts';
+import { isLang } from '#lib/languages.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ params }) => {
-	const recipe = getRecipe(Number(params.id));
+export const load: PageServerLoad = ({ params, url, locals }) => {
+	// ?sprache=en schaltet nur diese Ansicht um; sonst die Sprache der Person
+	const asked = url.searchParams.get('sprache');
+	const lang = isLang(asked) ? asked : locals.user!.lang;
+	const recipe = getRecipe(Number(params.id), lang);
 	if (!recipe) error(404, 'Rezept nicht gefunden');
-	return { recipe, canRetry: canRetry(recipe.id, recipe.photos.length), ...neighbors(recipe.id) };
+	return {
+		recipe,
+		wanted: lang,
+		/** eingestellt, aber für dieses Rezept noch nicht (aktuell) übersetzt */
+		pendingLanguages: missingLanguages(recipe.id),
+		configuredLanguages: config.recipeLanguages,
+		canRetry: canRetry(recipe.id, recipe.photos.length),
+		...neighbors(recipe.id, lang)
+	};
 };
 
 export const actions: Actions = {

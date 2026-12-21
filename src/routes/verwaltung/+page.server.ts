@@ -16,10 +16,21 @@ import {
 } from '#lib/server/accounts.ts';
 import { aboutInstallation } from '#lib/server/about.ts';
 import { backupStats } from '#lib/server/backup.ts';
-import { classifyRunning, enqueueClassify, enqueueMealieImport, lastClassifyError, lastMealieRun, mealieRunning } from '#lib/server/jobs.ts';
+import {
+	classifyRunning,
+	enqueueClassify,
+	enqueueMealieImport,
+	enqueueTranslateAll,
+	lastClassifyError,
+	lastMealieRun,
+	lastTranslateAllError,
+	mealieRunning,
+	translateAllRunning
+} from '#lib/server/jobs.ts';
+import { langLabel } from '#lib/languages.ts';
 import { config } from '#lib/server/config.ts';
 import { oidcLabel, oidcOnly } from '#lib/server/oidc.ts';
-import { countToClassify } from '#lib/server/recipes.ts';
+import { countToClassify, recipesToTranslate } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 // Zugriff nur für Admins – zusätzlich in hooks.server.ts abgesichert
@@ -39,6 +50,10 @@ export const load: PageServerLoad = async ({ locals }) => {
 		accounts: listAccounts(),
 		invites: listInvites().map((i) => ({ ...i, status: inviteStatus(i) })),
 		toClassify: countToClassify(),
+		languages: config.recipeLanguages.map(langLabel),
+		toTranslate: recipesToTranslate().length,
+		translating: translateAllRunning(),
+		translateError: lastTranslateAllError(),
 		classifying: classifyRunning(),
 		classifyError: lastClassifyError(),
 		about: await aboutInstallation(),
@@ -82,6 +97,11 @@ export const actions: Actions = {
 	revoke: async ({ request, locals }) => {
 		if (locals.user?.role !== 'admin') error(403);
 		revokeInvite(Number((await request.formData()).get('id')), locals.user);
+	},
+	translate: async ({ locals }) => {
+		if (locals.user?.role !== 'admin') error(403);
+		enqueueTranslateAll();
+		return { translateStarted: true };
 	},
 	classify: async ({ locals }) => {
 		if (locals.user?.role !== 'admin') error(403);

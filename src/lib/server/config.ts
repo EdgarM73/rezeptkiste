@@ -48,7 +48,9 @@ export const config = {
 					label: process.env.OIDC_LABEL || 'PocketID',
 					scopes: process.env.OIDC_SCOPES || 'openid profile email',
 					/** Unbekannte Anbieter-Konten beim ersten Login anlegen? Sonst nur vorher verknüpfte Konten. */
-					autoCreate: process.env.OIDC_AUTO_CREATE === '1' || process.env.OIDC_AUTO_CREATE === 'true'
+					autoCreate: process.env.OIDC_AUTO_CREATE === '1' || process.env.OIDC_AUTO_CREATE === 'true',
+					/** Nur noch über den Anbieter anmelden: kein Passwort-Login, Anmeldeseite wird übersprungen */
+					only: process.env.OIDC_ONLY === '1' || process.env.OIDC_ONLY === 'true'
 				}
 			: null
 };

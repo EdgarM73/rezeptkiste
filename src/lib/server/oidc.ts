@@ -42,6 +42,11 @@ export function oidcLabel() {
 	return config.oidc?.label ?? null;
 }
 
+/** OIDC_ONLY: Anmelden nur noch über den Anbieter – Passwörter, gemeinsames Passwort und Einladungen sind aus. */
+export function oidcOnly() {
+	return !!config.oidc?.only;
+}
+
 let discovery: Promise<Discovery> | undefined;
 
 function discover(): Promise<Discovery> {

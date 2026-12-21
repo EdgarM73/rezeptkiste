@@ -14,7 +14,9 @@ import {
 	sharedLoginEnabled
 } from '#lib/server/accounts.ts';
 import { aboutInstallation } from '#lib/server/about.ts';
+import { config } from '#lib/server/config.ts';
 import { classifyRunning, enqueueClassify, lastClassifyError } from '#lib/server/jobs.ts';
+import { oidcLabel, oidcOnly } from '#lib/server/oidc.ts';
 import { countToClassify } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -24,6 +26,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		me: locals.user.id,
 		shared: sharedLoginEnabled(),
+		/** OIDC_ONLY: Anbieter-Name, sonst null */
+		oidcOnly: oidcOnly() ? oidcLabel() : null,
+		oidcAutoCreate: !!config.oidc?.autoCreate,
 		accounts: listAccounts(),
 		invites: listInvites().map((i) => ({ ...i, status: inviteStatus(i) })),
 		toClassify: countToClassify(),
@@ -57,6 +62,7 @@ export const actions: Actions = {
 	/** Mit Passwort: Reset-Code. Ohne (alter Name): Einladung, die an den Namen geknüpft ist. */
 	code: async ({ request, locals, url }) => {
 		if (locals.user?.role !== 'admin') error(403);
+		if (oidcOnly()) return fail(400, { error: 'Einladungen und Reset-Links gibt es nur mit Passwort-Anmeldung.' });
 		const a = await personFrom(request);
 		if (a.disabled) return fail(400, { error: `${a.name} ist gesperrt.` });
 		const kind = a.password_hash ? 'reset' : 'invite';
@@ -74,6 +80,7 @@ export const actions: Actions = {
 	},
 	shared: async ({ request, locals }) => {
 		if (locals.user?.role !== 'admin') error(403);
+		if (oidcOnly()) return fail(400, { error: 'Bei OIDC_ONLY gibt es kein gemeinsames Passwort.' });
 		setSetting('shared_login', (await request.formData()).get('on') === '1' ? 'on' : 'off');
 	}
 };

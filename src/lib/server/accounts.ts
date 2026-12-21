@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { DEFAULT_THEME, type ColorMode, type Theme } from '#lib/themes.ts';
+import { config } from './config.ts';
 import { db } from './db.ts';
 
 /**
@@ -397,5 +398,6 @@ export function setSetting(key: string, value: string) {
 
 /** Gemeinsames Familien-Passwort noch erlaubt? (Standard: ja, bis ein Admin es abschaltet) */
 export function sharedLoginEnabled() {
+	if (config.oidc?.only) return false;
 	return getSetting('shared_login') !== 'off';
 }

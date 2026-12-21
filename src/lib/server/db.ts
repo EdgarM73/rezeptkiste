@@ -208,3 +208,12 @@ export function db(): Database.Database {
 	instance ??= open();
 	return instance;
 }
+
+/** Datenbank-Version dieses Programmstands (Anzahl Migrationen) – ältere Backups werden beim Öffnen hochgezogen. */
+export const SCHEMA_VERSION = migrations.length;
+
+/** Verbindung schließen (Wiederherstellen eines Backups); der nächste db()-Aufruf öffnet neu. */
+export function closeDb() {
+	instance?.close();
+	instance = undefined;
+}

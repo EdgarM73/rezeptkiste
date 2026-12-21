@@ -1,4 +1,5 @@
 import { COURSES, type Course } from '#lib/course.ts';
+import { runningBakes } from '#lib/server/bakes.ts';
 import { filterOptions, listRecipes, type RecipeFilter } from '#lib/server/recipes.ts';
 import type { PageServerLoad } from './$types';
 
@@ -14,5 +15,10 @@ export const load: PageServerLoad = ({ url, locals }) => {
 		status: p.get('status') === 'offen' ? 'offen' : undefined,
 		sort: p.get('sort') === 'neu' ? 'neu' : 'az'
 	} satisfies RecipeFilter;
-	return { filter, recipes: listRecipes({ ...filter, lang: locals.user?.lang }), options: filterOptions() };
+	return {
+		filter,
+		recipes: listRecipes({ ...filter, lang: locals.user?.lang }),
+		options: filterOptions(),
+		bakes: locals.user ? runningBakes(locals.user.id) : []
+	};
 };

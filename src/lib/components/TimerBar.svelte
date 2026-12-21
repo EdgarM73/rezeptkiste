@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/t.ts';
 	import { addMinute, formatClock, initTimers, isRinging, remaining, ring, stopTimer, timers } from '#lib/timers.svelte.ts';
 	import Icon from './Icon.svelte';
 
@@ -15,38 +16,38 @@
 		if (!anyRinging) return;
 		ring();
 		const started = Date.now();
-		const t = setInterval(() => {
-			if (Date.now() - started > 3 * 60_000) clearInterval(t);
+		const iv = setInterval(() => {
+			if (Date.now() - started > 3 * 60_000) clearInterval(iv);
 			else ring();
 		}, 2500);
-		return () => clearInterval(t);
+		return () => clearInterval(iv);
 	});
 
 	// Im Tab-Titel sieht man den Alarm auch aus einem anderen Tab heraus
 	$effect(() => {
 		if (!anyRinging) return;
 		const before = document.title;
-		document.title = '⏰ Zeit ist um!';
+		document.title = `⏰ ${t('timer.done')}`;
 		return () => (document.title = before);
 	});
 </script>
 
 {#if timers.list.length}
 	<div class="space" style:height="{height}px"></div>
-	<aside class="bar" bind:clientHeight={height} aria-label="Timer">
-		{#each sorted as t (t.id)}
-			{@const left = remaining(t)}
-			{@const ringing = isRinging(t)}
+	<aside class="bar" bind:clientHeight={height} aria-label={t('timer.bar')}>
+		{#each sorted as tm (tm.id)}
+			{@const left = remaining(tm)}
+			{@const ringing = isRinging(tm)}
 			<div class="timer" class:ringing role={ringing ? 'alert' : undefined}>
 				<Icon name="timer" size={22} />
-				<a class="what" href="/rezept/{t.recipeId}">
-					<strong>{ringing ? 'Zeit ist um!' : `Schritt ${t.step}`}</strong>
-					<small>{t.recipeTitle}</small>
+				<a class="what" href="/rezept/{tm.recipeId}">
+					<strong>{ringing ? t('timer.done') : t('timer.step', tm.step)}</strong>
+					<small>{tm.recipeTitle}</small>
 				</a>
 				<span class="clock" aria-live="off">{formatClock(left)}</span>
-				<button type="button" class="small" onclick={() => addMinute(t.id)} aria-label="Eine Minute dazu">+1</button>
-				<button type="button" class="small" class:primary={ringing} onclick={() => stopTimer(t.id)}>
-					{ringing ? 'Aus' : 'Stopp'}
+				<button type="button" class="small" onclick={() => addMinute(tm.id)} aria-label={t('timer.addMinute')}>+1</button>
+				<button type="button" class="small" class:primary={ringing} onclick={() => stopTimer(tm.id)}>
+					{ringing ? t('timer.off') : t('timer.stop')}
 				</button>
 			</div>
 		{/each}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t as tr } from '#lib/i18n/t.ts';
 	import { buildTechieTable } from '#lib/techie-table.ts';
 	import type { Ingredient, Step } from '#lib/recipe.ts';
 
@@ -32,9 +33,9 @@
 			</tbody>
 		</table>
 	</div>
-	<p class="muted hint">Die Verbindungen sind aus dem Text geraten und können danebenliegen.</p>
+	<p class="muted hint">{tr('techie.guess')}</p>
 {:else}
-	<p class="muted">Für dieses Rezept lässt sich keine Tabelle ableiten – in den Schritten werden keine Zutaten erwähnt.</p>
+	<p class="muted">{tr('techie.none')}</p>
 {/if}
 
 <style>

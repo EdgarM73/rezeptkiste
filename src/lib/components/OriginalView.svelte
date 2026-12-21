@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/t.ts';
 	import Icon from './Icon.svelte';
 	import Photos from './Photos.svelte';
 
@@ -87,11 +88,11 @@
 	<div class="viewer">
 		{#if photos.length > 1}
 			<div class="nav">
-				<button type="button" class="small" aria-label="Vorheriges Foto" onclick={() => show(current - 1)}>
+				<button type="button" class="small" aria-label={t('photos.prev')} onclick={() => show(current - 1)}>
 					<Icon name="chevron-left" size={20} />
 				</button>
-				<span>Foto {current + 1} / {photos.length}</span>
-				<button type="button" class="small" aria-label="Nächstes Foto" onclick={() => show(current + 1)}>
+				<span>{t('photos.counter', current + 1, photos.length)}</span>
+				<button type="button" class="small" aria-label={t('photos.next')} onclick={() => show(current + 1)}>
 					<Icon name="chevron-right" size={20} />
 				</button>
 			</div>
@@ -100,17 +101,17 @@
 			<img
 				bind:this={img}
 				src="/foto/{photo.id}/view"
-				alt="Originalfoto {current + 1}"
+				alt={t('photos.photo', current + 1)}
 				onpointermove={move}
 				onpointerleave={() => (lens = null)}
 			/>
 		</div>
 		<p class="muted hint">
-			Maus aufs Foto: Lupe · Mausrad: stärker/schwächer ·
-			<a href="/foto/{photo.id}/orig" target="_blank" rel="noopener">in voller Größe öffnen</a>
+			{t('photos.lensHint')}
+			<a href="/foto/{photo.id}/orig" target="_blank" rel="noopener">{t('photos.fullSize')}</a>
 		</p>
 		{#each pdfs as p, i (p.id)}
-			<p><a href="/foto/{p.id}/orig" target="_blank" rel="noopener">PDF-Vorlage {pdfs.length > 1 ? i + 1 : ''} öffnen</a></p>
+			<p><a href="/foto/{p.id}/orig" target="_blank" rel="noopener">{t('photos.openPdf', pdfs.length > 1 ? i + 1 : '')}</a></p>
 		{/each}
 	</div>
 

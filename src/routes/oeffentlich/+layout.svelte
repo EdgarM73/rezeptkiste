@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/t.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children, data }: LayoutProps = $props();
@@ -6,7 +7,7 @@
 
 <header class="pub">
 	<a href="/oeffentlich" class="brand">Rezeptkiste</a>
-	<a href={data.user ? '/' : '/login'} class="button small">{data.user ? 'Zur App' : 'Anmelden'}</a>
+	<a href={data.user ? '/' : '/login'} class="button small">{data.user ? t('pub.toApp') : t('login.title')}</a>
 </header>
 
 {@render children()}

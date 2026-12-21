@@ -1,6 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { msg } from '#lib/i18n/messages.ts';
 import { canRetry, enqueueImport, MAX_PASTE_CHARS, retryExtraction } from '#lib/server/jobs.ts';
 import { savePhoto } from '#lib/server/photos.ts';
+import { bakeLogCount } from '#lib/server/bakes.ts';
 import { config } from '#lib/server/config.ts';
 import { deleteRecipe, getRecipe, missingLanguages, neighbors, setDishPhoto, setRecipeStatus } from '#lib/server/recipes.ts';
 import { isLang } from '#lib/languages.ts';
@@ -11,13 +13,15 @@ export const load: PageServerLoad = ({ params, url, locals }) => {
 	const asked = url.searchParams.get('sprache');
 	const lang = isLang(asked) ? asked : locals.user!.lang;
 	const recipe = getRecipe(Number(params.id), lang);
-	if (!recipe) error(404, 'Rezept nicht gefunden');
+	if (!recipe) error(404, msg(locals.uiLang, 'Rezept nicht gefunden'));
 	return {
 		recipe,
 		wanted: lang,
 		/** eingestellt, aber für dieses Rezept noch nicht (aktuell) übersetzt */
 		pendingLanguages: missingLanguages(recipe.id),
 		configuredLanguages: config.recipeLanguages,
+		/** eigene Backprotokoll-Einträge zu diesem Rezept */
+		baked: bakeLogCount(locals.user!.id, recipe.id),
 		canRetry: canRetry(recipe.id, recipe.photos.length),
 		...neighbors(recipe.id, lang)
 	};

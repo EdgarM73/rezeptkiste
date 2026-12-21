@@ -1,53 +1,54 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/t.ts';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>{data.state === 'ok' && data.kind === 'reset' ? 'Neues Passwort' : 'Einladung'} · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{data.state === 'ok' && data.kind === 'reset' ? t('profile.newPassword') : t('invite.created')} · Rezeptkiste</title></svelte:head>
 
 <div class="center">
 	<div class="card">
 		<h1>Rezeptkiste</h1>
 		{#if data.state === 'ok'}
 			{#if data.kind === 'reset'}
-				<p>Lege ein neues Passwort für <strong>{data.fixedName}</strong> fest. Danach bist du angemeldet; andere Geräte werden abgemeldet.</p>
+				<p>{t('redeem.resetBefore')}<strong>{data.fixedName}</strong>{t('redeem.resetAfter')}</p>
 			{:else}
 				<p>
-					{#if data.invitedBy}<strong>{data.invitedBy}</strong> lädt dich zu unseren Familienrezepten ein.{:else}Du bist zu unseren Familienrezepten eingeladen.{/if}
-					Wähle deinen Namen und ein Passwort – das brauchst du künftig zum Anmelden.
+					{#if data.invitedBy}<strong>{data.invitedBy}</strong>{t('redeem.invitedBy')}{:else}{t('redeem.invited')}{/if}
+					{t('redeem.choose')}
 				</p>
 			{/if}
 			{#if data.loggedInAs}
-				<p class="notice small">Du bist gerade als {data.loggedInAs} angemeldet. Nach dem Einlösen bist du mit dem neuen Konto angemeldet.</p>
+				<p class="notice small">{t('redeem.loggedInAs', data.loggedInAs)}</p>
 			{/if}
 			<form method="POST">
 				{#if data.fixedName}
-					<label>Name <input value={data.fixedName} disabled /></label>
+					<label>{t('profile.name')} <input value={data.fixedName} disabled /></label>
 				{:else}
 					<label>
-						Dein Name
-						<input name="name" required maxlength="40" autocomplete="username" value={form?.name ?? data.suggestedName ?? ''} placeholder="so sehen dich die anderen" />
+						{t('login.yourName')}
+						<input name="name" required maxlength="40" autocomplete="username" value={form?.name ?? data.suggestedName ?? ''} placeholder={t('redeem.namePlaceholder')} />
 					</label>
 				{/if}
 				<label>
-					Passwort
+					{t('login.password')}
 					<PasswordInput name="password" required minlength={data.minPassword} autocomplete="new-password" />
-					<small class="muted">mindestens {data.minPassword} Zeichen</small>
+					<small class="muted">{t('redeem.minChars', data.minPassword)}</small>
 				</label>
 				<label>
-					Passwort wiederholen
+					{t('redeem.repeat')}
 					<PasswordInput name="confirm" required minlength={data.minPassword} autocomplete="new-password" />
 				</label>
 				{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
-				<button class="primary" type="submit">{data.kind === 'reset' ? 'Passwort speichern' : 'Konto anlegen'}</button>
+				<button class="primary" type="submit">{data.kind === 'reset' ? t('profile.savePassword') : t('redeem.createAccount')}</button>
 			</form>
 		{:else if data.state === 'limit'}
-			<p class="error">Zu viele Versuche. Bitte in 15 Minuten erneut probieren.</p>
+			<p class="error">{t('redeem.limit')}</p>
 		{:else}
-			<p>Dieser Link ist ungültig, abgelaufen oder wurde schon benutzt.</p>
-			<p class="muted">Bitte die Person, die dich eingeladen hat, um einen neuen Link.</p>
-			<a class="button" href={data.loggedIn ? '/' : '/login'}>{data.loggedIn ? 'Zur Rezeptkiste' : 'Zur Anmeldung'}</a>
+			<p>{t('redeem.invalid')}</p>
+			<p class="muted">{t('redeem.askNew')}</p>
+			<a class="button" href={data.loggedIn ? '/' : '/login'}>{data.loggedIn ? t('redeem.toApp') : t('redeem.toLogin')}</a>
 		{/if}
 	</div>
 </div>

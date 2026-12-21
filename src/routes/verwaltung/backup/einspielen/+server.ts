@@ -6,7 +6,8 @@ export const POST: RequestHandler = async ({ request, url, locals }) => {
 	if (locals.user?.role !== 'admin') error(403);
 	if (request.headers.get('origin') !== url.origin) error(403, 'Ungültige Herkunft');
 	const body = (await request.json().catch(() => ({}))) as { id?: string; confirm?: string };
-	if (body.confirm !== 'EINSPIELEN') return json({ error: 'Bitte zur Bestätigung EINSPIELEN eintippen.' }, { status: 400 });
+	// Bestätigungswort je nach Sprache der Oberfläche
+	if (body.confirm !== 'EINSPIELEN' && body.confirm !== 'RESTORE') return json({ error: 'Bitte zur Bestätigung EINSPIELEN eintippen.' }, { status: 400 });
 	try {
 		console.log(`Backup wird eingespielt von ${locals.user.name}`);
 		return json({ ok: true, ...(await restoreUpload(String(body.id ?? ''))) });

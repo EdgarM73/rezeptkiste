@@ -194,12 +194,38 @@ export function schemaVersion() {
 	return { current: db().pragma('user_version', { simple: true }) as number, latest: migrations.length };
 }
 
+const hasCol = (db: Database.Database, t: string, c: string) =>
+	(db.prepare(`PRAGMA table_info(${t})`).all() as { name: string }[]).some((x) => x.name === c);
+
+/**
+ * Datenbank aus dem früheren Stand dieses Forks? Der zählte die Migrationen anders als das Original:
+ * 7 = oidc_sub, 8 = mealie_imports – die Darstellung (theme/color_mode) fehlte. Erkennbar an
+ * user_version 7/8 mit oidc_sub, aber ohne theme.
+ */
+export function isForkSchema(db: Database.Database) {
+	const v = db.pragma('user_version', { simple: true }) as number;
+	return (v === 7 || v === 8) && hasCol(db, 'persons', 'oidc_sub') && !hasCol(db, 'persons', 'theme');
+}
+
+/** Fork-Zählung auf die des Originals umstellen: fehlende Spalten nachtragen, Stand anpassen. */
+function bridgeForkSchema(db: Database.Database) {
+	if (!isForkSchema(db)) return;
+	const v = db.pragma('user_version', { simple: true }) as number;
+	db.transaction(() => {
+		db.exec('ALTER TABLE persons ADD COLUMN theme TEXT; ALTER TABLE persons ADD COLUMN color_mode TEXT;');
+		// Fork 7 (oidc_sub) = Original 8; Fork 8 (+ mealie_imports) = Original 9
+		db.pragma(`user_version = ${v + 1}`);
+	})();
+	console.log(`Datenbank vom früheren Fork-Stand ${v} auf Stand ${v + 1} umgestellt`);
+}
+
 function open() {
 	fs.mkdirSync(config.dataDir, { recursive: true });
 	const db = new Database(config.dbPath);
 	db.pragma('journal_mode = WAL');
 	db.pragma('foreign_keys = ON');
 	db.pragma('busy_timeout = 5000');
+	bridgeForkSchema(db);
 	const version = db.pragma('user_version', { simple: true }) as number;
 	for (let i = version; i < migrations.length; i++) {
 		db.transaction(() => {

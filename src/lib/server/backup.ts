@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import Database from 'better-sqlite3';
 import { config } from './config.ts';
-import { closeDb, db, SCHEMA_VERSION } from './db.ts';
+import { closeDb, db, isForkSchema, SCHEMA_VERSION } from './db.ts';
 import { jobsBusy } from './jobs.ts';
 import { oidcOnly } from './oidc.ts';
 import { invalidateSettings } from './settings.ts';
@@ -162,11 +162,14 @@ function checkDb(file: string) {
 		for (const t of ['recipes', 'recipe_content', 'photos', 'recipe_photos', 'persons', 'jobs']) {
 			if (!hasTable(d, t)) throw new BackupError('Das ist keine Datenbank der Rezeptkiste.');
 		}
+		// Backups vom früheren Fork-Stand werden beim Öffnen umgestellt (siehe db.ts)
+		const forkSchema = isForkSchema(d);
 		// Forks zählen Migrationen womöglich anders: Stimmen die Spuren nicht, ablehnen statt falsch zu migrieren
 		if (
-			(version >= 7 && !hasColumn(d, 'persons', 'theme')) ||
-			(version >= 8 && !hasColumn(d, 'persons', 'oidc_sub')) ||
-			(version >= 9 && !hasTable(d, 'mealie_imports'))
+			!forkSchema &&
+			((version >= 7 && !hasColumn(d, 'persons', 'theme')) ||
+				(version >= 8 && !hasColumn(d, 'persons', 'oidc_sub')) ||
+				(version >= 9 && !hasTable(d, 'mealie_imports')))
 		) {
 			throw new BackupError('Das Backup stammt aus einer anderen Variante der Rezeptkiste und passt nicht zu dieser Datenbank-Version.');
 		}
@@ -176,8 +179,9 @@ function checkDb(file: string) {
 			? ['1', 'true'].includes((d.prepare(`SELECT value FROM settings WHERE key = 'env:OIDC_ONLY'`).get() as { value: string } | undefined)?.value ?? '')
 			: false;
 		const needOidc = oidcOnly() || onlyRestored;
-		const loginCol = version >= 8 ? (needOidc ? 'oidc_sub IS NOT NULL' : '(password_hash IS NOT NULL OR oidc_sub IS NOT NULL)') : 'password_hash IS NOT NULL';
-		if (needOidc && version < 8) throw new BackupError('Im Backup kann sich niemand über PocketID anmelden.');
+		const hasOidc = forkSchema || version >= 8;
+		const loginCol = hasOidc ? (needOidc ? 'oidc_sub IS NOT NULL' : '(password_hash IS NOT NULL OR oidc_sub IS NOT NULL)') : 'password_hash IS NOT NULL';
+		if (needOidc && !hasOidc) throw new BackupError('Im Backup kann sich niemand über PocketID anmelden.');
 		const admins = (d.prepare(`SELECT COUNT(*) AS n FROM persons WHERE role = 'admin' AND disabled = 0 AND ${loginCol}`).get() as { n: number }).n;
 		if (!admins) {
 			throw new BackupError(

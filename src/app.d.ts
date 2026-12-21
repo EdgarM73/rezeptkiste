@@ -8,6 +8,8 @@ declare global {
 				name: string;
 				role: 'admin' | 'member';
 				hasPassword: boolean;
+				/** eigenes Passwort oder PocketID – sonst nur das gemeinsame Passwort */
+				ownLogin: boolean;
 				theme: import('#lib/themes.ts').Theme;
 				colorMode: import('#lib/themes.ts').ColorMode;
 			} | null;

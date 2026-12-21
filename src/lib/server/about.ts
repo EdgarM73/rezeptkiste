@@ -56,7 +56,7 @@ export async function aboutInstallation() {
 		schema: schemaVersion(),
 		login: {
 			shared: sharedLoginEnabled(),
-			ownLogins: count(`SELECT COUNT(*) AS n FROM persons WHERE disabled = 0 AND password_hash IS NOT NULL`)
+			ownLogins: count(`SELECT COUNT(*) AS n FROM persons WHERE disabled = 0 AND (password_hash IS NOT NULL OR oidc_sub IS NOT NULL)`)
 		}
 	};
 }

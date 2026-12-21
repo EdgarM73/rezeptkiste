@@ -36,5 +36,19 @@ export const config = {
 	openaiBaseUrl: env('OPENAI_BASE_URL', 'https://api.openai.com/v1'),
 	/** bei lokalen Modellen meist nicht nötig */
 	openaiApiKey: process.env.OPENAI_API_KEY || undefined,
-	extractorEffort: env('EXTRACTOR_EFFORT', 'high') as 'low' | 'medium' | 'high' | 'xhigh' | 'max'
+	extractorEffort: env('EXTRACTOR_EFFORT', 'high') as 'low' | 'medium' | 'high' | 'xhigh' | 'max',
+	/** Anmeldung über einen OpenID-Connect-Anbieter (z. B. PocketID); null = aus */
+	oidc:
+		process.env.OIDC_ISSUER && process.env.OIDC_CLIENT_ID
+			? {
+					issuer: process.env.OIDC_ISSUER.replace(/\/+$/, ''),
+					clientId: process.env.OIDC_CLIENT_ID,
+					/** leer = öffentlicher Client (nur PKCE) */
+					clientSecret: process.env.OIDC_CLIENT_SECRET || '',
+					label: process.env.OIDC_LABEL || 'PocketID',
+					scopes: process.env.OIDC_SCOPES || 'openid profile email',
+					/** Unbekannte Anbieter-Konten beim ersten Login anlegen? Sonst nur vorher verknüpfte Konten. */
+					autoCreate: process.env.OIDC_AUTO_CREATE === '1' || process.env.OIDC_AUTO_CREATE === 'true'
+				}
+			: null
 };

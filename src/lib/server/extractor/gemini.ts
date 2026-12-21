@@ -87,6 +87,8 @@ const MAX_OUTPUT_TOKENS = 32_768; // inkl. "Denk"-Tokens der Thinking-Modelle
 const TIMEOUT_MS = 240_000;
 
 const overloaded = (status: number) => status === 500 || status === 503 || status === 504;
+/** Kontingent bzw. Ratenlimit – gilt pro Modell, ein anderes Modell kann noch frei sein. */
+const quota = (status: number) => status === 429;
 
 /**
  * Rezept-Erkennung über die Gemini API (REST, ohne SDK).
@@ -156,16 +158,27 @@ export class GeminiExtractor implements RecipeExtractor {
 		responseSchema: Record<string, unknown>
 	): Promise<Answer<T>> {
 		const models = [this.model, this.model, ...this.fallback.filter((m) => m !== this.model)];
+		const exhausted = new Set<string>();
 		let lastError: unknown;
 		for (const [i, model] of models.entries()) {
+			// Kontingent aufgebraucht: dasselbe Modell nicht noch einmal fragen
+			if (exhausted.has(model)) continue;
 			if (i > 0) await new Promise((r) => setTimeout(r, 3000));
 			try {
 				return await this.ask(model, system, parts, what, schema, responseSchema);
 			} catch (err) {
 				lastError = err;
+				if (err instanceof GeminiError && quota(err.status)) {
+					exhausted.add(model);
+					console.warn(`Gemini ${model}: Kontingent aufgebraucht, versuche nächstes Modell`);
+					continue;
+				}
 				if (!(err instanceof GeminiError && overloaded(err.status))) throw err;
 				console.warn(`Gemini ${model} überlastet, versuche nächstes Modell`);
 			}
+		}
+		if (lastError instanceof GeminiError && quota(lastError.status)) {
+			throw new Error('Gemini-Kontingent aufgebraucht – später erneut versuchen.');
 		}
 		throw lastError;
 	}
@@ -201,7 +214,6 @@ export class GeminiExtractor implements RecipeExtractor {
 		const secs = ((Date.now() - started) / 1000).toFixed(1);
 		if (!res.ok) {
 			console.warn(`Gemini ${model}: HTTP ${res.status} nach ${secs} s`);
-			if (res.status === 429) throw new Error('Gemini-Kontingent aufgebraucht – später erneut versuchen.');
 			throw new GeminiError(res.status, raw);
 		}
 		const data = JSON.parse(raw) as {

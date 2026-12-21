@@ -93,7 +93,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				label: 'Ausweich-Modelle',
 				type: 'text',
 				placeholder: 'gemini-3.5-flash,gemini-3.5-flash-lite',
-				help: 'Werden der Reihe nach probiert, wenn das Hauptmodell überlastet ist. „-“ = keine.',
+				help: 'Werden der Reihe nach probiert, wenn das Hauptmodell überlastet oder sein Kontingent aufgebraucht ist. „-“ = keine.',
 				when: { key: 'EXTRACTOR', is: ['gemini'] }
 			},
 			{

@@ -174,7 +174,7 @@ Austauschbar über `EXTRACTOR` (`src/lib/server/extractor/`):
 
 | `EXTRACTOR` | Standardmodell | Key | Kosten |
 |---|---|---|---|
-| `gemini` (Standard) | `gemini-3.6-flash`, bei Überlastung Fallbacks | `GEMINI_API_KEY` | kostenlose Stufe mit Tageskontingent |
+| `gemini` (Standard) | `gemini-3.6-flash`, bei Überlastung oder aufgebrauchtem Kontingent Fallbacks | `GEMINI_API_KEY` | kostenlose Stufe mit Tageskontingent |
 | `claude` | `claude-opus-5-5` | `ANTHROPIC_API_KEY` | ca. 5–8 Cent pro Seite |
 | `openai` | – (`EXTRACTOR_MODEL` setzen) | `OPENAI_API_KEY`, ggf. `OPENAI_BASE_URL` | je nach Anbieter |
 | `mock` | – | – | – |

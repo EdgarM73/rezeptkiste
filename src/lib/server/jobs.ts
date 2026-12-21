@@ -489,8 +489,9 @@ async function translateRecipe(id: number) {
 	}
 }
 
-/** KI gerade nicht nutzbar (Kontingent, Überlastung, Schlüssel) – dann bringt das nächste Rezept auch nichts. */
-const fatal = (msg: string) => /kontingent|ratenlimit|überlastet|503|429|api-key|api-schlüssel|schlüssel ungültig/i.test(msg);
+/** KI gerade nicht nutzbar (Kontingent, Überlastung, Schlüssel, Adresse, Modell) – dann bringt das nächste Rezept auch nichts. */
+const fatal = (msg: string) =>
+	/kontingent|ratenlimit|überlastet|503|429|api-key|api-schlüssel|schlüssel ungültig|nicht erreichbar|modell oder adresse nicht gefunden/i.test(msg);
 
 async function runTranslate(job: JobRow) {
 	const payload = JSON.parse(job.payload) as { all?: boolean };

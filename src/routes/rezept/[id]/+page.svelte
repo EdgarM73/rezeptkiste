@@ -770,7 +770,7 @@
 		color: var(--muted);
 	}
 	.translated {
-		margin: 0.4rem 0 0;
+		margin: 0.4rem 0 0.75rem;
 		font-size: 0.9rem;
 	}
 	.origin {

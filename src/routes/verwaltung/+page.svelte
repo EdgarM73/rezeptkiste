@@ -22,6 +22,7 @@
 			: n >= 1024 ** 2
 				? `${Math.round(n / 1024 ** 2).toLocaleString('de-DE')} MB`
 				: `${Math.max(1, Math.round(n / 1024)).toLocaleString('de-DE')} KB`;
+	const JOB_LABEL: Record<string, string> = { extract: 'Erkennung', import: 'Übernahme', classify: 'Einordnen', mealie: 'Mealie-Abgleich' };
 	const n = (v: number, one: string, many: string) => `${v.toLocaleString('de-DE')} ${v === 1 ? one : many}`;
 	const date = (s: string | null) => (s ? new Date(s + 'Z').toLocaleDateString('de-DE') : '–');
 	let withoutPassword = $derived(data.accounts.filter((a) => !a.has_password && !a.disabled).length);
@@ -249,6 +250,25 @@
 		<dd>
 			{data.about.jobs.queued ? `${data.about.jobs.queued} in Arbeit` : 'nichts in Arbeit'} ·
 			<span class:error-text={data.about.jobs.errors7d > 0}>{n(data.about.jobs.errors7d, 'Fehler', 'Fehler')} in 7 Tagen</span>
+			{#if data.about.jobs.recentErrors.length}
+				<details class="job-errors">
+					<summary>{data.about.jobs.errors7d > data.about.jobs.recentErrors.length ? `Die letzten ${data.about.jobs.recentErrors.length} ansehen` : 'Ansehen'}</summary>
+					<ul>
+						{#each data.about.jobs.recentErrors as e (e.id)}
+							<li>
+								<span class="muted">{#if mounted}{dateTime(e.finishedAt)}{' · '}{/if}{JOB_LABEL[e.type] ?? e.type}</span>
+								{#if e.recipeId}
+									· <a href="/rezept/{e.recipeId}">{e.title || `Rezept ${e.recipeId}`}</a>
+									{#if e.recipeStatus && e.recipeStatus !== 'error'}<span class="muted">(inzwischen {e.recipeStatus === 'processing' ? 'in Arbeit' : 'erledigt'})</span>{/if}
+								{:else if e.type === 'extract' || e.type === 'import'}
+									<span class="muted">· Rezept gelöscht</span>
+								{/if}
+								<br /><span class="error-text">{e.error}</span>
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
 		</dd>
 		<dt>Bestand</dt>
 		<dd>
@@ -344,6 +364,17 @@
 	}
 	.error-text {
 		color: var(--danger);
+	}
+	.job-errors summary {
+		cursor: pointer;
+		margin-top: 0.3rem;
+	}
+	.job-errors ul {
+		margin: 0.4rem 0 0;
+		padding-left: 1.1rem;
+		display: grid;
+		gap: 0.5rem;
+		font-size: 0.9rem;
 	}
 	@media (max-width: 520px) {
 		.about dl {

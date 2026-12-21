@@ -86,7 +86,10 @@ const EXACT: Record<string, string> = {
 	'Ungültige Upload-Kennung.': 'Invalid upload ID.',
 	'Das Backup stammt aus einer anderen Variante der Rezeptkiste und passt nicht zu dieser Datenbank-Version.': 'The backup comes from a different variant of Rezeptkiste and doesn’t match this database version.',
 	'Das Backup ist zu alt (noch ohne Benutzerkonten).': 'The backup is too old (no user accounts yet).',
-	'Im Backup kann sich niemand über PocketID anmelden.': 'Nobody in the backup can sign in via PocketID.'
+	'Im Backup kann sich niemand über PocketID anmelden.': 'Nobody in the backup can sign in via PocketID.',
+	'Backvorgang nicht gefunden': 'Bake not found',
+	'Bitte als Stunden:Minuten angeben, z. B. 1:30.': 'Please enter as hours:minutes, e.g. 1:30.',
+	'Mindestens eine Phase auswählen.': 'Choose at least one phase.'
 };
 
 const PATTERNS: [RegExp, (...m: string[]) => string][] = [
@@ -115,7 +118,8 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
 	[/^Backup enthält nicht erlaubten Eintrag: (.+)$/, (n) => `Backup contains a forbidden entry: ${n}`],
 	[/^Einspielen fehlgeschlagen, alter Stand bleibt: (.+)$/, (e) => `Restore failed, the old state stays: ${msg('en', e)}`],
 	[/^Ausweichmodelle: (.+)$/, (m) => `Fallback models: ${m}`],
-	[/^über (.+)$/, (h) => `via ${h}`]
+	[/^über (.+)$/, (h) => `via ${h}`],
+	[/^„(.+)“: Dauer bitte als Stunden:Minuten angeben, z\. B\. 4:30 \(höchstens 48 Stunden\)\.$/, (l) => `“${l}”: please enter the duration as hours:minutes, e.g. 4:30 (at most 48 hours).`]
 ];
 
 export function msg(lang: UiLang, text: string | undefined): string {

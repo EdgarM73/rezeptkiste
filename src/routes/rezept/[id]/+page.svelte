@@ -430,7 +430,7 @@
 					</button>
 				{/if}
 				{#if hasDurations && (r.status === 'ready' || r.status === 'review')}
-					<a class="button small" href="/rezept/{r.id}/backen"><span aria-hidden="true">🍞</span>Backen</a>
+					<a class="button small" href="/rezept/{r.id}/backen"><span aria-hidden="true">🍞</span>{t('bake.bake')}</a>
 				{/if}
 				{#if techie.on}
 					<button type="button" class="small techie-toggle" aria-pressed={asTable} onclick={() => (asTable = !asTable)}>
@@ -440,7 +440,7 @@
 				{#if shareError}<span class="error" role="alert">{shareError}</span>{/if}
 			</div>
 			{#if data.baked}
-				<p class="baked muted"><a href="/backen?rezept={r.id}">{data.baked === 1 ? 'Einmal' : `${data.baked}-mal`} gebacken – Backprotokoll</a></p>
+				<p class="baked muted"><a href="/backen?rezept={r.id}">{t('bake.bakedTimes', data.baked)}</a></p>
 			{/if}
 		</header>
 

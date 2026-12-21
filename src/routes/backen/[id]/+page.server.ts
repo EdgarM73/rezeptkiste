@@ -1,4 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { msg } from '#lib/i18n/messages.ts';
 import { parseHM } from '#lib/bake.ts';
 import { addBakePhoto, finishBake, getBake, nextPhase, removeBakePhoto, setBakeNote, setRemaining } from '#lib/server/bakes.ts';
 import { savePhoto } from '#lib/server/photos.ts';
@@ -7,7 +8,7 @@ import type { Actions, PageServerLoad } from './$types';
 // Fremde Backvorgänge gibt es für niemanden – auch nicht für Admins
 function own(params: { id: string }, locals: App.Locals) {
 	const bake = getBake(Number(params.id), locals.user!.id);
-	if (!bake) error(404, 'Backvorgang nicht gefunden');
+	if (!bake) error(404, msg(locals.uiLang, 'Backvorgang nicht gefunden'));
 	return bake;
 }
 

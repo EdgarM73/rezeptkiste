@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, uiLang } from '#lib/i18n/t.ts';
+	import { msg } from '#lib/i18n/messages.ts';
 	import { enhance } from '$app/forms';
 	import { onMount } from 'svelte';
 	import { clockLabel, countdown, dateLabel, toHM } from '#lib/bake.ts';
@@ -11,8 +13,8 @@
 	let now = $state(0);
 	onMount(() => {
 		now = Date.now();
-		const t = setInterval(() => (now = Date.now()), 1000);
-		return () => clearInterval(t);
+		const iv = setInterval(() => (now = Date.now()), 1000);
+		return () => clearInterval(iv);
 	});
 
 	let cur = $derived(b.phases.find((p) => p.started_at !== null && p.done_at === null));
@@ -25,13 +27,13 @@
 	// Voraussichtliche Zeiten der kommenden Phasen: hintereinander ab dem Ende der laufenden
 	let planned = $derived.by(() => {
 		const at = new Map<number, number>();
-		let t = Math.max(now, cur?.ends_at ?? now);
+		let tm = Math.max(now, cur?.ends_at ?? now);
 		for (const p of b.phases) {
 			if (p.started_at !== null) continue;
-			at.set(p.position, t);
-			t += p.seconds * 1000;
+			at.set(p.position, tm);
+			tm += p.seconds * 1000;
 		}
-		return { at, end: t };
+		return { at, end: tm };
 	});
 
 	let showTime = $state(false);
@@ -48,86 +50,86 @@
 </script>
 
 <svelte:head>
-	<title>{due && cur ? `⏰ ${cur.label} ist fertig` : b.title} · Backen</title>
+	<title>{due && cur ? `⏰ ${t('bake.isDone', cur.label)}` : b.title} · {t('bake.bake')}</title>
 </svelte:head>
 
 <p class="back"><a href={b.recipe_id ? `/rezept/${b.recipe_id}` : '/backen'}>← {b.title}</a></p>
-<h1>{b.status === 'done' ? 'Backprotokoll' : 'Wird gebacken'}</h1>
+<h1>{b.status === 'done' ? t('bake.log') : t('bake.baking')}</h1>
 {#if b.status === 'done'}
-	<p class="muted sub">{b.title} · gebacken am {now ? dateLabel(b.finished_at ?? b.started_at) : ''}</p>
+	<p class="muted sub">{b.title} · {t('bake.bakedOn', now ? dateLabel(b.finished_at ?? b.started_at, uiLang()) : '')}</p>
 {/if}
 
 {#if b.status === 'running'}
 	{#if cur}
 		<section class="card current">
-			<p class="muted fine">Phase {cur.position + 1} von {b.phases.length}</p>
+			<p class="muted fine">{t('bake.phase', cur.position + 1, b.phases.length)}</p>
 			<h2>{cur.label}</h2>
 			{#if due}
-				<p class="notice due" role="alert">⏰ Die Zeit ist um{next ? ` – weiter mit „${next.label}“?` : ' – alles erledigt?'}</p>
+				<p class="notice due" role="alert">⏰ {next ? t('bake.dueNext', next.label) : t('bake.dueLast')}</p>
 			{:else}
-				<p class="big" aria-label="Restzeit">{left !== null ? countdown(left) : ' '}</p>
+				<p class="big" aria-label={t('bake.remaining')}>{left !== null ? countdown(left) : ' '}</p>
 				<div class="bar" aria-hidden="true"><i style:width="{progress}%"></i></div>
-				<p class="muted fine">{cur.ends_at && now ? `fertig um ${clockLabel(cur.ends_at, now)}` : ' '}</p>
+				<p class="muted fine">{cur.ends_at && now ? t('bake.doneAtClock', clockLabel(cur.ends_at, now, uiLang())) : ' '}</p>
 			{/if}
 			<div class="buttons">
-				<button type="button" onclick={() => (showTime = !showTime)} aria-expanded={showTime}>Zeit ändern</button>
+				<button type="button" onclick={() => (showTime = !showTime)} aria-expanded={showTime}>{t('bake.changeTime')}</button>
 				<form method="POST" action="?/next" use:enhance={busyEnhance}>
-					<button class="primary" disabled={busy}>{next ? `Weiter → ${next.label}` : 'Fertig'}</button>
+					<button class="primary" disabled={busy}>{next ? t('bake.next', next.label) : t('bake.finish')}</button>
 				</form>
 			</div>
 			{#if showTime}
 				<form method="POST" action="?/time" class="time" use:enhance={busyEnhance}>
 					<label>
-						Noch wie lange? (Stunden:Minuten)
+						{t('bake.howLong')}
 						<input name="rest" value={left !== null && left > 0 ? toHM(left / 1000) : '0:30'} inputmode="numeric" autocomplete="off" />
 					</label>
-					<button disabled={busy}>Übernehmen</button>
+					<button disabled={busy}>{t('bake.apply')}</button>
 				</form>
 			{/if}
-			{#if form && 'timeError' in form}<p class="error" role="alert">{form.timeError}</p>{/if}
+			{#if form && 'timeError' in form}<p class="error" role="alert">{msg(uiLang(), form.timeError)}</p>{/if}
 		</section>
 	{:else}
 		<section class="card current">
-			<h2>Alle Phasen erledigt 🍞</h2>
-			<p class="muted">Ins Backprotokoll aufheben – mit Fotos und Notiz – oder einfach abschließen?</p>
+			<h2>{t('bake.allDone')}</h2>
+			<p class="muted">{t('bake.keepOrFinish')}</p>
 			<div class="buttons">
 				<form method="POST" action="?/finish" use:enhance>
 					<input type="hidden" name="keep" value="1" />
-					<button class="primary">Ins Backprotokoll</button>
+					<button class="primary">{t('bake.toLog')}</button>
 				</form>
 				<form method="POST" action="?/finish" use:enhance>
-					<button>Abschließen ohne Protokoll</button>
+					<button>{t('bake.finishNoLog')}</button>
 				</form>
 			</div>
 		</section>
 	{/if}
 {/if}
 
-<h2 class="sec">Ablauf</h2>
+<h2 class="sec">{t('bake.timeline')}</h2>
 <ol class="card timeline">
 	{#each b.phases as p (p.position)}
 		{@const state = p.done_at !== null ? 'done' : p === cur ? 'now' : 'later'}
 		{@const at = p.started_at ?? planned.at.get(p.position) ?? null}
 		<li class={state}>
-			<span class="tm">{at && now ? `${state === 'later' ? '~' : ''}${clockLabel(at, now)}` : ''}</span>
+			<span class="tm">{at && now ? `${state === 'later' ? '~' : ''}${clockLabel(at, now, uiLang())}` : ''}</span>
 			<span class="what">{state === 'done' ? '✓' : state === 'now' ? '▶' : '·'} {p.label}</span>
 		</li>
 	{/each}
 	{#if b.status === 'running' && now}
-		<li class="later end"><span class="tm">~{clockLabel(planned.end, now)}</span><span class="what">fertig</span></li>
+		<li class="later end"><span class="tm">~{clockLabel(planned.end, now, uiLang())}</span><span class="what">{t('bake.done')}</span></li>
 	{/if}
 </ol>
 
-<h2 class="sec">Fotos</h2>
-<p class="muted fine hint">Zum Beispiel vom Glas mit dem Vorteig – damit du später weißt, welcher zu welchem Brot gehört.</p>
+<h2 class="sec">{t('admin.photosWord')}</h2>
+<p class="muted fine hint">{t('bake.photoHint')}</p>
 {#if b.photos.length}
 	<ul class="photos">
 		{#each b.photos as id (id)}
 			<li>
-				<a href="/foto/{id}/view" target="_blank" rel="noopener"><img src="/foto/{id}/thumb" alt="Foto zum Backvorgang" /></a>
+				<a href="/foto/{id}/view" target="_blank" rel="noopener"><img src="/foto/{id}/thumb" alt={t('bake.photoAlt')} /></a>
 				<form method="POST" action="?/removePhoto" use:enhance>
 					<input type="hidden" name="id" value={id} />
-					<button class="link remove" aria-label="Foto entfernen">✕</button>
+					<button class="link remove" aria-label={t('bake.removePhoto')}>✕</button>
 				</form>
 			</li>
 		{/each}
@@ -158,20 +160,20 @@
 		/>
 	{/each}
 	{#if photoBusy}
-		<span class="button small" aria-disabled="true">Wird hochgeladen …</span>
+		<span class="button small" aria-disabled="true">{t('bake.uploading')}</span>
 	{:else}
-		<label for="bake-camera" class="button small">📷 Foto</label>
-		<label for="bake-gallery" class="button small">🖼 Aus Galerie</label>
+		<label for="bake-camera" class="button small">📷 {t('new.photo')}</label>
+		<label for="bake-gallery" class="button small">🖼 {t('bake.gallery')}</label>
 	{/if}
 </form>
-{#if form && 'photoError' in form}<p class="error" role="alert">{form.photoError}</p>{/if}
+{#if form && 'photoError' in form}<p class="error" role="alert">{msg(uiLang(), form.photoError)}</p>{/if}
 
-<h2 class="sec">Notiz</h2>
+<h2 class="sec">{t('bake.note')}</h2>
 <form method="POST" action="?/note" class="note" use:enhance={() => async ({ update }) => update({ reset: false })}>
-	<textarea name="note" rows="3" maxlength="2000" placeholder="z. B. 10 Min. länger gegart, Kruste etwas zu dunkel">{b.note ?? ''}</textarea>
+	<textarea name="note" rows="3" maxlength="2000" placeholder={t('bake.notePlaceholder')}>{b.note ?? ''}</textarea>
 	<div class="row">
-		<button class="small">Notiz speichern</button>
-		{#if form && 'noteOk' in form}<span class="ok" role="status">✓ Gespeichert</span>{/if}
+		<button class="small">{t('bake.saveNote')}</button>
+		{#if form && 'noteOk' in form}<span class="ok" role="status">✓ {t('common.saved')}</span>{/if}
 	</div>
 </form>
 
@@ -179,9 +181,9 @@
 	method="POST"
 	action="?/finish"
 	class="drop"
-	onsubmit={(e) => !confirm(b.status === 'done' ? 'Diesen Eintrag aus dem Backprotokoll löschen?' : 'Backvorgang abbrechen und löschen?') && e.preventDefault()}
+	onsubmit={(e) => !confirm(b.status === 'done' ? t('bake.deleteConfirm') : t('bake.cancelConfirm')) && e.preventDefault()}
 >
-	<button class="link danger">{b.status === 'done' ? 'Aus dem Backprotokoll löschen' : 'Backvorgang abbrechen'}</button>
+	<button class="link danger">{b.status === 'done' ? t('bake.deleteFromLog') : t('bake.cancel')}</button>
 </form>
 
 <style>

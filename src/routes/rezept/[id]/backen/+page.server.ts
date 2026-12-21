@@ -1,23 +1,24 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { msg } from '#lib/i18n/messages.ts';
 import { parseHM, suggestPhases } from '#lib/bake.ts';
 import { startBake } from '#lib/server/bakes.ts';
 import { getRecipe } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-function load_(id: number, lang?: string | null) {
+function load_(id: number, lang?: string | null, ui: App.Locals['uiLang'] = 'de') {
 	const recipe = getRecipe(id, lang);
-	if (!recipe || (recipe.status !== 'ready' && recipe.status !== 'review')) error(404, 'Rezept nicht gefunden');
+	if (!recipe || (recipe.status !== 'ready' && recipe.status !== 'review')) error(404, msg(ui, 'Rezept nicht gefunden'));
 	return recipe;
 }
 
 export const load: PageServerLoad = ({ params, locals }) => {
-	const r = load_(Number(params.id), locals.user!.lang);
+	const r = load_(Number(params.id), locals.user!.lang, locals.uiLang);
 	return { recipe: { id: r.id, title: r.title }, phases: suggestPhases(r.steps) };
 };
 
 export const actions: Actions = {
 	default: async ({ params, request, locals }) => {
-		const r = load_(Number(params.id), locals.user!.lang);
+		const r = load_(Number(params.id), locals.user!.lang, locals.uiLang);
 		const form = await request.formData();
 		const suggested = suggestPhases(r.steps);
 		const phases = [];

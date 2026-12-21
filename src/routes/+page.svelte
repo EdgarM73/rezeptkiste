@@ -51,8 +51,8 @@
 	$effect(() => {
 		if (!data.bakes.length) return;
 		now = Date.now();
-		const t = setInterval(() => (now = Date.now()), 30_000);
-		return () => clearInterval(t);
+		const iv = setInterval(() => (now = Date.now()), 30_000);
+		return () => clearInterval(iv);
 	});
 
 	$effect(() => {
@@ -176,7 +176,7 @@
 
 {#if data.bakes.length && !filtered}
 	<section class="baking" aria-labelledby="baking-title">
-		<h2 id="baking-title">Wird gerade gebacken <a href="/backen" class="small-link">Backprotokoll</a></h2>
+		<h2 id="baking-title">{t('bake.running')} <a href="/backen" class="small-link">{t('bake.log')}</a></h2>
 		<ul>
 			{#each data.bakes as b (b.id)}<li><BakeTile bake={b} {now} /></li>{/each}
 		</ul>

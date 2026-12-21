@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, uiLang } from '#lib/i18n/t.ts';
+	import { msg } from '#lib/i18n/messages.ts';
 	import { enhance } from '$app/forms';
 	import { onMount } from 'svelte';
 	import { clockLabel, parseHM, toHM } from '#lib/bake.ts';
@@ -11,8 +13,8 @@
 	let now = $state(0);
 	onMount(() => {
 		now = Date.now();
-		const t = setInterval(() => (now = Date.now()), 30_000);
-		return () => clearInterval(t);
+		const iv = setInterval(() => (now = Date.now()), 30_000);
+		return () => clearInterval(iv);
 	});
 	// Wann ist alles durch? Nur mit gültigen Zeiten
 	let total = $derived(rows.reduce((sum, r) => sum + (r.on ? (parseHM(r.value) ?? 0) : 0), 0));
@@ -20,15 +22,15 @@
 	let busy = $state(false);
 </script>
 
-<svelte:head><title>Backen starten · {data.recipe.title}</title></svelte:head>
+<svelte:head><title>{t('bake.start')} · {data.recipe.title}</title></svelte:head>
 
 <p class="back"><a href="/rezept/{data.recipe.id}">← {data.recipe.title}</a></p>
-<h1>Backen starten</h1>
+<h1>{t('bake.start')}</h1>
 
 {#if !rows.length}
-	<p class="card">In den Schritten dieses Rezepts stehen keine Zeiten – daraus lassen sich keine Phasen bilden.</p>
+	<p class="card">{t('bake.noTimes')}</p>
 {:else}
-	<p class="muted intro">Die Phasen und Zeiten stammen aus den Schritten. Passe sie an oder nimm den Haken weg, um eine Phase zu überspringen.</p>
+	<p class="muted intro">{t('bake.startIntro')}</p>
 	<form
 		method="POST"
 		class="stack"
@@ -49,7 +51,7 @@
 						<span class="label">{row.label}</span>
 					</label>
 					<label class="dur">
-						<span class="visually-hidden">Dauer für {row.label} (Stunden:Minuten)</span>
+						<span class="visually-hidden">{t('bake.durationFor', row.label)}</span>
 						<input
 							name="dauer-{row.step}"
 							bind:value={row.value}
@@ -64,12 +66,12 @@
 			{/each}
 		</ol>
 		{#if invalid}
-			<p class="error" role="alert">Dauer bitte als Stunden:Minuten angeben, z. B. 4:30.</p>
+			<p class="error" role="alert">{t('bake.durationHint')}</p>
 		{:else if total && now}
-			<p class="eta">Start jetzt → <strong>fertig {clockLabel(now + total * 1000, now)}</strong></p>
+			<p class="eta">{t('bake.startNow')} → <strong>{t('bake.doneAt', clockLabel(now + total * 1000, now, uiLang()))}</strong></p>
 		{/if}
-		{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
-		<button class="primary" disabled={busy || invalid || !total}>🍞 Backen starten</button>
+		{#if form?.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
+		<button class="primary" disabled={busy || invalid || !total}>🍞 {t('bake.start')}</button>
 	</form>
 {/if}
 

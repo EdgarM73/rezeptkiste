@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/t.ts';
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import Icon from '#lib/components/Icon.svelte';
@@ -111,18 +112,18 @@
 <svelte:head><title>PDF: {data.title} · Rezeptkiste</title></svelte:head>
 
 <div class="bar">
-	<a class="back" href="/rezept/{data.id}" onclick={back}><Icon name="chevron-left" size={20} />Zurück</a>
+	<a class="back" href="/rezept/{data.id}" onclick={back}><Icon name="chevron-left" size={20} />{t('common.back')}</a>
 	<div class="actions">
-		<button type="button" class="small" onclick={share} disabled={busy}><Icon name="share" size={18} />Teilen</button>
-		<button type="button" class="small" onclick={save}>Speichern</button>
-		{#if !standalone}<a class="button small" href={src} target="_blank" rel="noopener">Drucken</a>{/if}
+		<button type="button" class="small" onclick={share} disabled={busy}><Icon name="share" size={18} />{t('recipe.share')}</button>
+		<button type="button" class="small" onclick={save}>{t('common.save')}</button>
+		{#if !standalone}<a class="button small" href={src} target="_blank" rel="noopener">{t('pdf.print')}</a>{/if}
 	</div>
 </div>
 
-{#if status === 'loading'}<p class="muted center">PDF wird erstellt …</p>{/if}
+{#if status === 'loading'}<p class="muted center">{t('recipe.pdfBusy')}</p>{/if}
 {#if status === 'error'}
 	<p class="error center" role="alert">
-		Das PDF lässt sich hier nicht anzeigen. Über „Teilen“ oder „Speichern“ geht es trotzdem.
+		{t('pdf.cantShow')}
 	</p>
 {/if}
 <div class="pages" bind:this={pagesEl}></div>

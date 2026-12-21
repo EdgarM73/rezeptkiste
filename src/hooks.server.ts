@@ -9,6 +9,7 @@ import { isPublicPath, publicEnabled } from '#lib/server/public.ts';
 import { safeMode } from '#lib/server/settings.ts';
 import { config } from '#lib/server/config.ts';
 import { needsSetup, setupCode } from '#lib/server/setup.ts';
+import { isUiLang } from '#lib/i18n/index.ts';
 
 export const init: ServerInit = () => {
 	startWorker();
@@ -58,9 +59,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 				colorMode: isColorMode(account.color_mode) ? account.color_mode : 'auto',
 				// Eine gewählte Sprache, die nicht mehr eingestellt ist, zählt nicht – dann gilt der Standard
 				lang: account.lang && config.recipeLanguages.includes(account.lang as never) ? account.lang : config.recipeLanguages[0],
-				langChoice: account.lang && config.recipeLanguages.includes(account.lang as never) ? account.lang : null
+				langChoice: account.lang && config.recipeLanguages.includes(account.lang as never) ? account.lang : null,
+				uiLangChoice: isUiLang(account.ui_lang) ? account.ui_lang : null
 			}
 		: null;
+	event.locals.uiLang = event.locals.user?.uiLangChoice ?? config.uiLanguage;
 	if (account && Date.now() - (lastTouch.get(account.id) ?? 0) > 600_000) {
 		lastTouch.set(account.id, Date.now());
 		touchLastSeen(account.id);
@@ -86,9 +89,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	// Darstellung schon im ausgelieferten HTML setzen – kein Aufblitzen, kein Inline-Skript (CSP)
 	const user = event.locals.user;
+	const lang = event.locals.uiLang;
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) =>
-			user ? html.replace('<html lang="de">', `<html lang="de" data-theme="${user.theme}" data-mode="${user.colorMode}">`) : html
+			html.replace(
+				'<html lang="de">',
+				user ? `<html lang="${lang}" data-theme="${user.theme}" data-mode="${user.colorMode}">` : `<html lang="${lang}">`
+			)
 	});
 	response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 	response.headers.set('X-Content-Type-Options', 'nosniff');

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, uiLang } from '#lib/i18n/t.ts';
+	import { msg } from '#lib/i18n/messages.ts';
 	import { enhance } from '$app/forms';
 	import type { PageProps } from './$types';
 
@@ -24,7 +26,7 @@
 	function countLabel(list: { pdf: boolean }[]) {
 		const pdfs = list.filter((p) => p.pdf).length;
 		const pics = list.length - pdfs;
-		return [pics ? `${pics} ${pics === 1 ? 'Foto' : 'Fotos'}` : null, pdfs ? `${pdfs} PDF` : null].filter(Boolean).join(', ');
+		return [pics ? t('new.photos', pics) : null, pdfs ? `${pdfs} PDF` : null].filter(Boolean).join(', ');
 	}
 
 	function remove(i: number) {
@@ -37,9 +39,9 @@
 	}
 </script>
 
-<svelte:head><title>Neues Rezept · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{t('new.title')} · Rezeptkiste</title></svelte:head>
 
-<h1>Neues Rezept</h1>
+<h1>{t('new.title')}</h1>
 
 {#snippet linkCard()}
 	<form
@@ -53,9 +55,9 @@
 			};
 		}}
 	>
-		<h2>Von einer Webseite</h2>
+		<h2>{t('new.fromWeb')}</h2>
 		<label>
-			Link zum Rezept
+			{t('new.link')}
 			<input
 				name="url"
 				type="url"
@@ -65,23 +67,22 @@
 				autocomplete="off"
 			/>
 		</label>
-		{#if form?.linkError}<p class="error" role="alert">{form.linkError}</p>{/if}
+		{#if form?.linkError}<p class="error" role="alert">{msg(uiLang(), form.linkError)}</p>{/if}
 		<details open={data.pasteOpen || !!form?.pasted || (!!form && 'pasteOpen' in form)}>
-			<summary>Seite gesperrt? Rezepttext einfügen</summary>
+			<summary>{t('new.blocked')}</summary>
 			<p class="muted hint">
-				Manche Seiten (z. B. REWE) lassen keinen automatischen Abruf zu. Dann auf der Seite Zutaten und
-				Zubereitung markieren, kopieren und hier einfügen. Der Link oben bleibt als Quelle erhalten.
+				{t('new.blockedHint')}
 			</p>
 			<label>
-				Rezepttext
-				<textarea name="text" rows="8" placeholder="Zutaten … Zubereitung …" value={form?.pasted ?? data.sharedText}></textarea>
+				{t('recipe.text')}
+				<textarea name="text" rows="8" placeholder={t('recipe.textPlaceholder')} value={form?.pasted ?? data.sharedText}></textarea>
 			</label>
 		</details>
-		<button class="primary" type="submit" disabled={linkBusy}>{linkBusy ? 'Wird übernommen …' : 'Rezept übernehmen'}</button>
+		<button class="primary" type="submit" disabled={linkBusy}>{linkBusy ? t('new.importing') : t('new.import')}</button>
 		<p class="muted hint" aria-live="polite">
 			{linkBusy
-				? 'Die KI liest das Rezept – das dauert meist unter einer Minute. Bitte die Seite so lange offen lassen.'
-				: 'Zutaten, Schritte und Bild werden von der Seite übernommen und zum Prüfen vorgelegt. Auch Links auf PDFs gehen.'}
+				? t('new.importingHint')
+				: t('new.importHint')}
 		</p>
 	</form>
 {/snippet}
@@ -100,11 +101,9 @@
 	}}
 >
 	<div class="card stack">
-		<h2>Vom Foto oder PDF</h2>
+		<h2>{t('new.fromPhoto')}</h2>
 		<p class="muted hint">
-			Fotografiere die Rezeptseite möglichst gerade und gut ausgeleuchtet. Geht ein Rezept über mehrere Seiten,
-			füge einfach mehrere Fotos hinzu. Stehen mehrere Rezepte auf einer Seite, werden sie getrennt erkannt.
-			PDFs (auch eingescannte) gehen ebenfalls, bis 12 MB und 50 Seiten.
+			{t('new.photoHint')}
 		</p>
 
 		<input
@@ -135,9 +134,9 @@
 
 		<div class="pick">
 			<label for="camera" class="button" class:primary={previews.length === 0}>
-				📷 {previews.length ? 'Weiteres Foto' : 'Foto aufnehmen'}
+				📷 {previews.length ? t('new.anotherPhoto') : t('new.takePhoto')}
 			</label>
-			<label for="photos" class="button">🖼 Foto oder PDF wählen</label>
+			<label for="photos" class="button">{t('new.choose')}</label>
 		</div>
 
 		{#if previews.length}
@@ -147,29 +146,29 @@
 						{#if p.pdf}
 							<span class="pdf" title={p.name}><b>PDF</b><small>{p.name}</small></span>
 						{:else}
-							<img src={p.url} alt="Foto {i + 1}" />
+							<img src={p.url} alt={t('new.photoN', i + 1)} />
 						{/if}
-						<button type="button" class="small" onclick={() => remove(i)} aria-label="{p.pdf ? 'PDF' : 'Foto'} {i + 1} entfernen">✕</button>
+						<button type="button" class="small" onclick={() => remove(i)} aria-label={t('new.removeN', p.pdf ? 'PDF' : t('new.photo'), i + 1)}>✕</button>
 					</li>
 				{/each}
 			</ul>
 		{/if}
 
 		<details>
-			<summary>Herkunft und Quelle angeben (optional)</summary>
-			<label class="origin">Rezept von <input name="origin" list="origins" maxlength="100" placeholder="z. B. Oma Hilde" /></label>
+			<summary>{t('new.originSummary')}</summary>
+			<label class="origin">{t('home.from')} <input name="origin" list="origins" maxlength="100" placeholder={t('edit.originPlaceholder')} /></label>
 			<datalist id="origins">{#each data.origins as o}<option value={o}></option>{/each}</datalist>
 			<div class="row">
-				<label>Kochbuch / Quelle <input name="source" placeholder="z. B. Omas Karteikasten" /></label>
-				<label class="page">Seite <input name="page" inputmode="numeric" /></label>
+				<label>{t('edit.source')} <input name="source" placeholder={t('edit.sourcePlaceholder')} /></label>
+				<label class="page">{t('edit.page')} <input name="page" inputmode="numeric" /></label>
 			</div>
 		</details>
 
-		{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
+		{#if form?.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
 
 		{#if previews.length}
 			<button class="primary submit" type="submit" disabled={busy}>
-				{busy ? 'Wird hochgeladen …' : `Rezept erkennen (${countLabel(previews)})`}
+				{busy ? t('recipe.uploading') : t('new.recognise', countLabel(previews))}
 			</button>
 		{/if}
 	</div>
@@ -179,7 +178,7 @@
 
 <form method="POST" class="manual">
 	<input type="hidden" name="manual" value="1" />
-	<button class="link underline" type="submit">Oder ohne Vorlage von Hand eintippen</button>
+	<button class="link underline" type="submit">{t('new.manual')}</button>
 </form>
 
 <style>

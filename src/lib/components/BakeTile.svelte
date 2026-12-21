@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, uiLang } from '#lib/i18n/t.ts';
 	import { clockLabel, remainingLabel } from '#lib/bake.ts';
 	import type { Bake } from '#lib/server/bakes.ts';
 	import Placeholder from './Placeholder.svelte';
@@ -18,16 +19,16 @@
 	<div>
 		<strong>{b.title}</strong>
 		{#if cur}
-			<small class="muted">Phase {cur.position + 1} von {b.phases.length} · {cur.label}</small>
+			<small class="muted">{t('bake.phase', cur.position + 1, b.phases.length)} · {cur.label}</small>
 			{#if left === null}
 				<span class="cd">&nbsp;</span>
 			{:else if left > 0}
-				<span class="cd">fertig in {remainingLabel(left)} · {clockLabel(cur.ends_at!, now)}</span>
+				<span class="cd">{t('bake.doneIn', remainingLabel(left, uiLang()))} · {clockLabel(cur.ends_at!, now, uiLang())}</span>
 			{:else}
-				<span class="badge processing">⏰ Zeit ist um – weiter?</span>
+				<span class="badge processing">{t('bake.dueShort')}</span>
 			{/if}
 		{:else}
-			<span class="badge">Alles erledigt – abschließen</span>
+			<span class="badge">{t('bake.allDoneShort')}</span>
 		{/if}
 	</div>
 </a>

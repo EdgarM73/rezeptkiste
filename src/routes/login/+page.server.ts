@@ -1,3 +1,5 @@
+import { msg } from '#lib/i18n/messages.ts';
+import { translator, type UiLang } from '#lib/i18n/index.ts';
 import { fail, redirect } from '@sveltejs/kit';
 import { authenticate, sharedLoginEnabled } from '#lib/server/accounts.ts';
 import { oidcLabel, oidcOnly } from '#lib/server/oidc.ts';
@@ -27,22 +29,13 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		shared: sharedLoginEnabled(),
 		oidc: oidcLabel(),
 		next: safeNext(url.searchParams.get('next')),
-		oidcError:
-			fehler === 'gesperrt'
-				? 'Dieser Zugang ist gesperrt.'
-				: fehler === 'pocketid'
-					? `Die Anmeldung über ${oidcLabel() ?? 'den Anbieter'} hat nicht geklappt. Bitte noch einmal versuchen.`
-					: fehler === 'unbekannt'
-						? only
-							? `Für dieses ${oidcLabel() ?? 'Anbieter'}-Konto gibt es hier keinen Zugang. Bitte wende dich an einen Admin.`
-							: `Für dieses ${oidcLabel() ?? 'Anbieter'}-Konto gibt es hier noch keinen Zugang. Bitte zuerst normal anmelden und es unter „Mein Profil“ verknüpfen.`
-						: null
+		oidcError: oidcMessage(locals.uiLang, fehler, only)
 	};
 };
 
 export const actions: Actions = {
-	default: async ({ request, cookies, getClientAddress, url }) => {
-		if (oidcOnly()) return fail(403, { name: '', error: `Anmelden geht nur über ${oidcLabel()}.` });
+	default: async ({ request, cookies, getClientAddress, url, locals }) => {
+		if (oidcOnly()) return fail(403, { name: '', error: translator(locals.uiLang)('login.onlyVia', oidcLabel() ?? 'PocketID') });
 		const form = await request.formData();
 		const name = String(form.get('name') ?? '').trim().slice(0, 40);
 		const password = String(form.get('password') ?? '');
@@ -53,14 +46,23 @@ export const actions: Actions = {
 			// ohne Proxy-Header (z. B. direkter Zugriff auf den Container) – gemeinsames Limit
 		}
 
-		if (!loginAllowed(ip)) return fail(429, { name, error: 'Zu viele Versuche. Bitte in 15 Minuten erneut probieren.' });
-		if (!name) return fail(400, { name, error: 'Bitte gib deinen Namen ein.' });
+		if (!loginAllowed(ip)) return fail(429, { name, error: msg(locals.uiLang, 'Zu viele Versuche. Bitte in 15 Minuten erneut probieren.') });
+		if (!name) return fail(400, { name, error: msg(locals.uiLang, 'Bitte gib deinen Namen ein.') });
 		const { account, error } = await authenticate(name, password, checkPassword);
 		if (!account) {
 			registerFailedLogin(ip);
-			return fail(401, { name, error });
+			return fail(401, { name, error: msg(locals.uiLang, error) });
 		}
 		cookies.set(SESSION_COOKIE, createSessionToken(account.id, account.session_version), sessionCookieOptions(url.protocol === 'https:'));
 		redirect(303, safeNext(url.searchParams.get('next')));
 	}
 };
+
+function oidcMessage(lang: UiLang, fehler: string | null, only: boolean) {
+	const t = translator(lang);
+	const p = oidcLabel();
+	if (fehler === 'gesperrt') return msg(lang, 'Dieser Zugang ist gesperrt.');
+	if (fehler === 'pocketid') return t('login.oidcFailed', p);
+	if (fehler === 'unbekannt') return only ? t('login.oidcUnknownOnly', p) : t('login.oidcUnknown', p);
+	return null;
+}

@@ -229,7 +229,9 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 		position INTEGER NOT NULL DEFAULT 0,
 		PRIMARY KEY (bake_id, photo_id)
 	);
-	`
+	`,
+	// 12: Sprache der Oberfläche pro Person (de/en; NULL = Standard der Installation)
+	`ALTER TABLE persons ADD COLUMN ui_lang TEXT;`
 ];
 
 /** Stand der Datenbank (user_version) und Zahl der Migrationen dieser Version */

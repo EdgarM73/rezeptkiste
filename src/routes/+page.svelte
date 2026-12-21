@@ -1,16 +1,15 @@
 <script lang="ts">
+	import { t, tagName, groupName, courseName } from '#lib/i18n/t.ts';
 	import { invalidateAll } from '$app/navigation';
 	import BakeTile from '#lib/components/BakeTile.svelte';
 	import Dice from '#lib/components/Dice.svelte';
 	import Placeholder from '#lib/components/Placeholder.svelte';
-	import { COURSE_LABEL } from '#lib/course.ts';
 	import { page } from '$app/state';
 	import { rememberList } from '#lib/browse.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const STATUS = { processing: 'wird erkannt', review: 'zu prüfen', error: 'Fehler', ready: '' } as const;
 	let f = $derived(data.filter);
 	let active = $derived(
 		f.tags.length + f.courses.length + (f.quick ? 1 : 0) + (f.origin ? 1 : 0) + (f.creator ? 1 : 0) + (f.status ? 1 : 0)
@@ -52,14 +51,14 @@
 	$effect(() => {
 		if (!data.bakes.length) return;
 		now = Date.now();
-		const t = setInterval(() => (now = Date.now()), 30_000);
-		return () => clearInterval(t);
+		const iv = setInterval(() => (now = Date.now()), 30_000);
+		return () => clearInterval(iv);
 	});
 
 	$effect(() => {
 		if (!pending) return;
-		const t = setInterval(() => invalidateAll(), 4000);
-		return () => clearInterval(t);
+		const timer = setInterval(() => invalidateAll(), 4000);
+		return () => clearInterval(timer);
 	});
 </script>
 
@@ -84,79 +83,79 @@
 		type="search"
 		name="q"
 		bind:this={searchInput}
-		placeholder="Suchen: Titel, Zutat, Kategorie …"
-		aria-label="Rezepte durchsuchen"
+		placeholder={t('home.searchPlaceholder')}
+		aria-label={t('home.searchLabel')}
 		oninput={onSearchInput}
 	/>
 
 	<details class="filters" bind:open={filtersOpen}>
 		<summary>
-			Filter{#if active}<span class="count">{active}</span>{/if}
+			{t('home.filter')}{#if active}<span class="count">{active}</span>{/if}
 		</summary>
 		<div class="panel">
 			<fieldset class="chips">
-				<legend>Gang</legend>
+				<legend>{t('home.course')}</legend>
 				{#each data.options.courses as c (c.key)}
 					<label class="chip">
 						<input type="checkbox" name="gang" value={c.key} checked={f.courses.includes(c.key)} />
-						<span>{COURSE_LABEL[c.key]} <small>{c.n}</small></span>
+						<span>{courseName(c.key)} <small>{c.n}</small></span>
 					</label>
 				{/each}
 				{#if data.options.quick}
 					<label class="chip">
 						<input type="checkbox" name="schnell" value="1" checked={f.quick} />
-						<span>schnell (bis 30 Min.) <small>{data.options.quick}</small></span>
+						<span>{t('home.quick')} <small>{data.options.quick}</small></span>
 					</label>
 				{/if}
 			</fieldset>
 			{#each data.options.groups as g (g.key)}
 				{@const selected = (key: string) => f.tags.some((x) => x.toLowerCase() === key.toLowerCase())}
 				{@const open = expanded[g.key] || g.tags.length <= MAX_CHIPS + 2}
-				{@const shown = open ? g.tags : g.tags.filter((t, i) => i < MAX_CHIPS || selected(t.key))}
+				{@const shown = open ? g.tags : g.tags.filter((tg, i) => i < MAX_CHIPS || selected(tg.key))}
 				<fieldset class="chips" class:free={g.key === 'weitere'}>
-					<legend>{g.label}</legend>
-					{#each shown as t (t.key)}
+					<legend>{groupName(g.key, g.label)}</legend>
+					{#each shown as tg (tg.key)}
 						<label class="chip">
-							<input type="checkbox" name="tag" value={t.key} checked={selected(t.key)} />
-							<span>{t.key} <small>{t.n}</small></span>
+							<input type="checkbox" name="tag" value={tg.key} checked={selected(tg.key)} />
+							<span>{tagName(tg.key)} <small>{tg.n}</small></span>
 						</label>
 					{/each}
 					{#if g.tags.length > shown.length || (open && g.tags.length > MAX_CHIPS + 2)}
 						<button type="button" class="link more" onclick={() => (expanded[g.key] = !expanded[g.key])}>
-							{open ? 'weniger' : `+ ${g.tags.length - shown.length} mehr`}
+							{open ? t('home.less') : t('home.more', g.tags.length - shown.length)}
 						</button>
 					{/if}
 				</fieldset>
 			{/each}
 			<div class="selects">
 				<label>
-					Rezept von
+					{t('home.from')}
 					<select name="von" value={f.origin}>
-						<option value="">alle</option>
+						<option value="">{t('home.all')}</option>
 						{#each data.options.origins as o}<option value={o}>{o}</option>{/each}
 						{#if f.origin && !data.options.origins.includes(f.origin)}<option value={f.origin}>{f.origin}</option>{/if}
 					</select>
 				</label>
 				<label>
-					Erfasst von
+					{t('home.addedBy')}
 					<select name="erfasst" value={f.creator}>
-						<option value="">alle</option>
+						<option value="">{t('home.all')}</option>
 						{#each data.options.creators as c}<option value={c}>{c}</option>{/each}
 						{#if f.creator && !data.options.creators.includes(f.creator)}<option value={f.creator}>{f.creator}</option>{/if}
 					</select>
 				</label>
 				<label>
-					Status
+					{t('home.status')}
 					<select name="status" value={f.status ?? ''}>
-						<option value="">alle</option>
-						<option value="offen">noch zu prüfen</option>
+						<option value="">{t('home.all')}</option>
+						<option value="offen">{t('home.toReview')}</option>
 					</select>
 				</label>
 				<label>
-					Sortierung
+					{t('home.sort')}
 					<select name="sort" value={f.sort === 'neu' ? 'neu' : ''}>
 						<option value="">A–Z</option>
-						<option value="neu">Neueste zuerst</option>
+						<option value="neu">{t('home.newest')}</option>
 					</select>
 				</label>
 			</div>
@@ -167,9 +166,9 @@
 	<!-- außerhalb des Suchformulars, sonst löst der Dialog dessen onchange aus -->
 	<div class="ideas">
 		<Dice />
-		<a href="/reste" class="button reste" aria-label="Restekiste: Was ist noch da?">
+		<a href="/reste" class="button reste" aria-label={t('home.leftoversLabel')}>
 			<span aria-hidden="true">🥕</span>
-			<span class="long">Restekiste</span><span class="short">Reste</span>
+			<span class="long">{t('home.leftovers')}</span><span class="short">{t('home.leftoversShort')}</span>
 		</a>
 	</div>
 {/if}
@@ -177,7 +176,7 @@
 
 {#if data.bakes.length && !filtered}
 	<section class="baking" aria-labelledby="baking-title">
-		<h2 id="baking-title">Wird gerade gebacken <a href="/backen" class="small-link">Backprotokoll</a></h2>
+		<h2 id="baking-title">{t('bake.running')} <a href="/backen" class="small-link">{t('bake.log')}</a></h2>
 		<ul>
 			{#each data.bakes as b (b.id)}<li><BakeTile bake={b} {now} /></li>{/each}
 		</ul>
@@ -186,20 +185,20 @@
 
 {#if filtered}
 	<p class="result muted">
-		{data.recipes.length} {data.recipes.length === 1 ? 'Rezept' : 'Rezepte'}
-		<a href="/">Suche und Filter zurücksetzen</a>
+		{t('common.recipes', data.recipes.length)}
+		<a href="/">{t('home.reset')}</a>
 	</p>
 {/if}
 
 {#if data.recipes.length === 0}
 	<div class="empty card">
 		{#if filtered}
-			<p>Keine passenden Rezepte gefunden.</p>
-			<p class="muted">Anderer Suchbegriff oder weniger Filter? Oben „Suche und Filter zurücksetzen“.</p>
+			<p>{t('home.noneFound')}</p>
+			<p class="muted">{t('home.noneFoundHint')}</p>
 		{:else}
-			<h2>Die Kiste ist noch leer</h2>
-			<p class="muted">Fotografiere ein Rezept aus einem Kochbuch oder von einer Karteikarte – den Rest erledigt die Erkennung.</p>
-			<a class="button primary" href="/neu">Erstes Rezept erfassen</a>
+			<h2>{t('home.empty')}</h2>
+			<p class="muted">{t('home.emptyHint')}</p>
+			<a class="button primary" href="/neu">{t('home.first')}</a>
 		{/if}
 	</div>
 {:else}
@@ -214,11 +213,11 @@
 					{/if}
 					<div class="meta">
 						<strong>{r.title}</strong>
-						{#if r.origin}<small class="origin">von {r.origin}</small>{/if}
+						{#if r.origin}<small class="origin">{t('common.from', r.origin)}</small>{/if}
 						{#if r.status !== 'ready'}
-							<span class="badge {r.status}">{STATUS[r.status]}</span>
+							<span class="badge {r.status}">{t('status.name', r.status)}</span>
 						{/if}
-						{#if r.tags}<small class="muted">{r.tags}</small>{/if}
+						{#if r.tags}<small class="muted">{r.tags.split(', ').map(tagName).join(', ')}</small>{/if}
 					</div>
 				</a>
 			</li>

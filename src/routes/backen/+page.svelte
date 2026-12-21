@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, uiLang } from '#lib/i18n/t.ts';
 	import { onMount } from 'svelte';
 	import { dateLabel } from '#lib/bake.ts';
 	import BakeTile from '#lib/components/BakeTile.svelte';
@@ -13,19 +14,19 @@
 	});
 </script>
 
-<svelte:head><title>Backen · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{t('bake.bake')} · Rezeptkiste</title></svelte:head>
 
-<h1>Backen</h1>
+<h1>{t('bake.bake')}</h1>
 {#if data.running.length}
-	<h2 class="sec">Wird gerade gebacken</h2>
+	<h2 class="sec">{t('bake.running')}</h2>
 	<ul class="bakes">
 		{#each data.running as b (b.id)}<li><BakeTile bake={b} {now} /></li>{/each}
 	</ul>
 {:else if !data.filtered}
-	<p class="muted">Gerade läuft nichts. Einen Backvorgang startest du bei einem Rezept mit „🍞 Backen“.</p>
+	<p class="muted">{t('bake.nothing')}</p>
 {/if}
 
-<h2 class="sec">Backprotokoll{#if data.filtered && data.log[0]}: {data.log[0].title}{/if}</h2>
+<h2 class="sec">{t('bake.log')}{#if data.filtered && data.log[0]}: {data.log[0].title}{/if}</h2>
 {#if data.log.length}
 	<ul class="card log">
 		{#each data.log as b (b.id)}
@@ -34,16 +35,16 @@
 					{#if b.photos.length}<img src="/foto/{b.photos.at(-1)}/thumb" alt="" loading="lazy" />{/if}
 					<span>
 						<strong>{b.title}</strong>
-						<small class="muted">{now ? dateLabel(b.finished_at ?? b.started_at) : ''}{b.photos.length ? ` · ${b.photos.length} ${b.photos.length === 1 ? 'Foto' : 'Fotos'}` : ''}</small>
+						<small class="muted">{now ? dateLabel(b.finished_at ?? b.started_at, uiLang()) : ''}{b.photos.length ? ` · ${t('bake.photos', b.photos.length)}` : ''}</small>
 						{#if b.note}<small class="note">{b.note}</small>{/if}
 					</span>
 				</a>
 			</li>
 		{/each}
 	</ul>
-	{#if data.filtered}<p><a href="/backen">Alle Backvorgänge</a></p>{/if}
+	{#if data.filtered}<p><a href="/backen">{t('bake.all')}</a></p>{/if}
 {:else}
-	<p class="muted">Noch nichts aufgehoben. Nach dem Backen kannst du einen Backvorgang mit Fotos und Notiz ins Protokoll übernehmen.</p>
+	<p class="muted">{t('bake.logEmpty')}</p>
 {/if}
 
 <style>

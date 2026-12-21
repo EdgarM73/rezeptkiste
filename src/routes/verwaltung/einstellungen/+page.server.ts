@@ -3,6 +3,7 @@ import { getAccount, hashPassword } from '#lib/server/accounts.ts';
 import { fetchDiscovery, OidcError } from '#lib/server/oidc.ts';
 import { safeNext } from '#lib/server/session.ts';
 import { resetSetting, safeMode, saveSetting, setting, settingSource } from '#lib/server/settings.ts';
+import { settingSections } from '#lib/i18n/settings.ts';
 import { SETTING_FIELDS, SETTING_SECTIONS, type SettingField } from '#lib/settings-schema.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -39,20 +40,20 @@ export const load: PageServerLoad = ({ locals, url }) => {
 	};
 };
 
-function validate(f: SettingField, v: string): string | null {
+function validate(f: SettingField, v: string, label = f.label): string | null {
 	if (v === '') return null;
-	if (v.length > 500) return `${f.label}: zu lang.`;
+	if (v.length > 500) return `${label}: zu lang.`;
 	if (f.type === 'url') {
 		try {
 			const u = new URL(v);
 			if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error();
 		} catch {
-			return `${f.label}: bitte eine vollständige Adresse mit https:// angeben.`;
+			return `${label}: bitte eine vollständige Adresse mit https:// angeben.`;
 		}
 	}
-	if (f.type === 'number' && !(/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 3650)) return `${f.label}: bitte eine Zahl von 1 bis 3650.`;
-	if (f.type === 'select' && !f.options!.some((o) => o.value === v)) return `${f.label}: ungültige Auswahl.`;
-	if (f.type === 'multi' && !v.split(',').every((x) => f.options!.some((o) => o.value === x))) return `${f.label}: ungültige Auswahl.`;
+	if (f.type === 'number' && !(/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 3650)) return `${label}: bitte eine Zahl von 1 bis 3650.`;
+	if (f.type === 'select' && !f.options!.some((o) => o.value === v)) return `${label}: ungültige Auswahl.`;
+	if (f.type === 'multi' && !v.split(',').every((x) => f.options!.some((o) => o.value === x))) return `${label}: ungültige Auswahl.`;
 	return null;
 }
 
@@ -62,6 +63,8 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const section = SETTING_SECTIONS.find((s) => s.id === form.get('section'));
 		if (!section) return fail(400, { section: null, error: 'Unbekannter Bereich.' });
+		const shownLabels = new Map(settingSections(locals.uiLang).flatMap((s) => s.fields).map((x) => [x.key, x.label]));
+		const labelOf = (f: SettingField) => shownLabels.get(f.key) ?? f.label;
 		const shown = new Set(form.getAll('__field').map(String));
 		const changes = new Map<string, string>();
 		for (const f of section.fields) {
@@ -73,13 +76,13 @@ export const actions: Actions = {
 				// in der Reihenfolge der Liste speichern, damit „die erste“ eindeutig ist
 				const picked = new Set(form.getAll(f.key).map(String));
 				v = f.options!.filter((o) => picked.has(o.value)).map((o) => o.value).join(',');
-				if (!v) return fail(400, { section: section.id, error: `${f.label}: bitte mindestens eine auswählen.` });
+				if (!v) return fail(400, { section: section.id, error: `${labelOf(f)}: bitte mindestens eine auswählen.` });
 			} else v = String(form.get(f.key) ?? '').trim();
 			if (isSecret(f)) {
 				if (form.get(`${f.key}__clear`)) v = '';
 				else if (v === '') continue; // leer = behalten
 			}
-			const problem = validate(f, v);
+			const problem = validate(f, v, labelOf(f));
 			if (problem) return fail(400, { section: section.id, error: problem });
 			if (!isSecret(f) && v === current(f)) continue;
 			changes.set(f.key, v);

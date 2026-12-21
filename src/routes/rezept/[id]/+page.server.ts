@@ -1,4 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { msg } from '#lib/i18n/messages.ts';
 import { canRetry, enqueueImport, MAX_PASTE_CHARS, retryExtraction } from '#lib/server/jobs.ts';
 import { savePhoto } from '#lib/server/photos.ts';
 import { bakeLogCount } from '#lib/server/bakes.ts';
@@ -12,7 +13,7 @@ export const load: PageServerLoad = ({ params, url, locals }) => {
 	const asked = url.searchParams.get('sprache');
 	const lang = isLang(asked) ? asked : locals.user!.lang;
 	const recipe = getRecipe(Number(params.id), lang);
-	if (!recipe) error(404, 'Rezept nicht gefunden');
+	if (!recipe) error(404, msg(locals.uiLang, 'Rezept nicht gefunden'));
 	return {
 		recipe,
 		wanted: lang,

@@ -1,3 +1,4 @@
+import { DEFAULT_UI_LANG, locale, translate, type UiLang } from './i18n/index.ts';
 /**
  * Backen: Phasen aus den Schritten eines Rezepts vorschlagen und Zeiten anzeigen. Läuft im Browser und
  * auf dem Server – die Uhrzeiten aber nur im Browser formatieren (Zeitzone des Handys, nicht des Servers).
@@ -52,9 +53,9 @@ export function parseHM(v: string): number | null {
 }
 
 /** Restzeit: „4:34 h“ ab einer Stunde, sonst „34 Min.“ (aufgerundet, damit 0 erst bei Ablauf kommt) */
-export function remainingLabel(ms: number): string {
+export function remainingLabel(ms: number, lang: UiLang = DEFAULT_UI_LANG): string {
 	const min = Math.max(1, Math.ceil(ms / 60_000));
-	return min >= 60 ? `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')} h` : `${min} Min.`;
+	return min >= 60 ? `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')} h` : translate(lang, 'bake.min', min);
 }
 
 /** Countdown mit Sekunden: „2:34:12“ bzw. „4:05“ */
@@ -69,14 +70,14 @@ export function countdown(ms: number): string {
 const dayStart = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
 
 /** Uhrzeit (24 h) – mit „morgen“ oder Wochentag, wenn nicht heute. Nur im Browser aufrufen. */
-export function clockLabel(ms: number, now: number): string {
-	const time = new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+export function clockLabel(ms: number, now: number, lang: UiLang = DEFAULT_UI_LANG): string {
+	const time = new Date(ms).toLocaleTimeString(locale(lang), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 	const days = Math.round((dayStart(ms) - dayStart(now)) / 86_400_000);
 	if (days === 0) return time;
-	if (days === 1) return `morgen ${time}`;
-	if (days === -1) return `gestern ${time}`;
-	return `${new Date(ms).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })} ${time}`;
+	if (days === 1) return translate(lang, 'bake.tomorrow', time);
+	if (days === -1) return translate(lang, 'bake.yesterday', time);
+	return `${new Date(ms).toLocaleDateString(locale(lang), { weekday: 'short', day: 'numeric', month: 'numeric' })} ${time}`;
 }
 
 /** Datum fürs Backprotokoll: „21.12.2026“ */
-export const dateLabel = (ms: number) => new Date(ms).toLocaleDateString('de-DE');
+export const dateLabel = (ms: number, lang: UiLang = DEFAULT_UI_LANG) => new Date(ms).toLocaleDateString(locale(lang));

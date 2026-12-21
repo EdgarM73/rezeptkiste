@@ -119,6 +119,17 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				options: LANGUAGES.map((l) => ({ value: l.code, label: l.label })),
 				fallback: 'de',
 				help: 'Die erste ausgewählte Sprache (in der Reihenfolge der Liste) gilt für alle, die noch nichts gewählt haben, und für die öffentliche Seite.'
+			},
+			{
+				key: 'UI_LANGUAGE',
+				label: 'Sprache der Oberfläche',
+				type: 'select',
+				options: [
+					{ value: 'de', label: 'Deutsch' },
+					{ value: 'en', label: 'English' }
+				],
+				fallback: 'de',
+				help: 'Für die Anmeldeseite, die öffentliche Seite und alle, die unter „Mein Profil“ nichts gewählt haben. Kostet nichts – Menüs und Knöpfe sind fest übersetzt.'
 			}
 		]
 	},

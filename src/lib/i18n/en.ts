@@ -368,6 +368,7 @@ const en: Dict = {
 	'admin.days': (d: number) => `${d} days`,
 	'admin.settings': "Settings",
 	'admin.settingsHint': "Recipe recognition, sign-in, PocketID, public page, Mealie",
+	'admin.proxyHint': "Requests arrive through a proxy (X-Forwarded-For header), but ADDRESS_HEADER is not set. The app then only sees the proxy's address, and everyone shares the login lockout. Please set in the environment (see README):",
 	'admin.resetFor': (n: string) => `Password reset for ${n}`,
 	'admin.inviteFor': (n: string) => `Invitation for ${n}`,
 	'admin.resetText': (n: string, d: number) => `With this link ${n} sets a new password (valid for ${d} days). Older reset links expire.`,

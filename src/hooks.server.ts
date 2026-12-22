@@ -8,6 +8,8 @@ import { oidcOnly } from '#lib/server/oidc.ts';
 import { isPublicPath, publicEnabled } from '#lib/server/public.ts';
 import { safeMode } from '#lib/server/settings.ts';
 import { config } from '#lib/server/config.ts';
+import { featureOfPath } from '#lib/features.ts';
+import { featureEnabled } from '#lib/server/features.ts';
 import { needsSetup, setupCode } from '#lib/server/setup.ts';
 import { isUiLang } from '#lib/i18n/index.ts';
 
@@ -86,6 +88,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	if (path.startsWith('/verwaltung') && event.locals.user?.role !== 'admin') {
 		redirect(303, '/');
+	}
+	// Ausgeschaltete Funktionen (Verwaltung → Einstellungen → Funktionen): Aktionen und andere Schreibzugriffe
+	// hier abweisen; Seiten und GET-Endpunkte melden 404 selbst (requireFeature), damit die normale Fehlerseite kommt
+	const feature = featureOfPath(path);
+	if (feature && event.request.method !== 'GET' && event.request.method !== 'HEAD' && !featureEnabled(feature)) {
+		return new Response('Nicht gefunden', { status: 404 });
 	}
 
 	// Darstellung schon im ausgelieferten HTML setzen – kein Aufblitzen, kein Inline-Skript (CSP)

@@ -4,6 +4,7 @@ import { parseHM } from '#lib/bake.ts';
 import { addBakePhoto, finishBake, getBake, nextPhase, removeBakePhoto, setBakeNote, setRemaining } from '#lib/server/bakes.ts';
 import { savePhoto } from '#lib/server/photos.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { requireFeature } from '#lib/server/features.ts';
 
 // Fremde Backvorgänge gibt es für niemanden – auch nicht für Admins
 function own(params: { id: string }, locals: App.Locals) {
@@ -12,7 +13,10 @@ function own(params: { id: string }, locals: App.Locals) {
 	return bake;
 }
 
-export const load: PageServerLoad = ({ params, locals }) => ({ bake: own(params, locals) });
+export const load: PageServerLoad = ({ params, locals }) => {
+	requireFeature('backen');
+	return { bake: own(params, locals) };
+};
 
 export const actions: Actions = {
 	next: ({ params, locals }) => {

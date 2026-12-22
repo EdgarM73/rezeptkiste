@@ -44,7 +44,7 @@ docker compose up -d app
 
 Die App läuft auf <http://localhost:3000> und startet mit der **Einrichtung**: Den Einrichtungs-Code zeigt
 `docker compose logs app`. Damit legst du dein Admin-Konto an; danach geht es Schritt für Schritt durch die
-Einstellungen (KI-Anbieter, Anmeldung, PocketID, öffentliche Seite, Mealie) – jeder Schritt lässt sich
+Einstellungen (Funktionen, KI-Anbieter, Anmeldung, …) – jeder Schritt lässt sich
 überspringen. `mock` erkennt keine echten Fotos, sondern liefert immer ein Beispielrezept.
 
 ### Einstellungen
@@ -55,6 +55,9 @@ Werte von dort gehen den Umgebungsvariablen vor; bei jedem Feld steht, woher der
 gespeichert (Schlüssel aus `SESSION_SECRET`), das gemeinsame Passwort nur als Hash – ein Datenbank-Backup
 allein verrät sie nicht. Nur in der Umgebung bleiben `ORIGIN`, `SESSION_SECRET`, `DATA_DIR`, die
 Proxy-Einstellungen, `GEMINI_ENDPOINT` und `WEBIMPORT_ALLOW_PRIVATE`.
+Unter *Funktionen* schaltest du ein, was ihr nutzen wollt (Backen, Restekiste, Würfeln, öffentliche Seite,
+PocketID, Mealie). Ausgeschaltetes verschwindet aus Menüs und Knöpfen, die Einstellungen dazu werden
+ausgeblendet; gespeicherte Daten bleiben. Per Umgebung z. B. `FEATURE_BACKEN=0` (siehe `.env.example`).
 Wer sich ausgesperrt hat (z. B. mit falschen PocketID-Daten und „Nur über den Anbieter“), setzt
 `SETTINGS_SAFE_MODE=1`: Dann gelten bis zum Entfernen nur die Umgebungsvariablen.
 

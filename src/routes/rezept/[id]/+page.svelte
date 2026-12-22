@@ -399,7 +399,7 @@
 						<Icon name="timer" size={18} />Timer
 					</button>
 				{/if}
-				{#if hasDurations && (r.status === 'ready' || r.status === 'review')}
+				{#if data.features.backen && hasDurations && (r.status === 'ready' || r.status === 'review')}
 					<a class="button small" href="/rezept/{r.id}/backen"><span aria-hidden="true">🍞</span>{t('bake.bake')}</a>
 				{/if}
 				{#if techie.on}

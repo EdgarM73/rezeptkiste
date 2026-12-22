@@ -132,6 +132,7 @@ const de = {
 	'login.oidcUnknown': (p: string | null) => `Für dieses ${p ?? 'Anbieter'}-Konto gibt es hier noch keinen Zugang. Bitte zuerst normal anmelden und es unter „Mein Profil“ verknüpfen.`,
 	'invite.hasAccount': (n: string) => `${n} hat schon ein Konto.`,
 	'invite.blocked': (n: string) => `${n} ist gesperrt.`,
+	'invite.adminOnly': (n: string) => `${n} ist Admin – den Link dafür gibt es nur in der Verwaltung.`,
 	'common.recipes': (n: number) => `${n} ${n === 1 ? 'Rezept' : 'Rezepte'}`,
 	'common.from': (n: string) => `von ${n}`,
 	'status.name': (s: string) => ({ processing: 'wird erkannt', review: 'zu prüfen', error: 'Fehler' })[s] ?? '',

@@ -133,6 +133,7 @@ const en: Dict = {
 	'login.oidcUnknown': (p: string | null) => `There is no access here for this ${p ?? 'provider'} account yet. Please sign in normally first and link it under “My profile”.`,
 	'invite.hasAccount': (n: string) => `${n} already has an account.`,
 	'invite.blocked': (n: string) => `${n} is blocked.`,
+	'invite.adminOnly': (n: string) => `${n} is an admin – only the admin settings can create that link.`,
 	'common.recipes': (n: number) => `${n} ${n === 1 ? 'recipe' : 'recipes'}`,
 	'common.from': (n: string) => `from ${n}`,
 	'status.name': (s: string) => ({ processing: 'recognising', review: 'to review', error: 'error' })[s] ?? '',

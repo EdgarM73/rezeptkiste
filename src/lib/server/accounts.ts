@@ -311,7 +311,13 @@ export async function redeemInvite(code: string, name: string, pw: string): Prom
 	if (invite.kind === 'reset' || invite.person_id) {
 		account = invite.person_id ? getAccount(invite.person_id) : undefined;
 		if (!account || account.disabled) return { error: 'Dieser Zugang ist gesperrt.' };
-		if (invite.kind === 'invite' && account.password_hash) return { error: `„${account.name}“ hat schon ein Konto.` };
+		if (invite.kind === 'invite') {
+			// Einladungen übernehmen nur Namen ohne eigenen Zugang – auch kein PocketID-Konto
+			if (hasOwnLogin(account)) return { error: `„${account.name}“ hat schon ein Konto.` };
+			// Ein Admin-Konto nur, wenn ein Admin eingeladen hat (Rolle beim Einlösen geprüft)
+			const by = invite.created_by_id ? getAccount(invite.created_by_id) : undefined;
+			if (account.role === 'admin' && by?.role !== 'admin') return { error: 'Dieser Code ist ungültig, abgelaufen oder schon benutzt.' };
+		}
 	} else {
 		const claimed = claimName(name);
 		if (claimed.error) return { error: claimed.error };

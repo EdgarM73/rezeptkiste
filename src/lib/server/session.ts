@@ -82,25 +82,61 @@ export function checkPassword(input: string) {
 	return crypto.timingSafeEqual(a, b);
 }
 
-/** Einfaches Rate-Limit (pro IP, im Speicher): max. Fehlversuche je 15 Minuten. */
+/** Einfaches Rate-Limit (im Speicher): max. Fehlversuche je Schlüssel (z. B. IP) in 15 Minuten. */
 export function rateLimiter(max: number) {
 	const attempts = new Map<string, { count: number; until: number }>();
 	return {
-		allowed(ip: string) {
-			const a = attempts.get(ip);
+		allowed(key: string) {
+			const a = attempts.get(key);
 			return !a || a.until < Date.now() || a.count < max;
 		},
-		fail(ip: string) {
-			const a = attempts.get(ip);
-			if (!a || a.until < Date.now()) attempts.set(ip, { count: 1, until: Date.now() + 15 * 60_000 });
-			else a.count++;
+		fail(key: string) {
+			const now = Date.now();
+			const a = attempts.get(key);
+			if (!a || a.until < now) {
+				// abgelaufene Einträge gelegentlich wegräumen, damit die Liste nicht wächst
+				if (attempts.size > 10_000) for (const [k, v] of attempts) if (v.until < now) attempts.delete(k);
+				attempts.set(key, { count: 1, until: now + 15 * 60_000 });
+			} else a.count++;
+		},
+		reset(key: string) {
+			attempts.delete(key);
 		}
 	};
 }
 
-const logins = rateLimiter(5);
-export const loginAllowed = logins.allowed;
-export const registerFailedLogin = logins.fail;
+/**
+ * Login: 5 Fehlversuche je IP und Name, zusätzlich höchstens 30 je IP über alle Namen.
+ * So sperrt ein Tippfehler nur diesen Namen – auch wenn hinter einem Proxy alle dieselbe IP haben –,
+ * und wer viele Namen durchprobiert, wird trotzdem gebremst.
+ */
+const loginsPerName = rateLimiter(5);
+const loginsPerIp = rateLimiter(30);
+const loginKey = (ip: string, name: string) => `${ip}\n${name.trim().replace(/\s+/g, ' ').toLowerCase()}`;
+
+export function loginAllowed(ip: string, name: string) {
+	return loginsPerIp.allowed(ip) && loginsPerName.allowed(loginKey(ip, name));
+}
+export function registerFailedLogin(ip: string, name: string) {
+	loginsPerIp.fail(ip);
+	loginsPerName.fail(loginKey(ip, name));
+}
+/** Erfolgreich angemeldet: Zähler für diesen Namen zurücksetzen (die IP-Obergrenze bleibt). */
+export function registerLogin(ip: string, name: string) {
+	loginsPerName.reset(loginKey(ip, name));
+}
+
+/**
+ * Hinweis für die Verwaltung: Anfragen kommen mit Proxy-Header an, ADDRESS_HEADER ist aber nicht gesetzt.
+ * Dann sieht die App nur die Adresse des Proxys, und alle teilen sich die IP-Obergrenze beim Login.
+ */
+let proxyHeaderSeen = false;
+export function noteProxyHeaders(headers: Headers) {
+	if (!proxyHeaderSeen && !process.env.ADDRESS_HEADER && (headers.has('x-forwarded-for') || headers.has('forwarded'))) {
+		proxyHeaderSeen = true;
+	}
+}
+export const proxyWithoutAddressHeader = () => proxyHeaderSeen && !process.env.ADDRESS_HEADER;
 
 /** Eigenes Limit für Einladungs-/Reset-Codes, damit alte Links nicht den Login der Familie sperren. */
 export const codeLimiter = rateLimiter(20);

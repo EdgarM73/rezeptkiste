@@ -113,7 +113,7 @@ In `.env` mindestens ausfüllen:
 | `APP_PASSWORD` | gemeinsames Start-Passwort für die Familie |
 | `SESSION_SECRET` | `openssl rand -base64 48` |
 | `GEMINI_API_KEY` | von <https://aistudio.google.com/apikey> (oder `EXTRACTOR=claude` + `ANTHROPIC_API_KEY`) |
-| `ADDRESS_HEADER` | `X-Forwarded-For` |
+| `ADDRESS_HEADER` | `X-Forwarded-For` (hinter einem Proxy; sonst sieht die Login-Sperre nur dessen Adresse) |
 | `HOST_PORT` | freier Port, an den der Webserver weiterleitet (Standard 3000) |
 
 Alle weiteren Einstellungen sind in [`.env.example`](.env.example) beschrieben. Starten:

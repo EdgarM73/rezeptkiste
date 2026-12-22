@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { findAccount, getAccount, hasOwnLogin, sharedLoginEnabled, touchLastSeen, type Account } from '#lib/server/accounts.ts';
-import { createSessionToken, readSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
+import { createSessionToken, noteProxyHeaders, readSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import { startWorker } from '#lib/server/jobs.ts';
 import { DEFAULT_THEME, isColorMode, isTheme } from '#lib/themes.ts';
 import { oidcOnly } from '#lib/server/oidc.ts';
@@ -29,6 +29,7 @@ const PUBLIC_PATHS = ['/login', '/login/oidc', '/login/oidc/callback', '/manifes
 const lastTouch = new Map<number, number>();
 
 export const handle: Handle = async ({ event, resolve }) => {
+	noteProxyHeaders(event.request.headers);
 	const session = readSessionToken(event.cookies.get(SESSION_COOKIE));
 	let account: Account | undefined;
 	if (session?.pid) {

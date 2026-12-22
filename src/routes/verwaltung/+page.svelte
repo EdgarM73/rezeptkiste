@@ -39,6 +39,12 @@
 	<span class="muted">{t('admin.settingsHint')}</span>
 </a>
 
+{#if data.proxyHint}
+	<p class="notice proxy-hint" role="status">
+		{t('admin.proxyHint')}<br /><code>ADDRESS_HEADER=X-Forwarded-For</code> <code>XFF_DEPTH=1</code>
+	</p>
+{/if}
+
 {#if form?.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
 
 {#if form?.created}
@@ -318,6 +324,10 @@
 </section>
 
 <style>
+	.proxy-hint code {
+		white-space: nowrap;
+		margin-right: 0.5rem;
+	}
 	.settings-link {
 		display: grid;
 		gap: 0.2rem;

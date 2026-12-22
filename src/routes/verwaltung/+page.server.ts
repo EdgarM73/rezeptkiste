@@ -1,5 +1,6 @@
 import { error, fail } from '@sveltejs/kit';
 import { publicEnabled, publicPhotoMode } from '#lib/server/public.ts';
+import { proxyWithoutAddressHeader } from '#lib/server/session.ts';
 import {
 	createInvite,
 	getAccount,
@@ -45,6 +46,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		/** OIDC_ONLY: Anbieter-Name, sonst null */
 		oidcOnly: oidcOnly() ? oidcLabel() : null,
 		oidcAutoCreate: !!config.oidc?.autoCreate,
+		/** Proxy-Header gesehen, aber ADDRESS_HEADER fehlt (Login-Sperre gilt dann für alle gemeinsam) */
+		proxyHint: proxyWithoutAddressHeader(),
 		/** PUBLIC_RECIPES: Fotomodus der öffentlichen Seite, sonst null */
 		publicPage: publicEnabled() ? publicPhotoMode() : null,
 		backup: backupStats(),

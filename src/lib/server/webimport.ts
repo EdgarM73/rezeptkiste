@@ -33,12 +33,56 @@ for (const [net4, prefix] of [
 ] as const) {
 	blocked.addSubnet(net4, prefix, 'ipv4');
 }
-blocked.addAddress('::', 'ipv6');
-blocked.addAddress('::1', 'ipv6');
-blocked.addSubnet('fc00::', 7, 'ipv6');
-blocked.addSubnet('fe80::', 10, 'ipv6');
+for (const [net6, prefix] of [
+	['::', 96], // ::, ::1 und veraltete IPv4-kompatible Adressen (::127.0.0.1)
+	['::ffff:0:0:0', 96], // SIIT (IPv4-übersetzt)
+	['64:ff9b:1::', 48], // NAT64 für lokale Netze (RFC 8215) – Lage der IPv4-Adresse nicht festgelegt
+	['100::', 64], // Verwerfen
+	['2001::', 32], // Teredo
+	['2001:db8::', 32], // Dokumentation
+	['fc00::', 7], // eindeutige lokale Adressen
+	['fe80::', 10], // link-lokal
+	['fec0::', 10], // site-lokal (veraltet)
+	['ff00::', 8] // Multicast
+] as const) {
+	blocked.addSubnet(net6, prefix, 'ipv6');
+}
 // Kein eigener Eintrag für ::ffff:0:0/96: Node prüft IPv4-in-IPv6-Adressen ohnehin gegen die
 // IPv4-Regeln, und ein solcher Eintrag würde jede IPv4-Adresse sperren.
+
+/** IPv6-Adresse als acht 16-Bit-Blöcke (auch mit IPv4-Schreibweise am Ende, z. B. ::1.2.3.4). */
+function ipv6Words(address: string): number[] {
+	let a = address.split('%')[0].toLowerCase();
+	const v4 = a.match(/^(.*:)(\d+)\.(\d+)\.(\d+)\.(\d+)$/);
+	if (v4) {
+		const [p, q, r, s] = v4.slice(2).map(Number);
+		a = `${v4[1]}${((p << 8) | q).toString(16)}:${((r << 8) | s).toString(16)}`;
+	}
+	const [head, tail] = a.split('::');
+	const h = head ? head.split(':') : [];
+	const t = tail ? tail.split(':') : [];
+	const fill = tail === undefined ? 0 : 8 - h.length - t.length;
+	return [...h, ...Array<string>(fill).fill('0'), ...t].map((x) => parseInt(x, 16));
+}
+
+/**
+ * In IPv6 eingebettete IPv4-Adresse, die ein Übergang ins IPv4-Netz weiterleiten würde:
+ * NAT64 (64:ff9b::/96, RFC 6052) und 6to4 (2002::/16). Sie wird nach den IPv4-Regeln geprüft,
+ * damit z. B. 64:ff9b::7f00:1 (= 127.0.0.1) gesperrt ist, öffentliche Ziele über NAT64 aber gehen.
+ */
+function embeddedIPv4(address: string): string | null {
+	const w = ipv6Words(address);
+	const quad = (hi: number, lo: number) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+	if (w[0] === 0x64 && w[1] === 0xff9b && w.slice(2, 6).every((x) => x === 0)) return quad(w[6], w[7]);
+	if (w[0] === 0x2002) return quad(w[1], w[2]);
+	return null;
+}
+
+function blockedAddress(address: string) {
+	if (!net.isIPv6(address)) return blocked.check(address, 'ipv4');
+	const v4 = embeddedIPv4(address);
+	return v4 ? blocked.check(v4, 'ipv4') : blocked.check(address.split('%')[0], 'ipv6');
+}
 
 /** Nur für lokale Tests (Testseite auf localhost); in Produktion nie setzen. */
 const allowPrivate = process.env.WEBIMPORT_ALLOW_PRIVATE === '1';
@@ -47,12 +91,12 @@ export class ImportError extends Error {}
 
 /** Für Tests: ist die Adresse für den Import erlaubt? */
 export function isPublicAddress(address: string) {
-	return !blocked.check(address, net.isIPv6(address) ? 'ipv6' : 'ipv4');
+	return !blockedAddress(address);
 }
 
 function isBlocked(address: string) {
 	if (allowPrivate) return false;
-	return blocked.check(address, net.isIPv6(address) ? 'ipv6' : 'ipv4');
+	return blockedAddress(address);
 }
 
 /**

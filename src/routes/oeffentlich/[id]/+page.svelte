@@ -3,6 +3,7 @@
 	import { formatQty as fmtQty, unitLabel as unitName } from '#lib/units.ts';
 	import { unitLang } from '#lib/languages.ts';
 	import type { Ingredient } from '#lib/recipe.ts';
+	import WakeLockButton from '#lib/components/WakeLockButton.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -84,7 +85,10 @@
 		{/if}
 		{#if r.steps.length}
 			<section class="steps">
-				<h2>{t('recipe.steps')}</h2>
+				<div class="steps-head">
+					<h2>{t('recipe.steps')}</h2>
+					<WakeLockButton />
+				</div>
 				<ol>
 					{#each r.steps as s, si (si)}<li>{s.text}</li>{/each}
 				</ol>
@@ -177,6 +181,21 @@
 		white-space: nowrap;
 		text-align: right;
 		font-weight: 600;
+	}
+	.steps-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin: 1rem 0 0.5rem;
+	}
+	.steps-head h2 {
+		margin: 0;
+	}
+	/* Knopf ist höher als die Überschrift – nicht die Zeile aufblähen, sonst steht „Zubereitung“ tiefer als „Zutaten“ */
+	.steps-head :global(.awake) {
+		margin-block: -0.35rem;
 	}
 	ol {
 		padding-left: 1.3rem;

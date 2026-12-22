@@ -43,7 +43,7 @@ function stemWord(w: string) {
 	return w;
 }
 
-function stem(s: string) {
+export function stem(s: string) {
 	return normalize(s).split(' ').filter(Boolean).map(stemWord).join(' ');
 }
 
@@ -139,3 +139,6 @@ function isStaple(staple: string, ingredient: string) {
 	const s = normalize(staple);
 	return words(ingredient).some((w) => w.raw === s || w.stem === stemWord(s) || (w.raw.endsWith(s) && w.raw.length > s.length + 2));
 }
+
+/** Gehört die Zutat zu den Grundzutaten, die man meist im Haus hat? */
+export const isPantry = (ingredient: string) => STAPLES.some((s) => isStaple(s, ingredient));

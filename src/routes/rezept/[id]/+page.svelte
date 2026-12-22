@@ -16,6 +16,7 @@
 	import type { Ingredient } from '#lib/recipe.ts';
 	import { formatQty as fmtQty, toMetric, unitLabel as unitName, type UnitSystem } from '#lib/units.ts';
 	import { langLabel, unitLang } from '#lib/languages.ts';
+	import { addDays, dayDate, today } from '#lib/plan.ts';
 	import type { Snapshot } from '@sveltejs/kit';
 	import type { PageProps } from './$types';
 
@@ -70,6 +71,12 @@
 		return `/rezept/${r.id}/pdf${qs ? `?${qs}` : ''}`;
 	});
 	let shareBusy = $state(false);
+
+	// Einplanen: die nächsten zwei Wochen ab heute (Ortszeit des Browsers)
+	let planning = $state(false);
+	const planDays = $derived(planning ? Array.from({ length: 14 }, (_, i) => addDays(today(), i)) : []);
+	const planDayLabel = (day: string) =>
+		dayDate(day).toLocaleDateString(uiLocale(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 	let shareError = $state('');
 	async function sharePdf() {
 		shareBusy = true;
@@ -432,6 +439,11 @@
 				{#if hasDurations && (r.status === 'ready' || r.status === 'review')}
 					<a class="button small" href="/rezept/{r.id}/backen"><span aria-hidden="true">🍞</span>{t('bake.bake')}</a>
 				{/if}
+				{#if r.status === 'ready' || r.status === 'review'}
+					<button type="button" class="small" aria-expanded={planning} onclick={() => (planning = !planning)}>
+						<span aria-hidden="true">📅</span>{t('plan.schedule')}
+					</button>
+				{/if}
 				{#if techie.on}
 					<button type="button" class="small techie-toggle" aria-pressed={asTable} onclick={() => (asTable = !asTable)}>
 						<Icon name="grid" size={18} />{t('recipe.table')}
@@ -439,6 +451,19 @@
 				{/if}
 				{#if shareError}<span class="error" role="alert">{shareError}</span>{/if}
 			</div>
+			{#if planning}
+				<form method="POST" action="/wochenplan?/add" class="plan-form">
+					<input type="hidden" name="recipe" value={r.id} />
+					<input type="hidden" name="go" value="1" />
+					<label>
+						{t('plan.scheduleLabel')}
+						<select name="day">
+							{#each planDays as day (day)}<option value={day}>{planDayLabel(day)}</option>{/each}
+						</select>
+					</label>
+					<button class="small primary">{t('plan.schedule')}</button>
+				</form>
+			{/if}
 			{#if data.baked}
 				<p class="baked muted"><a href="/backen?rezept={r.id}">{t('bake.bakedTimes', data.baked)}</a></p>
 			{/if}
@@ -740,6 +765,17 @@
 	.baked {
 		margin: 0.5rem 0 0;
 		font-size: 0.9rem;
+	}
+	.plan-form {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: 0.5rem;
+		margin: 0 0 0.5rem;
+	}
+	.plan-form label {
+		display: grid;
+		gap: 0.25rem;
 	}
 	.share .error {
 		margin: 0;

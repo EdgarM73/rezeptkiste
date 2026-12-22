@@ -1,5 +1,6 @@
 import { COURSES, type Course } from '#lib/course.ts';
 import { runningBakes } from '#lib/server/bakes.ts';
+import { featureEnabled } from '#lib/server/features.ts';
 import { filterOptions, listRecipes, type RecipeFilter } from '#lib/server/recipes.ts';
 import type { PageServerLoad } from './$types';
 
@@ -19,6 +20,6 @@ export const load: PageServerLoad = ({ url, locals }) => {
 		filter,
 		recipes: listRecipes({ ...filter, lang: locals.user?.lang, uiLang: locals.uiLang }),
 		options: filterOptions(),
-		bakes: locals.user ? runningBakes(locals.user.id) : []
+		bakes: locals.user && featureEnabled('backen') ? runningBakes(locals.user.id) : []
 	};
 };

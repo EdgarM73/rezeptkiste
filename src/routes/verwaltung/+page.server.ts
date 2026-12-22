@@ -1,6 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { publicEnabled, publicPhotoMode } from '#lib/server/public.ts';
 import { proxyWithoutAddressHeader } from '#lib/server/session.ts';
+import { featureEnabled } from '#lib/server/features.ts';
 import {
 	createInvite,
 	getAccount,
@@ -61,6 +62,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		classifying: classifyRunning(),
 		classifyError: lastClassifyError(),
 		about: await aboutInstallation(),
+		mealieFeature: featureEnabled('mealie'),
 		mealie: config.mealie
 			? { host: new URL(config.mealie.url).host, running: mealieRunning(), last: lastMealieRun() }
 			: null

@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { randomInt } from 'node:crypto';
 import { diceCandidates, randomCards, type DiceCard } from '#lib/server/recipes.ts';
 import type { RequestHandler } from './$types';
+import { requireFeature } from '#lib/server/features.ts';
 
 const REEL = 12;
 
@@ -19,6 +20,7 @@ function shuffle<T>(list: T[]): T[] {
  * ?veg=1 nur vegetarisch, ?schnell=1 höchstens 30 Min., ?ohne=1,2,3 kürzlich gezogene (zählen nur, solange noch etwas übrig bleibt).
  */
 export const GET: RequestHandler = ({ url, locals }) => {
+	requireFeature('wuerfeln');
 	const lang = locals.user?.lang;
 	const pool = diceCandidates({ vegetarian: url.searchParams.get('veg') === '1', quick: url.searchParams.get('schnell') === '1', lang });
 	if (!pool.length) return json({ count: 0, winner: null, reel: [] });

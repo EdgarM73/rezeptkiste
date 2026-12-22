@@ -18,7 +18,8 @@
 	});
 
 	const visible = (f: SettingField) => !f.when || f.when.is.includes(vals[f.when.key] ?? '');
-	let all = $derived(settingSections(uiLang()));
+	// Abschnitte ausgeschalteter Funktionen ausblenden (auch in der Ersteinrichtung)
+	let all = $derived(settingSections(uiLang()).filter((x) => !data.hiddenSections.includes(x.id)));
 	let total = $derived(all.length);
 	let sections = $derived(data.step === null ? all : all.slice(data.step, data.step + 1));
 	const stepUrl = (n: number) => `/verwaltung/einstellungen?einrichtung=1&schritt=${n}`;

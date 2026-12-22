@@ -232,7 +232,7 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 	`,
 	// 12: Sprache der Oberfläche pro Person (de/en; NULL = Standard der Installation)
 	`ALTER TABLE persons ADD COLUMN ui_lang TEXT;`,
-	// 13: Wochenplan und Einkaufslisten – gemeinsamer Plan des Haushalts, bis zu 6 Rezepte pro Tag (day = 'YYYY-MM-DD').
+	// 13: Wochenplan – gemeinsamer Plan des Haushalts, bis zu 6 Rezepte pro Tag (day = 'YYYY-MM-DD').
 	// servings NULL = Portionen wie im Rezept. Gelöschte Rezepte verschwinden aus dem Plan.
 	`
 	CREATE TABLE plan_entries (
@@ -245,24 +245,6 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 		created_at TEXT NOT NULL DEFAULT (datetime('now'))
 	);
 	CREATE INDEX plan_entries_day ON plan_entries(day, position);
-	-- Einkaufslisten: aus dem Wochenplan gespeichert (was zu Hause fehlt), beim Einkaufen abhaken
-	CREATE TABLE shopping_lists (
-		id INTEGER PRIMARY KEY,
-		title TEXT NOT NULL,
-		from_day TEXT,
-		to_day TEXT,
-		created_by_id INTEGER REFERENCES persons(id),
-		created_at TEXT NOT NULL DEFAULT (datetime('now'))
-	);
-	CREATE TABLE shopping_items (
-		id INTEGER PRIMARY KEY,
-		list_id INTEGER NOT NULL REFERENCES shopping_lists(id) ON DELETE CASCADE,
-		position INTEGER NOT NULL DEFAULT 0,
-		text TEXT NOT NULL,
-		note TEXT,
-		done INTEGER NOT NULL DEFAULT 0
-	);
-	CREATE INDEX shopping_items_list ON shopping_items(list_id, position);
 	`
 ];
 

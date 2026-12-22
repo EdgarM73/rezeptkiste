@@ -170,7 +170,7 @@ function checkDb(file: string) {
 			(version >= 10 && !hasColumn(d, 'persons', 'lang')) ||
 			(version >= 11 && !hasTable(d, 'bakes')) ||
 			(version >= 12 && !hasColumn(d, 'persons', 'ui_lang')) ||
-			(version >= 13 && !(hasTable(d, 'plan_entries') && hasTable(d, 'shopping_lists')))
+			(version >= 13 && !hasTable(d, 'plan_entries'))
 		) {
 			throw new BackupError('Das Backup stammt aus einer anderen Variante der Rezeptkiste und passt nicht zu dieser Datenbank-Version.');
 		}

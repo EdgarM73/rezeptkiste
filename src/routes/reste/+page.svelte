@@ -1,39 +1,38 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/t.ts';
 	import Placeholder from '#lib/components/Placeholder.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 </script>
 
-<svelte:head><title>Restekiste · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{t('home.leftovers')} · Rezeptkiste</title></svelte:head>
 
-<h1>Restekiste</h1>
-<p class="muted intro">Was ist noch da? Die Rezeptkiste sucht passende Rezepte aus eurer Sammlung.</p>
+<h1>{t('home.leftovers')}</h1>
+<p class="muted intro">{t('left.intro')}</p>
 
 <form class="card ask" data-sveltekit-reset="false" data-sveltekit-replacestate>
 	<label>
-		Ich habe noch …
+		{t('left.have')}
 		<input
 			name="z"
 			value={data.text}
-			placeholder="z. B. Eier, Zucchini, Reste Sahne"
+			placeholder={t('left.placeholder')}
 			autocomplete="off"
 			enterkeyhint="search"
 		/>
 	</label>
 	<label class="check">
 		<input type="checkbox" name="basis" value="1" checked={data.assumeStaples} onchange={(e) => e.currentTarget.form?.requestSubmit()} />
-		<span>Grundzutaten sind da <small class="muted">({data.staples.join(', ')})</small></span>
+		<span>{t('left.staples')} <small class="muted">({t('left.staplesList', data.staples.join(', '))})</small></span>
 	</label>
-	<button class="primary">Rezepte finden</button>
+	<button class="primary">{t('left.find')}</button>
 </form>
 
 {#if data.have.length}
 	{#if data.matches.length}
 		<p class="muted">
-			{data.matches.length}
-			{data.matches.length === 1 ? 'Rezept passt' : 'Rezepte passen'} zu
-			{data.have.join(', ')} – die besten zuerst.
+			{t('left.matches', data.matches.length, data.have.join(', '))}
 		</p>
 		<ul class="results">
 			{#each data.matches as m (m.id)}
@@ -48,21 +47,21 @@
 							<strong>{m.title}</strong>
 							<p class="have">✓ {m.have.join(', ')}</p>
 							{#if m.missing.length}
-								<p class="missing">Fehlt: {m.missing.join(', ')}</p>
+								<p class="missing">{t('left.missing', m.missing.join(', '))}</p>
 							{:else}
-								<p class="all">Alles da!</p>
+								<p class="all">{t('left.all')}</p>
 							{/if}
-							{#if m.staples.length}<p class="muted pantry">Aus dem Vorrat: {m.staples.join(', ')}</p>{/if}
+							{#if m.staples.length}<p class="muted pantry">{t('left.pantry', m.staples.join(', '))}</p>{/if}
 						</div>
 					</a>
 				</li>
 			{/each}
 		</ul>
 	{:else}
-		<p class="card">Kein Rezept in der Kiste verwendet {data.have.join(', ')}. Vielleicht anders geschrieben?</p>
+		<p class="card">{t('left.none', data.have.join(', '))}</p>
 	{/if}
 {:else if data.total === 0}
-	<p class="muted">Noch keine Rezepte in der Kiste.</p>
+	<p class="muted">{t('left.empty')}</p>
 {/if}
 
 <style>

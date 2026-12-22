@@ -1,7 +1,10 @@
 <script lang="ts">
+	import { t, uiLang } from '#lib/i18n/t.ts';
+	import { msg } from '#lib/i18n/messages.ts';
+	import { settingSections } from '#lib/i18n/settings.ts';
 	import { enhance } from '$app/forms';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
-	import { SETTING_SECTIONS, type SettingField } from '#lib/settings-schema.ts';
+	import type { SettingField } from '#lib/settings-schema.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -15,48 +18,47 @@
 	});
 
 	const visible = (f: SettingField) => !f.when || f.when.is.includes(vals[f.when.key] ?? '');
-	const total = SETTING_SECTIONS.length;
-	let sections = $derived(data.step === null ? SETTING_SECTIONS : SETTING_SECTIONS.slice(data.step, data.step + 1));
+	let all = $derived(settingSections(uiLang()));
+	let total = $derived(all.length);
+	let sections = $derived(data.step === null ? all : all.slice(data.step, data.step + 1));
 	const stepUrl = (n: number) => `/verwaltung/einstellungen?einrichtung=1&schritt=${n}`;
 </script>
 
-<svelte:head><title>{data.step === null ? 'Einstellungen' : 'Einrichtung'} · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{data.step === null ? t('admin.settings') : t('set.setup')} · Rezeptkiste</title></svelte:head>
 
 {#if data.step === null}
-	<a class="back" href="/verwaltung">‹ Verwaltung</a>
-	<h1>Einstellungen</h1>
+	<a class="back" href="/verwaltung">‹ {t('nav.admin')}</a>
+	<h1>{t('admin.settings')}</h1>
 	<p class="muted">
-		Hier gespeicherte Werte gehen den Umgebungsvariablen vor. „Zurücksetzen“ entfernt den Wert hier wieder – dann gilt die
-		Konfiguration bzw. der Standard. Änderungen wirken sofort, ohne Neustart.
+		{t('set.intro')}
 	</p>
 {:else if data.step < total}
-	<p class="steps muted">Einrichtung · Schritt {data.step + 1} von {total}</p>
+	<p class="steps muted">{t('set.step', data.step + 1, total)}</p>
 	{#if data.step === 0}
 		<div class="notice welcome">
-			<strong>Willkommen, dein Admin-Konto ist angelegt!</strong>
-			Jetzt ein paar Einstellungen – jeden Schritt kannst du überspringen und später unter
-			<em>Verwaltung → Einstellungen</em> ändern.
+			<strong>{t('set.welcome')}</strong>
+			{t('set.welcomeText')}
+			<em>{t('set.welcomePath')}</em>{t('set.welcomeAfter')}
 		</div>
 	{/if}
 {/if}
 
 {#if data.safeMode}
 	<p class="error" role="alert">
-		<strong>Notfallmodus (SETTINGS_SAFE_MODE):</strong> Werte von hier werden gerade ignoriert, es gelten nur die
-		Umgebungsvariablen. Zum Beenden die Variable entfernen und neu starten.
+		<strong>{t('set.safeMode')}</strong> {t('set.safeModeText')}
 	</p>
 {/if}
 
 {#if data.step !== null && data.step >= total}
 	<section class="card stack done">
-		<h1>Fertig eingerichtet</h1>
-		<p>Die Rezeptkiste ist bereit. Als Nächstes:</p>
+		<h1>{t('set.done')}</h1>
+		<p>{t('set.ready')}</p>
 		<ul>
-			<li><a href="/neu">Erstes Rezept anlegen</a> – Foto, PDF, Webseite oder von Hand</li>
-			<li><a href="/einladen">Familienmitglieder einladen</a></li>
-			<li><a href="/verwaltung/einstellungen">Alle Einstellungen</a> jederzeit ändern</li>
+			<li><a href="/neu">{t('set.firstRecipe')}</a> {t('set.firstRecipeHow')}</li>
+			<li><a href="/einladen">{t('set.inviteFamily')}</a></li>
+			<li><a href="/verwaltung/einstellungen">{t('set.allSettings')}</a> {t('set.anytime')}</li>
 		</ul>
-		<a class="button primary" href="/?willkommen=1">Zur Rezeptkiste</a>
+		<a class="button primary" href="/?willkommen=1">{t('set.toApp')}</a>
 	</section>
 {/if}
 
@@ -66,10 +68,10 @@
 		<p class="intro">{s.intro}</p>
 		{#if s.id === 'pocketid'}
 			<p class="callback">
-				Rückruf-Adresse für den Anbieter:<br /><code>{data.callbackUrl}</code>
+				{t('set.callback')}<br /><code>{data.callbackUrl}</code>
 			</p>
 			{#if data.fields.OIDC_ISSUER.set && data.fields.OIDC_CLIENT_ID.set && !data.linked}
-				<p class="muted">Dein Konto ist noch nicht verknüpft: <a href="/profil">Mein Profil → mit dem Anbieter verknüpfen</a>.</p>
+				<p class="muted">{t('set.notLinked')} <a href="/profil">{t('set.linkPath')}</a>.</p>
 			{/if}
 		{/if}
 
@@ -112,7 +114,7 @@
 									id="f-{f.key}"
 									name={f.key}
 									autocomplete="new-password"
-									placeholder={st.set ? 'gesetzt – leer lassen zum Behalten' : ''}
+									placeholder={st.set ? t('set.keep') : ''}
 								/>
 							{:else}
 								<input
@@ -130,34 +132,34 @@
 							<a class="ext" href={f.link.href} target="_blank" rel="noopener noreferrer">{f.link.label} ↗</a>
 						{/if}
 						<small class="source">
-							{#if (f.type === 'secret' || f.type === 'password') && st.set}<span class="badge">gesetzt</span>{/if}
+							{#if (f.type === 'secret' || f.type === 'password') && st.set}<span class="badge">{t('set.set')}</span>{/if}
 							{#if st.source === 'verwaltung'}
-								hier gespeichert ·
+								{t('set.savedHere')} ·
 								<button class="link underline" formaction="?/reset" name="reset" value={f.key}>
-									{st.envSet ? 'auf Konfiguration zurücksetzen' : 'zurücksetzen'}
+									{st.envSet ? t('set.resetToEnv') : t('set.reset')}
 								</button>
 							{:else if st.source === 'konfiguration'}
-								aus der Konfiguration (Umgebungsvariable {f.key})
+								{t('set.fromEnv', f.key)}
 							{/if}
 							{#if (f.type === 'secret' || f.type === 'password') && st.set}
-								<label class="clear"><input type="checkbox" name="{f.key}__clear" value="1" /> entfernen</label>
+								<label class="clear"><input type="checkbox" name="{f.key}__clear" value="1" /> {t('set.remove')}</label>
 							{/if}
 						</small>
 					</div>
 				{/each}
 			</div>
 			{#if form?.section === s.id}
-				{#if form.error}<p class="error" role="alert">{form.error}</p>{/if}
-				{#if 'saved' in form}<p class="ok" role="status">{form.saved ? 'Gespeichert.' : 'Nichts geändert.'}</p>{/if}
-				{#if 'reset' in form}<p class="ok" role="status">„{form.reset}“ zurückgesetzt.</p>{/if}
+				{#if form.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
+				{#if 'saved' in form}<p class="ok" role="status">{form.saved ? t('set.saved') : t('set.unchanged')}</p>{/if}
+				{#if 'reset' in form}<p class="ok" role="status">{t('set.wasReset', form.reset ?? '')}</p>{/if}
 			{/if}
 			<div class="actions">
 				{#if data.step === null}
-					<button class="primary">Speichern</button>
+					<button class="primary">{t('common.save')}</button>
 				{:else}
-					{#if data.step > 0}<a class="button" href={stepUrl(data.step - 1)}>Zurück</a>{/if}
-					<a class="button" href={stepUrl(data.step + 1)}>Überspringen</a>
-					<button class="primary">Speichern und weiter</button>
+					{#if data.step > 0}<a class="button" href={stepUrl(data.step - 1)}>{t('common.back')}</a>{/if}
+					<a class="button" href={stepUrl(data.step + 1)}>{t('set.skip')}</a>
+					<button class="primary">{t('set.saveNext')}</button>
 				{/if}
 			</div>
 		</form>

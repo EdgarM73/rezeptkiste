@@ -3,6 +3,8 @@ declare global {
 	const __APP_VERSION__: string;
 	namespace App {
 		interface Locals {
+			/** Sprache der Oberfläche für diese Anfrage (Profil, sonst Standard der Installation) */
+			uiLang: import('#lib/i18n/index.ts').UiLang;
 			user: {
 				id: number;
 				name: string;
@@ -16,6 +18,8 @@ declare global {
 				lang: string;
 				/** selbst gewählt? null = Standard */
 				langChoice: string | null;
+				/** Sprache der Oberfläche selbst gewählt? null = Standard */
+				uiLangChoice: import('#lib/i18n/index.ts').UiLang | null;
 			} | null;
 		}
 	}

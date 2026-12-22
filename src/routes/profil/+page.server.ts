@@ -1,3 +1,5 @@
+import { isUiLang, translator } from '#lib/i18n/index.ts';
+import { msg } from '#lib/i18n/messages.ts';
 import { fail } from '@sveltejs/kit';
 import {
 	bumpSessions,
@@ -8,6 +10,7 @@ import {
 	renameAccount,
 	setAppearance,
 	setLanguage,
+	setUiLanguage,
 	setPassword,
 	unlinkOidc,
 	verifyPassword,
@@ -37,7 +40,8 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		created: me.created_at,
 		recipeCount: n,
 		minPassword: MIN_PASSWORD,
-		languages: config.recipeLanguages.map((code) => ({ code, label: langLabel(code) }))
+		languages: config.recipeLanguages.map((code) => ({ code, label: langLabel(code) })),
+		uiDefault: config.uiLanguage
 	};
 };
 
@@ -46,40 +50,48 @@ export const actions: Actions = {
 		const f = await request.formData();
 		const theme = f.get('theme');
 		const mode = f.get('mode');
-		if (!isTheme(theme) || !isColorMode(mode)) return fail(400, { appearanceError: 'Unbekannte Auswahl.' });
+		if (!isTheme(theme) || !isColorMode(mode)) return fail(400, { appearanceError: translator(locals.uiLang)('common.unknownChoice') });
 		setAppearance(locals.user!.id, theme, mode);
 		return { appearanceOk: true };
 	},
 	language: async ({ request, locals }) => {
-		const v = String((await request.formData()).get('lang') ?? '');
-		if (v !== '' && !config.recipeLanguages.includes(v as never)) return fail(400, { langError: 'Diese Sprache ist nicht eingestellt.' });
-		setLanguage(locals.user!.id, v || null);
+		const f = await request.formData();
+		const ui = String(f.get('ui') ?? '');
+		if (ui !== '' && !isUiLang(ui)) return fail(400, { langError: translator(locals.uiLang)('common.unknownChoice') });
+		// Rezeptsprache nur, wenn es mehrere gibt (sonst fehlt das Feld)
+		if (f.has('lang')) {
+			const v = String(f.get('lang') ?? '');
+			if (v !== '' && !config.recipeLanguages.includes(v as never)) return fail(400, { langError: translator(locals.uiLang)('profile.langNotSet') });
+			setLanguage(locals.user!.id, v || null);
+		}
+		setUiLanguage(locals.user!.id, isUiLang(ui) ? ui : null);
 		return { langOk: true };
 	},
 	name: async ({ request, locals }) => {
 		const name = String((await request.formData()).get('name') ?? '');
 		const error = renameAccount(locals.user!.id, name);
-		if (error) return fail(400, { nameError: error });
+		if (error) return fail(400, { nameError: msg(locals.uiLang, error) });
 		return { nameOk: true };
 	},
 	password: async ({ request, locals, cookies, url }) => {
-		if (oidcOnly()) return fail(400, { pwError: 'Passwörter sind abgeschaltet – Anmelden geht nur über den Anbieter.' });
+		const t = translator(locals.uiLang);
+		if (oidcOnly()) return fail(400, { pwError: t('profile.passwordsOff') });
 		const form = await request.formData();
 		const me = getAccount(locals.user!.id)!;
 		if (me.password_hash) {
 			const ok = await verifyPassword(String(form.get('current') ?? ''), me.password_hash);
-			if (!ok) return fail(400, { pwError: 'Das bisherige Passwort stimmt nicht.' });
+			if (!ok) return fail(400, { pwError: t('profile.currentWrong') });
 		}
 		const problem = passwordProblem(String(form.get('password') ?? ''), String(form.get('confirm') ?? ''));
-		if (problem) return fail(400, { pwError: problem });
+		if (problem) return fail(400, { pwError: msg(locals.uiLang, problem) });
 		const updated = await setPassword(me.id, String(form.get('password')));
 		keepThisDevice(updated, cookies, url);
 		return { pwOk: true, nowAdmin: updated.role === 'admin' && me.role !== 'admin' };
 	},
 	unlinkOidc: ({ locals }) => {
-		if (oidcOnly()) return fail(400, { oidcError: 'Die Verknüpfung ist der einzige Zugang und lässt sich nicht lösen.' });
+		if (oidcOnly()) return fail(400, { oidcError: translator(locals.uiLang)('profile.unlinkOnly') });
 		const problem = unlinkOidc(locals.user!.id);
-		if (problem) return fail(400, { oidcError: problem });
+		if (problem) return fail(400, { oidcError: msg(locals.uiLang, problem) });
 		return { oidcUnlinked: true };
 	},
 	others: ({ locals, cookies, url }) => {

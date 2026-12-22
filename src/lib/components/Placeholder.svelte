@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { COURSE_LABEL, type Course } from '#lib/course.ts';
+	import type { Course } from '#lib/course.ts';
+	import { courseName } from '#lib/i18n/t.ts';
 	import Icon, { type IconName } from './Icon.svelte';
 
 	/** Ersatzbild für Rezepte ohne Foto: Icon nach Gang, damit die Liste nicht aus lauter gleichen Kacheln besteht. */
@@ -19,7 +20,7 @@
 
 <div class="placeholder" class:compact aria-hidden="true">
 	<span class="disc"><Icon name={course ? ICON[course] : 'plate'} size={compact ? 26 : 38} /></span>
-	{#if course && !compact}<span class="label">{COURSE_LABEL[course]}</span>{/if}
+	{#if course && !compact}<span class="label">{courseName(course)}</span>{/if}
 </div>
 
 <style>

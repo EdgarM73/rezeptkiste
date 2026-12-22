@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/t.ts';
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import Icon from './Icon.svelte';
 
@@ -21,9 +22,9 @@
 	<button
 		type="button"
 		class="toggle"
-		aria-label={shown ? 'Passwort verbergen' : 'Passwort anzeigen'}
+		aria-label={shown ? t('pw.hide') : t('pw.show')}
 		aria-pressed={shown}
-		title={shown ? 'Passwort verbergen' : 'Passwort anzeigen'}
+		title={shown ? t('pw.hide') : t('pw.show')}
 		onclick={() => (shown = !shown)}
 	>
 		<Icon name={shown ? 'eye-off' : 'eye'} size={20} />

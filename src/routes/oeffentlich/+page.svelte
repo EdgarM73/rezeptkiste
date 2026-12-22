@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { COURSE_LABEL } from '#lib/course.ts';
+	import { t, courseName } from '#lib/i18n/t.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -14,35 +14,35 @@
 	let withPhotos = $derived(data.recipes.some((r) => r.photo));
 </script>
 
-<svelte:head><title>Alle Rezepte · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{t('recipe.all')} · Rezeptkiste</title></svelte:head>
 
-<h1>Alle Rezepte</h1>
+<h1>{t('recipe.all')}</h1>
 
 <form method="GET" class="search" role="search">
 	{#if data.course}<input type="hidden" name="gang" value={data.course} />{/if}
-	<input type="search" name="q" value={data.q} placeholder="Rezept oder Zutat suchen" aria-label="Suchen" />
-	<button>Suchen</button>
+	<input type="search" name="q" value={data.q} placeholder={t('pub.searchPlaceholder')} aria-label={t('pub.search')} />
+	<button>{t('pub.search')}</button>
 </form>
 
 {#if data.courses.length > 1}
-	<nav class="courses" aria-label="Gang">
-		<a href={link(null)} class:on={!data.course}>Alle</a>
+	<nav class="courses" aria-label={t('home.course')}>
+		<a href={link(null)} class:on={!data.course}>{t('pub.all')}</a>
 		{#each data.courses as c (c)}
-			<a href={link(c)} class:on={data.course === c}>{COURSE_LABEL[c]}</a>
+			<a href={link(c)} class:on={data.course === c}>{courseName(c)}</a>
 		{/each}
 	</nav>
 {/if}
 
 <p class="muted">
 	{#if data.q || data.course}
-		{data.recipes.length} von {data.total} Rezepten · <a href="/oeffentlich">alle zeigen</a>
+		{t('pub.xOfY', data.recipes.length, data.total)} · <a href="/oeffentlich">{t('pub.showAll')}</a>
 	{:else}
-		{data.total} Rezepte
+		{t('pub.total', data.total)}
 	{/if}
 </p>
 
 {#if data.recipes.length === 0}
-	<p>Keine passenden Rezepte gefunden.</p>
+	<p>{t('home.noneFound')}</p>
 {:else}
 	<ul class="list" class:photos={withPhotos}>
 		{#each data.recipes as r (r.id)}
@@ -58,7 +58,7 @@
 					<span class="text">
 						<strong>{r.title}</strong>
 						<small class="muted">
-							{[r.course ? COURSE_LABEL[r.course] : null, r.origin ? `von ${r.origin}` : null].filter(Boolean).join(' · ')}
+							{[r.course ? courseName(r.course) : null, r.origin ? t('common.from', r.origin) : null].filter(Boolean).join(' · ')}
 						</small>
 					</span>
 				</a>

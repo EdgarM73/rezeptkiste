@@ -1,11 +1,12 @@
 <script lang="ts">
+	import { t, tagName, courseName, uiLang, uiLocale } from '#lib/i18n/t.ts';
+	import { msg } from '#lib/i18n/messages.ts';
 	import { enhance } from '$app/forms';
 	import { afterNavigate, goto, invalidateAll, onNavigate } from '$app/navigation';
 	import { untrack } from 'svelte';
 	import { isEditable, listUrl, neighborsFromList, setSwipeDirection, type Neighbor } from '#lib/browse.ts';
 	import { findDurations } from '#lib/duration.ts';
 	import { fetchPdf, shareOrDownload } from '#lib/pdf-share.ts';
-	import { COURSE_LABEL } from '#lib/course.ts';
 	import { TAG_GROUPS, tagGroup } from '#lib/tags.ts';
 	import { formatClock, isRinging, remaining, startTimer, stopTimer, timerFor } from '#lib/timers.svelte.ts';
 	import Icon from '#lib/components/Icon.svelte';
@@ -14,7 +15,7 @@
 	import { techie } from '#lib/techie.svelte.ts';
 	import type { Ingredient } from '#lib/recipe.ts';
 	import { formatQty as fmtQty, toMetric, unitLabel as unitName, type UnitSystem } from '#lib/units.ts';
-	import { langLabel, langNameDe, unitLang } from '#lib/languages.ts';
+	import { langLabel, unitLang } from '#lib/languages.ts';
 	import type { Snapshot } from '@sveltejs/kit';
 	import type { PageProps } from './$types';
 
@@ -76,7 +77,7 @@
 		try {
 			await shareOrDownload(await fetchPdf(pdfHref, r.title), r.title);
 		} catch {
-			shareError = 'Das PDF konnte nicht erstellt werden.';
+			shareError = t('recipe.pdfError');
 		} finally {
 			shareBusy = false;
 		}
@@ -92,7 +93,7 @@
 
 	function minutes(m: number | null) {
 		if (!m) return null;
-		return m >= 60 ? `${Math.floor(m / 60)} Std.${m % 60 ? ` ${m % 60} Min.` : ''}` : `${m} Min.`;
+		return t('time.minutes', m);
 	}
 
 	// --- Zurück zur Übersicht. Kam man aus der Liste, geht es per Verlauf zurück (dann stimmt auch die
@@ -283,10 +284,10 @@
 	});
 </script>
 
-<svelte:head><title>{r.title || 'Rezept'} · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{r.title || t('recipe.recipe')} · Rezeptkiste</title></svelte:head>
 <svelte:window onkeydown={onKey} />
 
-<a class="back" href={backHref} onclick={back}><Icon name="chevron-left" size={20} />Alle Rezepte</a>
+<a class="back" href={backHref} onclick={back}><Icon name="chevron-left" size={20} />{t('recipe.all')}</a>
 
 <!-- svelte-ignore a11y_no_static_element_interactions (Wischen ist nur eine Abkürzung – sonst Pfeiltasten oder die Links unten) -->
 <div
@@ -301,46 +302,45 @@
 {#if r.status === 'processing'}
 	<div class="card center">
 		<div class="spinner" aria-hidden="true"></div>
-		<h2>{r.source_url && !r.photos.length ? 'Rezept wird übernommen …' : 'Rezept wird erkannt …'}</h2>
-		{#if r.source_url}<p class="muted">von <a href={r.source_url} target="_blank" rel="noopener noreferrer">{host(r.source_url)}</a></p>{/if}
-		<p class="muted">Das dauert meist unter einer Minute. Du kannst die Seite verlassen – das Rezept erscheint dann in der Liste.</p>
+		<h2>{r.source_url && !r.photos.length ? t('recipe.importing') : t('recipe.recognising')}</h2>
+		{#if r.source_url}<p class="muted">{t('recipe.fromSite')} <a href={r.source_url} target="_blank" rel="noopener noreferrer">{host(r.source_url)}</a></p>{/if}
+		<p class="muted">{t('recipe.wait')}</p>
 		<Photos photos={r.photos} />
 	</div>
 {:else if r.status === 'error'}
 	<div class="card stack">
-		<h2>Das hat nicht geklappt</h2>
+		<h2>{t('recipe.failed')}</h2>
 		<p class="error">{r.error}</p>
 		{#if r.photos.length}<Photos photos={r.photos} />{/if}
 		{#if !r.photos.length && r.source_url}
 			<div class="paste stack">
-				<h3>Rezepttext selbst einfügen</h3>
+				<h3>{t('recipe.pasteTitle')}</h3>
 				<p class="muted">
-					<a href={r.source_url} target="_blank" rel="noopener noreferrer">Seite öffnen</a>, Zutaten und Zubereitung
-					markieren, kopieren und hier einfügen. Der Link bleibt als Quelle erhalten.
+					<a href={r.source_url} target="_blank" rel="noopener noreferrer">{t('recipe.openPage')}</a>{t('recipe.pasteHint')}
 				</p>
 				<form method="POST" action="?/paste" class="stack">
 					<label>
-						Rezepttext
-						<textarea name="text" rows="8" placeholder="Zutaten … Zubereitung …" value={form?.pasted ?? ''}></textarea>
+						{t('recipe.text')}
+						<textarea name="text" rows="8" placeholder={t('recipe.textPlaceholder')} value={form?.pasted ?? ''}></textarea>
 					</label>
-					{#if form?.pasteError}<p class="error" role="alert">{form.pasteError}</p>{/if}
-					<button class="primary">Rezept aus Text übernehmen</button>
+					{#if form?.pasteError}<p class="error" role="alert">{msg(uiLang(), form.pasteError)}</p>{/if}
+					<button class="primary">{t('recipe.fromText')}</button>
 				</form>
 			</div>
 		{/if}
 		<div class="buttons">
 			{#if data.canRetry}
-				<form method="POST" action="?/retry"><button class:primary={!!r.photos.length || !r.source_url}>Erneut versuchen</button></form>
+				<form method="POST" action="?/retry"><button class:primary={!!r.photos.length || !r.source_url}>{t('recipe.retry')}</button></form>
 			{/if}
-			<a class="button" href="/rezept/{r.id}/bearbeiten">Von Hand eintragen</a>
-			<form method="POST" action="?/delete" class="push" onsubmit={(e) => !confirm('Wirklich löschen?') && e.preventDefault()}>
-				<button class="danger">Löschen</button>
+			<a class="button" href="/rezept/{r.id}/bearbeiten">{t('recipe.manual')}</a>
+			<form method="POST" action="?/delete" class="push" onsubmit={(e) => !confirm(t('recipe.deleteConfirm')) && e.preventDefault()}>
+				<button class="danger">{t('common.delete')}</button>
 			</form>
 		</div>
 	</div>
 {:else}
 	{#if r.status === 'review'}
-		<p class="notice">Dieses Rezept wurde automatisch erkannt und noch nicht geprüft. <a href="/rezept/{r.id}/bearbeiten">Jetzt prüfen</a></p>
+		<p class="notice">{t('recipe.notReviewed')} <a href="/rezept/{r.id}/bearbeiten">{t('recipe.reviewNow')}</a></p>
 	{/if}
 
 	{#snippet dishPicker(camera: string, gallery: string)}
@@ -358,7 +358,7 @@
 				/>
 			{/each}
 			{#if dishBusy}
-				<span class="button small" aria-disabled="true">Wird hochgeladen …</span>
+				<span class="button small" aria-disabled="true">{t('recipe.uploading')}</span>
 			{:else}
 				<label for="dish-camera" class="button small">{camera}</label>
 				<label for="dish-gallery" class="button small">{gallery}</label>
@@ -369,107 +369,113 @@
 	<article>
 		{#if r.dish_photo_id}
 			<figure class="hero">
-				<img src="/foto/{r.dish_photo_id}/view" alt="Foto vom fertigen Gericht: {r.title}" />
+				<img src="/foto/{r.dish_photo_id}/view" alt={t('recipe.dishAlt', r.title)} />
 			</figure>
 		{/if}
-		{#if form?.dishError}<p class="error" role="alert">{form.dishError}</p>{/if}
+		{#if form?.dishError}<p class="error" role="alert">{msg(uiLang(), form.dishError)}</p>{/if}
 		<header>
 			<div class="title-row">
 				<h1>{r.title}</h1>
-				<a class="button small edit" href="/rezept/{r.id}/bearbeiten">Bearbeiten</a>
+				<a class="button small edit" href="/rezept/{r.id}/bearbeiten">{t('common.edit')}</a>
 			</div>
 			{#if langChoices.length > 1}
-				<nav class="langs" aria-label="Sprache des Rezepts">
+				<nav class="langs" aria-label={t('recipe.langLabel')}>
 					{#each langChoices as code (code)}
 						{#if r.languages.includes(code)}
 							<a href={langHref(code)} aria-current={code === r.lang ? 'true' : undefined} lang={code} data-sveltekit-replacestate
 								>{langLabel(code)}</a
 							>
 						{:else}
-							<span class="pending" title="Übersetzung folgt" lang={code}>{langLabel(code)}</span>
+							<span class="pending" title={t('recipe.translationPending')} lang={code}>{langLabel(code)}</span>
 						{/if}
 					{/each}
 				</nav>
 			{/if}
 			{#if r.translated_by}
 				<p class="translated muted">
-					Automatisch übersetzt aus dem Original ({langNameDe(r.original_lang)}).
-					<a href={langHref(r.original_lang)} data-sveltekit-replacestate>Original zeigen</a>
+					{t('recipe.translatedFrom', r.original_lang)}
+					<a href={langHref(r.original_lang)} data-sveltekit-replacestate>{t('recipe.showOriginal')}</a>
 				</p>
 			{:else if data.wanted !== r.lang}
 				<p class="translated muted">
-					{#if data.pendingLanguages.includes(data.wanted)}Auf {langLabel(data.wanted)} gibt es das Rezept noch nicht – die Übersetzung folgt.
-					{:else}Auf {langLabel(data.wanted)} gibt es das Rezept nicht.{/if}
-					Du siehst das Original.
+					{#if data.pendingLanguages.includes(data.wanted)}{t('recipe.notYetIn', langLabel(data.wanted))}
+					{:else}{t('recipe.notIn', langLabel(data.wanted))}{/if}
+					{t('recipe.seeingOriginal')}
 				</p>
 			{/if}
-			{#if r.origin}<p class="origin">Rezept von <a href="/?von={encodeURIComponent(r.origin)}">{r.origin}</a></p>{/if}
+			{#if r.origin}<p class="origin">{t('home.from')} <a href="/?von={encodeURIComponent(r.origin)}">{r.origin}</a></p>{/if}
 			{#if r.description}<p class="lead">{r.description}</p>{/if}
 			<p class="facts muted">
-				{#if minutes(r.prep_min)}<span>Vorbereitung {minutes(r.prep_min)}</span>{/if}
-				{#if minutes(r.cook_min)}<span>Garen {minutes(r.cook_min)}</span>{/if}
-				{#if minutes(r.rest_min)}<span>Ruhen {minutes(r.rest_min)}</span>{/if}
-				{#if r.source_text}<span>Quelle: {r.source_text}</span>{/if}
-				{#if r.source_url}<span>Quelle: <a href={r.source_url} target="_blank" rel="noopener noreferrer">{host(r.source_url)}</a></span>{/if}
+				{#if minutes(r.prep_min)}<span>{t('recipe.prep')} {minutes(r.prep_min)}</span>{/if}
+				{#if minutes(r.cook_min)}<span>{t('recipe.cook')} {minutes(r.cook_min)}</span>{/if}
+				{#if minutes(r.rest_min)}<span>{t('recipe.rest')} {minutes(r.rest_min)}</span>{/if}
+				{#if r.source_text}<span>{t('recipe.source')} {r.source_text}</span>{/if}
+				{#if r.source_url}<span>{t('recipe.source')} <a href={r.source_url} target="_blank" rel="noopener noreferrer">{host(r.source_url)}</a></span>{/if}
 			</p>
 			{#if r.course || r.tags.length}
 				<p class="tags">
-					{#if r.course}<a class="badge course" href="/?gang={r.course}">{COURSE_LABEL[r.course]}</a>{/if}
-					{#each sortedTags as t}<a class="badge" class:free={!tagGroup(t)} href="/?tag={encodeURIComponent(t)}">{t}</a>{/each}
+					{#if r.course}<a class="badge course" href="/?gang={r.course}">{courseName(r.course)}</a>{/if}
+					{#each sortedTags as tg}<a class="badge" class:free={!tagGroup(tg)} href="/?tag={encodeURIComponent(tg)}">{tagName(tg)}</a>{/each}
 				</p>
 			{/if}
 			<div class="share">
 				<button type="button" class="small" onclick={sharePdf} disabled={shareBusy}>
-					<Icon name="share" size={18} />{shareBusy ? 'PDF wird erstellt …' : 'Teilen'}
+					<Icon name="share" size={18} />{shareBusy ? t('recipe.pdfBusy') : t('recipe.share')}
 				</button>
 				<!-- eigene Ansicht statt Browser-PDF: in der installierten App gäbe es sonst keinen Weg zurück -->
-				<a class="button small" href={pdfHref.replace('/pdf', '/pdf-ansicht')}>PDF ansehen</a>
+				<a class="button small" href={pdfHref.replace('/pdf', '/pdf-ansicht')}>{t('recipe.viewPdf')}</a>
 				{#if hasDurations}
 					<button type="button" class="small timer-toggle" aria-pressed={showTimers} onclick={toggleTimers}>
 						<Icon name="timer" size={18} />Timer
 					</button>
 				{/if}
+				{#if hasDurations && (r.status === 'ready' || r.status === 'review')}
+					<a class="button small" href="/rezept/{r.id}/backen"><span aria-hidden="true">🍞</span>{t('bake.bake')}</a>
+				{/if}
 				{#if techie.on}
 					<button type="button" class="small techie-toggle" aria-pressed={asTable} onclick={() => (asTable = !asTable)}>
-						<Icon name="grid" size={18} />Tabelle
+						<Icon name="grid" size={18} />{t('recipe.table')}
 					</button>
 				{/if}
 				{#if shareError}<span class="error" role="alert">{shareError}</span>{/if}
 			</div>
+			{#if data.baked}
+				<p class="baked muted"><a href="/backen?rezept={r.id}">{t('bake.bakedTimes', data.baked)}</a></p>
+			{/if}
 		</header>
 
 		{#snippet controls()}
 			<div class="controls">
 					{#if r.servings_qty}
-						<div class="servings" role="group" aria-label="Portionen">
-							<button type="button" class="small" aria-label="weniger"
+						<div class="servings" role="group" aria-label={t('recipe.servings')}>
+							<button type="button" class="small" aria-label={t('home.less')}
 								onclick={() => (servings = Math.max(1, (servings ?? r.servings_qty!) - 1))}>−</button>
 							<span>{formatQty(servings ?? r.servings_qty)} {r.servings_unit ?? ''}</span>
-							<button type="button" class="small" aria-label="mehr"
+							<button type="button" class="small" aria-label={t('recipe.more')}
 								onclick={() => (servings = (servings ?? r.servings_qty!) + 1)}>+</button>
 						</div>
 					{/if}
-					<select bind:value={system} aria-label="Einheiten">
-						<option value="original">Einheiten wie im Original</option>
-						<option value="metric">Metrisch (g / ml)</option>
+					<select bind:value={system} aria-label={t('recipe.units')}>
+						<option value="original">{t('recipe.unitsOriginal')}</option>
+						<option value="metric">{t('recipe.unitsMetric')}</option>
 					</select>
 			</div>
 		{/snippet}
 
 		{#if techie.on && asTable}
 			<section class="card techie">
-				<h2>Zutaten &amp; Zubereitung</h2>
+				<h2>{t('recipe.ingredientsAndSteps')}</h2>
 				{@render controls()}
 				<TechieTable ingredients={r.ingredients} steps={r.steps} {amount} />
 				{#if r.notes}
-					<h2>Anmerkungen</h2>
+					<h2>{t('recipe.notes')}</h2>
 					<p class="notes">{r.notes}</p>
 				{/if}
 			</section>
 		{:else}
 		<div class="layout">
 			<section class="ingredients card">
-				<h2>Zutaten</h2>
+				<h2>{t('recipe.ingredients')}</h2>
 				{@render controls()}
 				{#each groups as g}
 					{#if g.name}<h3>{g.name}</h3>{/if}
@@ -491,10 +497,10 @@
 
 			<section class="steps">
 				<div class="steps-head">
-					<h2>Zubereitung</h2>
+					<h2>{t('recipe.steps')}</h2>
 					{#if wakeSupported}
 						<button type="button" class="small awake" aria-pressed={awake} onclick={toggleAwake}>
-							{awake ? '☀ Bildschirm bleibt an' : 'Bildschirm anlassen'}
+							{awake ? t('recipe.awakeOn') : t('recipe.awake')}
 						</button>
 					{/if}
 				</div>
@@ -505,18 +511,19 @@
 							{#if showTimers && stepDurations[i].length}
 								<div class="timers">
 									{#each stepDurations[i] as d}
-										{@const t = timerFor(r.id, i + 1, d.seconds)}
-										{#if t}
-											<button type="button" class="small timer running" class:ringing={isRinging(t)}
-												aria-label="Timer {d.label} stoppen" onclick={() => stopTimer(t.id)}>
+										{@const tm = timerFor(r.id, i + 1, d.seconds)}
+										{@const label = t('time.minutes', Math.round(d.seconds / 60))}
+										{#if tm}
+											<button type="button" class="small timer running" class:ringing={isRinging(tm)}
+												aria-label={t('timer.stopLabel', label)} onclick={() => stopTimer(tm.id)}>
 												<Icon name="timer" size={18} />
-												<span class="clock">{isRinging(t) ? 'Zeit ist um!' : formatClock(remaining(t))}</span>
-												<span class="stop">Stopp</span>
+												<span class="clock">{isRinging(tm) ? t('timer.done') : formatClock(remaining(tm))}</span>
+												<span class="stop">{t('timer.stop')}</span>
 											</button>
 										{:else}
-											<button type="button" class="small timer" aria-label="Timer {d.label} starten"
+											<button type="button" class="small timer" aria-label={t('timer.startLabel', label)}
 												onclick={() => startTimer(r.id, r.title, i + 1, d.seconds)}>
-												<Icon name="timer" size={18} />{d.label}
+												<Icon name="timer" size={18} />{label}
 											</button>
 										{/if}
 									{/each}
@@ -525,9 +532,9 @@
 						</li>
 					{/each}
 				</ol>
-				{#if r.steps.length > 1}<p class="hint muted">Tipp: Schritt antippen, um ihn abzuhaken.</p>{/if}
+				{#if r.steps.length > 1}<p class="hint muted">{t('recipe.stepHint')}</p>{/if}
 				{#if r.notes}
-					<h2>Anmerkungen</h2>
+					<h2>{t('recipe.notes')}</h2>
 					<p class="notes">{r.notes}</p>
 				{/if}
 			</section>
@@ -536,25 +543,25 @@
 
 		{#if r.photos.length}
 			<section>
-				<h2>{r.photos.some((p) => p.mime === 'application/pdf') ? 'Original' : 'Originalfotos'}</h2>
+				<h2>{r.photos.some((p) => p.mime === 'application/pdf') ? t('recipe.original') : t('recipe.originalPhotos')}</h2>
 				<Photos photos={r.photos} />
 			</section>
 		{/if}
 
 		<footer class="muted">
 			<span>
-				Erfasst von
+				{t('home.addedBy')}
 				{#if r.created_by}<a href="/?erfasst={encodeURIComponent(r.created_by)}">{r.created_by}</a>{:else}–{/if}
-				am {new Date(r.created_at + 'Z').toLocaleDateString('de-DE')}{#if r.updated_by && r.updated_by !== r.created_by}, zuletzt bearbeitet von {r.updated_by}{/if}
+				{t('recipe.on', new Date(r.created_at + 'Z').toLocaleDateString(uiLocale()))}{#if r.updated_by && r.updated_by !== r.created_by}{t('recipe.lastEdited', r.updated_by)}{/if}
 			</span>
 			<div class="actions">
 				{#if r.dish_photo_id}
-					{@render dishPicker('📷 Neues Foto', '🖼 Aus Galerie')}
-					<form method="POST" action="?/removeDish" use:enhance onsubmit={(e) => !confirm('Foto vom Gericht entfernen?') && e.preventDefault()}>
-						<button class="small">Foto entfernen</button>
+					{@render dishPicker(t('recipe.newPhoto'), t('recipe.gallery'))}
+					<form method="POST" action="?/removeDish" use:enhance onsubmit={(e) => !confirm(t('recipe.removePhotoConfirm')) && e.preventDefault()}>
+						<button class="small">{t('recipe.removePhoto')}</button>
 					</form>
 				{:else}
-					{@render dishPicker('📷 Foto vom Gericht', '🖼 Aus Galerie')}
+					{@render dishPicker(t('recipe.dishPhoto'), t('recipe.gallery'))}
 				{/if}
 			</div>
 		</footer>
@@ -562,7 +569,7 @@
 {/if}
 
 {#if prev || next}
-	<nav class="browse" aria-label="Weitere Rezepte">
+	<nav class="browse" aria-label={t('recipe.moreRecipes')}>
 		{#if prev}
 			<a href="/rezept/{prev.id}" rel="prev" onclick={(e) => { e.preventDefault(); browse('prev'); }}>
 				<Icon name="chevron-left" /><span class="t">{prev.title}</span>
@@ -574,7 +581,7 @@
 			</a>
 		{/if}
 	</nav>
-	<p class="browse-hint muted"><span class="touch">Wischen</span><span class="keys">Pfeiltasten ← →</span> blättert zum vorherigen oder nächsten Rezept.</p>
+	<p class="browse-hint muted"><span class="touch">{t('recipe.swipe')}</span><span class="keys">{t('recipe.arrows')}</span>{t('recipe.browseHint')}</p>
 {/if}
 </div>
 
@@ -729,6 +736,10 @@
 		align-items: center;
 		gap: 0.5rem;
 		margin: 0.25rem 0 0.5rem;
+	}
+	.baked {
+		margin: 0.5rem 0 0;
+		font-size: 0.9rem;
 	}
 	.share .error {
 		margin: 0;

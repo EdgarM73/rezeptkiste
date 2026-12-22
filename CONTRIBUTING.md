@@ -1,7 +1,9 @@
 # Mitmachen
 
 Danke fürs Interesse! Die Rezeptkiste ist ein kleines Familienprojekt – Fehlerberichte, Ideen und
-Pull Requests sind willkommen. Die Oberfläche ist Deutsch, Issues und PRs gern auf Deutsch oder Englisch.
+Pull Requests sind willkommen. Die Oberfläche gibt es auf Deutsch und Englisch, Issues und PRs gern auf Deutsch oder Englisch.
+Neue Texte der Oberfläche gehören in `src/lib/i18n/de.ts` **und** `en.ts` (in Komponenten über `t('schlüssel')`);
+`npm run check` meldet fehlende englische Schlüssel.
 
 ## Lokal starten
 

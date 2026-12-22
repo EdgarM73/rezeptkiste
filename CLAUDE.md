@@ -1,7 +1,9 @@
 # Rezeptkiste – Hinweise für KI-Assistenten
 
 Familien-Rezeptbuch zum Selbsthosten (SvelteKit + Svelte 5, SQLite, Gemini/Claude zur Rezept-Erkennung).
-Oberfläche, Code-Kommentare und Commit-Nachrichten sind Deutsch. Siehe auch [CONTRIBUTING.md](CONTRIBUTING.md).
+Code-Kommentare und Commit-Nachrichten sind Deutsch. Die Oberfläche gibt es auf Deutsch und Englisch:
+neue Texte nie fest in Komponenten schreiben, sondern in `src/lib/i18n/de.ts` und `en.ts` eintragen und mit `t()`
+abrufen (Server: `translate()`). Gespeicherte Werte (Kategorien, Gänge, Routen) bleiben deutsch. Siehe auch [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Git
 

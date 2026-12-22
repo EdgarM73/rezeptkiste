@@ -1,43 +1,41 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/t.ts';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Einrichtung · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{t('setup.title')} · Rezeptkiste</title></svelte:head>
 
 <div class="wrap">
-	<h1>Rezeptkiste einrichten</h1>
+	<h1>{t('setup.heading')}</h1>
 	<p>
-		Willkommen! Zuerst legst du das Konto an, mit dem du die Rezeptkiste verwaltest. Danach geht es durch die wichtigsten
-		Einstellungen – alles lässt sich später unter <em>Verwaltung → Einstellungen</em> ändern.
+		{t('setup.introBefore')}<em>{t('setup.introPath')}</em>{t('setup.introAfter')}
 	</p>
 
 	{#if data.blocked}
 		<p class="error" role="alert">
-			In der Konfiguration ist <code>OIDC_ONLY</code> gesetzt. Damit ließe sich kein erster Admin anlegen. Bitte die Variable
-			für die Einrichtung entfernen, neu starten und danach unter „Einstellungen“ wieder einschalten.
+			{t('setup.blockedBefore')}<code>OIDC_ONLY</code>{t('setup.blockedAfter')}
 		</p>
 	{:else}
 		<form method="POST" class="card stack">
-			<label for="code">Einrichtungs-Code</label>
+			<label for="code">{t('setup.code')}</label>
 			<input id="code" name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" />
 			<small class="muted">
-				Steht im Log des Containers („Neue Installation – Einrichtung … mit dem Code“). So kann niemand sonst, der die Adresse
-				kennt, sich zum Admin machen.
+				{t('setup.codeHint')}
 			</small>
 
-			<label for="name">Dein Name</label>
+			<label for="name">{t('login.yourName')}</label>
 			<input id="name" name="name" required maxlength="40" autocomplete="username" value={form?.name ?? ''} />
 
-			<label for="password">Passwort (mindestens {data.minPassword} Zeichen)</label>
+			<label for="password">{t('setup.password', data.minPassword)}</label>
 			<PasswordInput id="password" name="password" required minlength={data.minPassword} autocomplete="new-password" />
-			<label for="confirm">Passwort wiederholen</label>
+			<label for="confirm">{t('redeem.repeat')}</label>
 			<PasswordInput id="confirm" name="confirm" required minlength={data.minPassword} autocomplete="new-password" />
 
 			{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
-			<button class="primary">Admin-Konto anlegen</button>
+			<button class="primary">{t('setup.create')}</button>
 		</form>
 	{/if}
 </div>

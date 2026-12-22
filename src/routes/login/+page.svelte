@@ -1,36 +1,37 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/t.ts';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 </script>
 
-<svelte:head><title>Anmelden · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{t('login.title')} · Rezeptkiste</title></svelte:head>
 
 <div class="login">
 	<div class="card">
 		<h1>Rezeptkiste</h1>
-		<p class="muted">{data.loggedOut ? 'Du bist abgemeldet.' : 'Unsere Familienrezepte. Bitte melde dich an.'}</p>
+		<p class="muted">{data.loggedOut ? t('login.loggedOut') : t('login.intro')}</p>
 		{#if data.oidc}
 			<!-- Link statt Formular: die Weiterleitung zum Anbieter verträgt sich so mit der CSP -->
-			<a class="button primary sso" href="/login/oidc?next={encodeURIComponent(data.next)}" data-sveltekit-reload>Mit {data.oidc} anmelden</a>
+			<a class="button primary sso" href="/login/oidc?next={encodeURIComponent(data.next)}" data-sveltekit-reload>{t('login.with', data.oidc)}</a>
 			{#if data.oidcError}<p class="error" role="alert">{data.oidcError}</p>{/if}
-			{#if !data.only}<p class="or muted"><span>oder mit Name und Passwort</span></p>{/if}
+			{#if !data.only}<p class="or muted"><span>{t('login.or')}</span></p>{/if}
 		{/if}
 		{#if !data.only}<form method="POST">
 			<!-- Name ist zugleich der Benutzername -->
 			<label>
-				Dein Name
-				<input name="name" autocomplete="username" required maxlength="40" value={form?.name ?? ''} placeholder="z. B. Anna" />
+				{t('login.yourName')}
+				<input name="name" autocomplete="username" required maxlength="40" value={form?.name ?? ''} placeholder={t('login.namePlaceholder')} />
 			</label>
 			<label>
-				Passwort
+				{t('login.password')}
 				<PasswordInput name="password" autocomplete="current-password" required />
 			</label>
 			{#if data.shared}
-				<p class="muted hint">Noch kein eigenes Konto? Dann das gemeinsame Familien-Passwort verwenden.</p>
+				<p class="muted hint">{t('login.sharedHint')}</p>
 			{/if}
 			{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
-			<button class="primary" type="submit">Anmelden</button>
+			<button class="primary" type="submit">{t('login.title')}</button>
 		</form>{/if}
 	</div>
 </div>

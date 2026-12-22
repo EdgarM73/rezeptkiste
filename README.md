@@ -16,6 +16,8 @@ Die Originalfotos bleiben immer erhalten.
   Fraktur und alte Handschrift.
 - **Kochen:** Portionsrechner, Umrechnung alter und amerikanischer Einheiten, Schritte abhaken,
   Timer für Zeitangaben („50 Minuten backen“), Bildschirm bleibt an.
+- **Backen:** Brot (oder Pizzateig) über Stunden begleiten – Phasen aus den Schritten, Countdown auf der
+  Startseite, Fotos vom Vorteig-Glas, auf Wunsch ein Backprotokoll.
 - **Finden:** Suche, Filter nach Gang, Kategorien und Zeit, „Was koche ich heute?“-Würfel und die
   **Restekiste** („Ich habe noch Zucchini und Feta …“).
 - **Teilen:** PDF (passt meist auf eine Seite) zum Ansehen, Drucken oder Weiterschicken.
@@ -134,7 +136,7 @@ Raspberry Pi 4/5). Wer lieber selbst baut: `docker compose up -d --build`.
 docker compose pull && docker compose up -d
 ```
 
-Das gilt für A und B. Feste Versionen statt `latest`: `REZEPTKISTE_IMAGE=ghcr.io/asautermeister/rezeptkiste:1.3.0`
+Das gilt für A und B. Feste Versionen statt `latest`: `REZEPTKISTE_IMAGE=ghcr.io/asautermeister/rezeptkiste:1.3.2`
 in `.env`.
 Datenbank-Änderungen spielt die App beim Start selbst ein.
 
@@ -147,7 +149,7 @@ root-Crontab (`sudo crontab -e`):
 ```
 
 Welche Updates ankommen, bestimmt `REZEPTKISTE_IMAGE`: `…:latest` bei jedem Release, `…:main` nach jedem
-Merge, `…:1.3.0` gar nicht. Ins Log kommt nur etwas, wenn aktualisiert wurde oder ein Fehler auftrat.
+Merge, `…:1.3.2` gar nicht. Ins Log kommt nur etwas, wenn aktualisiert wurde oder ein Fehler auftrat.
 Wer aus dem Quellcode baut, hängt `--build` an.
 
 ### Eigene Anpassungen
@@ -253,6 +255,13 @@ zeigt die erste eingestellte Sprache. Ohne Einstellung bleibt alles auf Deutsch,
 Englisch dazu will, setzt `RECIPE_LANGUAGES=de,en` oder das Häkchen in den Einstellungen. Kosten: pro Rezept und
 zusätzlicher Sprache eine KI-Anfrage.
 
+### Oberfläche auf Deutsch oder Englisch
+
+Menüs, Knöpfe und Meldungen gibt es auf Deutsch und Englisch – fest übersetzt, ohne KI. Jede Person wählt die
+Sprache der Oberfläche unter *Mein Profil*, unabhängig von der Sprache der Rezepte. Für alle anderen (und die
+Anmeldeseite) gilt `UI_LANGUAGE` (Standard `de`, auch unter *Verwaltung → Einstellungen → Sprachen*). Das PDF
+richtet sich nach der Sprache des Rezepts. Meldungen der KI und der Hintergrund-Jobs bleiben deutsch.
+
 ### Öffentliche Rezeptseite
 
 Mit `PUBLIC_RECIPES=1` sind alle fertigen (und noch zu prüfenden) Rezepte unter `/oeffentlich` ohne Anmeldung
@@ -262,6 +271,19 @@ Namen der Familienmitglieder und Erkennungs-Rohtexte erscheinen nicht. Fotos nur
 Originaldateien werden nie ausgeliefert. Suchmaschinen werden weiterhin per `X-Robots-Tag: noindex` ferngehalten –
 wer den Link kennt, kann aber alles lesen.
 
+
+## Backen
+
+Bei Rezepten mit Zeitangaben in den Schritten gibt es den Knopf **🍞 Backen**. Jeder Schritt mit einer Zeit
+wird eine Phase (z. B. Levain 10 Std., Stockgare 4 Std., Stückgare); die Dauer lässt sich vor dem Start
+anpassen, Phasen lassen sich weglassen. Auf der Startseite steht dann oben „Wird gerade gebacken“ mit der
+Restzeit der laufenden Phase („fertig in 4:34 h · 21:05“). Ist die Zeit um, zeigt die Kachel und die Seite
+des Backvorgangs einen Hinweis; mit „Weiter“ startet die nächste Phase. Mehrere Backvorgänge können
+gleichzeitig laufen. Fotos (z. B. vom Glas mit dem Vorteig) und eine Notiz hängen am Backvorgang. Am Ende
+kommt er ins **Backprotokoll** oder wird gelöscht. Jede Person sieht nur ihre eigenen Backvorgänge.
+
+Eine Benachrichtigung aufs Handy gibt es nicht – die Rezeptkiste ist eine Webseite. Den Hinweis sieht man,
+sobald man sie öffnet.
 
 ## Was koche ich heute?
 

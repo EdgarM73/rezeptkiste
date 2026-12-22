@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/t.ts';
 	import Icon from './Icon.svelte';
 	interface Photo {
 		id: number;
@@ -22,16 +23,16 @@
 	<ul class="photos" class:large={size === 'view'}>
 		{#each photos as p, i (p.id)}
 			<li>
-				<button type="button" onclick={() => open(i)} aria-label="Originalfoto {i + 1} vergrößern">
-					<img src="/foto/{p.id}/{size}" alt="Originalfoto {i + 1}" loading="lazy" />
+				<button type="button" onclick={() => open(i)} aria-label={t('photos.enlarge', i + 1)}>
+					<img src="/foto/{p.id}/{size}" alt={t('photos.photo', i + 1)} loading="lazy" />
 				</button>
 			</li>
 		{/each}
 		{#each pdfs as p, i (p.id)}
 			<li>
-				<a class="pdf" href="/foto/{p.id}/orig" target="_blank" rel="noopener" aria-label="PDF-Vorlage {i + 1} öffnen">
+				<a class="pdf" href="/foto/{p.id}/orig" target="_blank" rel="noopener" aria-label={t('photos.openPdf', i + 1)}>
 					<span class="badge">PDF</span>
-					<span class="label">öffnen</span>
+					<span class="label">{t('photos.open')}</span>
 				</a>
 			</li>
 		{/each}
@@ -41,17 +42,17 @@
 <dialog bind:this={dialog} onclick={(e) => e.target === dialog && dialog.close()}>
 	{#if photos[current]}
 		<div class="bar">
-			<span>Foto {current + 1} / {photos.length}</span>
+			<span>{t('photos.counter', current + 1, photos.length)}</span>
 			<span class="actions">
 				{#if photos.length > 1}
-					<button type="button" class="small" aria-label="Vorheriges Foto" onclick={() => (current = (current + photos.length - 1) % photos.length)}><Icon name="chevron-left" size={20} /></button>
-					<button type="button" class="small" aria-label="Nächstes Foto" onclick={() => (current = (current + 1) % photos.length)}><Icon name="chevron-right" size={20} /></button>
+					<button type="button" class="small" aria-label={t('photos.prev')} onclick={() => (current = (current + photos.length - 1) % photos.length)}><Icon name="chevron-left" size={20} /></button>
+					<button type="button" class="small" aria-label={t('photos.next')} onclick={() => (current = (current + 1) % photos.length)}><Icon name="chevron-right" size={20} /></button>
 				{/if}
-				<a class="button small" href="/foto/{photos[current].id}/orig" target="_blank" rel="noopener">Original</a>
-				<button type="button" class="small" onclick={() => dialog.close()}>Schließen</button>
+				<a class="button small" href="/foto/{photos[current].id}/orig" target="_blank" rel="noopener">{t('recipe.original')}</a>
+				<button type="button" class="small" onclick={() => dialog.close()}>{t('common.close')}</button>
 			</span>
 		</div>
-		<img src="/foto/{photos[current].id}/view" alt="Originalfoto {current + 1}" />
+		<img src="/foto/{photos[current].id}/view" alt={t('photos.photo', current + 1)} />
 	{/if}
 </dialog>
 

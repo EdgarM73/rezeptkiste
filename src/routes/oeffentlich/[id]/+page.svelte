@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { COURSE_LABEL } from '#lib/course.ts';
+	import { t, courseName, tagName } from '#lib/i18n/t.ts';
 	import { formatQty as fmtQty, unitLabel as unitName } from '#lib/units.ts';
 	import { unitLang } from '#lib/languages.ts';
 	import type { Ingredient } from '#lib/recipe.ts';
@@ -24,9 +24,9 @@
 
 	let times = $derived(
 		[
-			r.prep_min ? `Vorbereitung ${r.prep_min} Min.` : null,
-			r.cook_min ? `Garen ${r.cook_min} Min.` : null,
-			r.rest_min ? `Ruhen ${r.rest_min} Min.` : null
+			r.prep_min ? `${t('recipe.prep')} ${t('pub.min', r.prep_min)}` : null,
+			r.cook_min ? `${t('recipe.cook')} ${t('pub.min', r.cook_min)}` : null,
+			r.rest_min ? `${t('recipe.rest')} ${t('pub.min', r.rest_min)}` : null
 		].filter(Boolean)
 	);
 	// Zutaten nach Zwischenüberschrift gruppieren
@@ -42,31 +42,31 @@
 
 <svelte:head><title>{r.title} · Rezeptkiste</title></svelte:head>
 
-<a class="back" href="/oeffentlich">‹ Alle Rezepte</a>
+<a class="back" href="/oeffentlich">‹ {t('recipe.all')}</a>
 
 <article>
 	<h1>{r.title}</h1>
 	<p class="meta muted">
-		{[r.course ? COURSE_LABEL[r.course] : null, r.origin ? `von ${r.origin}` : null].filter(Boolean).join(' · ')}
+		{[r.course ? courseName(r.course) : null, r.origin ? t('common.from', r.origin) : null].filter(Boolean).join(' · ')}
 	</p>
 	{#if r.photos.length}
 		<div class="photos">
-			{#each r.photos as p (p)}<img src="/oeffentlich/foto/{p}/view" alt="Foto zu {r.title}" />{/each}
+			{#each r.photos as p (p)}<img src="/oeffentlich/foto/{p}/view" alt={t('pub.photoOf', r.title)} />{/each}
 		</div>
 	{/if}
 	{#if r.description}<p class="desc">{r.description}</p>{/if}
 
 	{#if r.servings_qty || times.length}
 		<p class="facts">
-			{#if r.servings_qty}<span>Für {formatQty(r.servings_qty)} {r.servings_unit ?? 'Portionen'}</span>{/if}
-			{#each times as t (t)}<span>{t}</span>{/each}
+			{#if r.servings_qty}<span>{t('pub.for', formatQty(r.servings_qty), r.servings_unit ?? t('pub.servings'))}</span>{/if}
+			{#each times as tm (tm)}<span>{tm}</span>{/each}
 		</p>
 	{/if}
 
 	<div class="cols">
 		{#if r.ingredients.length}
 			<section class="ingredients">
-				<h2>Zutaten</h2>
+				<h2>{t('recipe.ingredients')}</h2>
 				{#each groups as g, gi (gi)}
 					{#if g.name}<h3>{g.name}</h3>{/if}
 					<table>
@@ -84,7 +84,7 @@
 		{/if}
 		{#if r.steps.length}
 			<section class="steps">
-				<h2>Zubereitung</h2>
+				<h2>{t('recipe.steps')}</h2>
 				<ol>
 					{#each r.steps as s, si (si)}<li>{s.text}</li>{/each}
 				</ol>
@@ -94,14 +94,14 @@
 
 	{#if r.notes}
 		<section>
-			<h2>Anmerkungen</h2>
+			<h2>{t('recipe.notes')}</h2>
 			<p class="notes">{r.notes}</p>
 		</section>
 	{/if}
 
-	{#if r.tags.length}<p class="tags">{#each r.tags as t (t)}<span class="badge">{t}</span>{/each}</p>{/if}
+	{#if r.tags.length}<p class="tags">{#each r.tags as tg (tg)}<span class="badge">{tagName(tg)}</span>{/each}</p>{/if}
 	{#if r.source_url}
-		<p class="muted">Quelle: <a href={r.source_url} rel="noopener noreferrer nofollow">{host(r.source_url)}</a></p>
+		<p class="muted">{t('recipe.source')} <a href={r.source_url} rel="noopener noreferrer nofollow">{host(r.source_url)}</a></p>
 	{/if}
 </article>
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, uiLang, uiLocale } from '#lib/i18n/t.ts';
+	import { msg } from '#lib/i18n/messages.ts';
 	import { onMount } from 'svelte';
 	import BackupRestore from '#lib/components/BackupRestore.svelte';
 	import ShareLink from '#lib/components/ShareLink.svelte';
@@ -9,94 +11,87 @@
 	let mounted = $state(false);
 	onMount(() => (mounted = true));
 	const dateTime = (iso: string | null) =>
-		iso && mounted ? new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+		iso && mounted ? new Date(iso).toLocaleString(uiLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : '';
 	function since(iso: string) {
 		const min = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
 		if (min < 60) return `${min} min`;
 		const h = Math.floor(min / 60);
 		if (h < 48) return `${h} h ${min % 60} min`;
-		return `${Math.floor(h / 24)} Tagen`;
+		return t('admin.days', Math.floor(h / 24));
 	}
 	const bytes = (n: number) =>
 		n >= 1024 ** 3
-			? `${(n / 1024 ** 3).toLocaleString('de-DE', { maximumFractionDigits: 1 })} GB`
+			? `${(n / 1024 ** 3).toLocaleString(uiLocale(), { maximumFractionDigits: 1 })} GB`
 			: n >= 1024 ** 2
-				? `${Math.round(n / 1024 ** 2).toLocaleString('de-DE')} MB`
-				: `${Math.max(1, Math.round(n / 1024)).toLocaleString('de-DE')} KB`;
-	const JOB_LABEL: Record<string, string> = {
-		extract: 'Erkennung',
-		import: 'Übernahme',
-		classify: 'Einordnen',
-		mealie: 'Mealie-Abgleich',
-		translate: 'Übersetzung'
-	};
-	const n = (v: number, one: string, many: string) => `${v.toLocaleString('de-DE')} ${v === 1 ? one : many}`;
-	const date = (s: string | null) => (s ? new Date(s + 'Z').toLocaleDateString('de-DE') : '–');
+				? `${Math.round(n / 1024 ** 2).toLocaleString(uiLocale())} MB`
+				: `${Math.max(1, Math.round(n / 1024)).toLocaleString(uiLocale())} KB`;
+	const n = (v: number, one: string, many: string) => `${v.toLocaleString(uiLocale())} ${v === 1 ? one : many}`;
+	const date = (s: string | null) => (s ? new Date(s + 'Z').toLocaleDateString(uiLocale()) : '–');
 	let withoutPassword = $derived(data.accounts.filter((a) => !a.has_password && !a.disabled).length);
 </script>
 
-<svelte:head><title>Verwaltung · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{t('nav.admin')} · Rezeptkiste</title></svelte:head>
 
-<h1>Verwaltung</h1>
+<h1>{t('nav.admin')}</h1>
 
 <a class="card settings-link" href="/verwaltung/einstellungen">
-	<strong>Einstellungen</strong>
-	<span class="muted">Rezept-Erkennung, Anmeldung, PocketID, öffentliche Seite, Mealie</span>
+	<strong>{t('admin.settings')}</strong>
+	<span class="muted">{t('admin.settingsHint')}</span>
 </a>
 
-{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
+{#if form?.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
 
 {#if form?.created}
 	<section class="stack created">
-		<h2>{form.created.kind === 'reset' ? `Passwort-Reset für ${form.created.name}` : `Einladung für ${form.created.name}`}</h2>
+		<h2>{form.created.kind === 'reset' ? t('admin.resetFor', form.created.name) : t('admin.inviteFor', form.created.name)}</h2>
 		<p class="muted">
 			{form.created.kind === 'reset'
-				? `Mit diesem Link legt ${form.created.name} ein neues Passwort fest (gültig ${form.created.days} Tage). Ältere Reset-Links verfallen.`
-				: `${form.created.name} hat noch kein eigenes Passwort. Mit diesem Link wird eins festgelegt; die bisherigen Rezepte bleiben bei ${form.created.name} (gültig ${form.created.days} Tage).`}
+				? t('admin.resetText', form.created.name, form.created.days)
+				: t('admin.inviteText', form.created.name, form.created.days)}
 		</p>
 		<ShareLink
 			url={form.created.url}
 			code={form.created.code}
-			title={form.created.kind === 'reset' ? 'Neues Passwort für die Rezeptkiste' : 'Einladung zur Rezeptkiste'}
+			title={form.created.kind === 'reset' ? t('admin.resetMailTitle') : t('invite.mailTitle')}
 			text={form.created.kind === 'reset'
-				? `Hallo ${form.created.name}! Hier kannst du ein neues Passwort für die Rezeptkiste festlegen:`
-				: `Hallo ${form.created.name}! Hier ist dein Zugang zur Rezeptkiste – einfach öffnen und ein Passwort festlegen:`}
+				? t('admin.resetMailText', form.created.name)
+				: t('admin.inviteMailText', form.created.name)}
 		/>
 	</section>
 {/if}
 
 <section>
-	<h2>Personen</h2>
+	<h2>{t('admin.people')}</h2>
 	<ul class="people">
 		{#each data.accounts as a (a.id)}
 			<li class="card" class:off={a.disabled}>
 				<div class="who">
 					<strong>{a.name}</strong>
-					{#if a.role === 'admin'}<span class="badge">Admin</span>{/if}
-					{#if a.disabled}<span class="badge error">gesperrt</span>{:else if data.oidcOnly && !a.has_oidc}<span class="badge processing">nicht verknüpft – kein Zugang</span>{:else if !a.has_password}<span class="badge processing">kein eigenes Passwort</span>{/if}
+					{#if a.role === 'admin'}<span class="badge">{t('role.admin')}</span>{/if}
+					{#if a.disabled}<span class="badge error">{t('admin.blocked')}</span>{:else if data.oidcOnly && !a.has_oidc}<span class="badge processing">{t('admin.notLinked')}</span>{:else if !a.has_password}<span class="badge processing">{t('admin.noPassword')}</span>{/if}
 					{#if a.has_oidc}<span class="badge">PocketID</span>{/if}
-					{#if a.id === data.me}<span class="muted">(du)</span>{/if}
+					{#if a.id === data.me}<span class="muted">{t('admin.you')}</span>{/if}
 					<div class="muted small">
-						{a.recipes} {a.recipes === 1 ? 'Rezept' : 'Rezepte'} · zuletzt da {date(a.last_seen_at)}
+						{t('common.recipes', a.recipes)} · {t('admin.lastSeen', date(a.last_seen_at))}
 					</div>
 				</div>
 				<div class="actions">
 					{#if !a.disabled && !data.oidcOnly}
 						<form method="POST" action="?/code">
 							<input type="hidden" name="id" value={a.id} />
-							<button class="small">{a.has_password ? 'Passwort-Reset' : 'Einladen'}</button>
+							<button class="small">{a.has_password ? t('admin.reset') : t('admin.invite')}</button>
 						</form>
 					{/if}
 					{#if a.has_password && !a.disabled}
 						<form method="POST" action="?/role">
 							<input type="hidden" name="id" value={a.id} />
-							<button class="small">{a.role === 'admin' ? 'Admin entziehen' : 'Zum Admin machen'}</button>
+							<button class="small">{a.role === 'admin' ? t('admin.revokeAdmin') : t('admin.makeAdmin')}</button>
 						</form>
 					{/if}
 					{#if a.id !== data.me}
-						<form method="POST" action="?/disable" onsubmit={(e) => !a.disabled && !confirm(`${a.name} sperren? Alle Sitzungen werden sofort beendet.`) && e.preventDefault()}>
+						<form method="POST" action="?/disable" onsubmit={(e) => !a.disabled && !confirm(t('admin.blockConfirm', a.name)) && e.preventDefault()}>
 							<input type="hidden" name="id" value={a.id} />
-							<button class="small" class:danger={!a.disabled}>{a.disabled ? 'Entsperren' : 'Sperren'}</button>
+							<button class="small" class:danger={!a.disabled}>{a.disabled ? t('admin.unblock') : t('admin.block')}</button>
 						</form>
 					{/if}
 				</div>
@@ -105,85 +100,77 @@
 	</ul>
 	{#if data.oidcOnly}
 		<p class="muted">
-			Anmelden geht nur über {data.oidcOnly}.
-			{data.oidcAutoCreate
-				? `Neue Personen bekommen beim ersten Login automatisch ein Konto – wer hinein darf, regelst du in ${data.oidcOnly}.`
-				: `Neue Personen kommen nur hinein, wenn OIDC_AUTO_CREATE gesetzt ist.`}
+			{t('login.onlyVia', data.oidcOnly)}
+			{data.oidcAutoCreate ? t('admin.autoCreate', data.oidcOnly) : t('admin.noAutoCreate')}
 		</p>
 	{:else}
-		<p><a class="button" href="/einladen">+ Neue Person einladen</a></p>
+		<p><a class="button" href="/einladen">{t('admin.inviteNew')}</a></p>
 	{/if}
 </section>
 
 {#if !data.oidcOnly}<section class="card stack">
-	<h2>Gemeinsames Familien-Passwort</h2>
+	<h2>{t('admin.shared')}</h2>
 	{#if !data.sharedSet}
-		<p class="muted">Keins festgelegt – anmelden geht nur mit eigenem Konto. Festlegen unter <a href="/verwaltung/einstellungen#anmeldung">Einstellungen</a>.</p>
+		<p class="muted">{t('admin.sharedNone')} <a href="/verwaltung/einstellungen#anmeldung">{t('admin.settings')}</a>.</p>
 	{:else if data.shared}
 		<p>
-			Ist noch <strong>aktiv</strong>: Wer es kennt, kann sich mit jedem Namen anmelden, der noch kein eigenes Passwort hat.
-			{#if withoutPassword}Noch {withoutPassword} {withoutPassword === 1 ? 'Person nutzt' : 'Personen nutzen'} es – lade sie vorher über „Einladen“ ein.{/if}
+			{t('admin.sharedActiveBefore')}<strong>{t('admin.active')}</strong>{t('admin.sharedActiveAfter')}
+			{#if withoutPassword}{t('admin.stillUsing', withoutPassword)}{/if}
 		</p>
-		<form method="POST" action="?/shared" onsubmit={(e) => !confirm('Gemeinsames Passwort abschalten? Wer kein eigenes Passwort hat, wird abgemeldet.') && e.preventDefault()}>
+		<form method="POST" action="?/shared" onsubmit={(e) => !confirm(t('admin.sharedOffConfirm')) && e.preventDefault()}>
 			<input type="hidden" name="on" value="0" />
-			<button class="danger">Abschalten</button>
+			<button class="danger">{t('admin.turnOff')}</button>
 		</form>
 	{:else}
-		<p>Ist <strong>abgeschaltet</strong>. Anmelden geht nur noch mit eigenem Passwort.</p>
+		<p>{t('admin.isBefore')}<strong>{t('admin.off')}</strong>{t('admin.offAfter')}</p>
 		<form method="POST" action="?/shared">
 			<input type="hidden" name="on" value="1" />
-			<button>Wieder einschalten</button>
+			<button>{t('admin.turnOn')}</button>
 		</form>
 	{/if}
 </section>{/if}
 
 <section class="card stack">
-	<h2>Öffentliche Rezeptseite</h2>
+	<h2>{t('admin.public')}</h2>
 	{#if data.publicPage}
 		<p>
-			Alle fertigen und zu prüfenden Rezepte sind ohne Anmeldung lesbar unter
+			{t('admin.publicOn')}
 			<a href="/oeffentlich">/oeffentlich</a> –
-			{data.publicPage === 'none' ? 'ohne Fotos' : data.publicPage === 'dish' ? 'mit Fotos vom fertigen Gericht' : 'mit allen Fotos, auch denen der Vorlagen'}.
-			Bearbeiten geht dort nicht, Namen der Familienmitglieder erscheinen nicht.
+			{data.publicPage === 'none' ? t('admin.noPhotos') : data.publicPage === 'dish' ? t('admin.dishPhotos') : t('admin.allPhotos')}.
+			{t('admin.publicNoEdit')}
 		</p>
-		<p class="muted">Ändern oder ausschalten unter <a href="/verwaltung/einstellungen#oeffentlich">Einstellungen</a>.</p>
+		<p class="muted">{t('admin.changeUnder')} <a href="/verwaltung/einstellungen#oeffentlich">{t('admin.settings')}</a>.</p>
 	{:else}
 		<p class="muted">
-			Aus. Unter <a href="/verwaltung/einstellungen#oeffentlich">Einstellungen</a> lassen sich alle Rezepte ohne Anmeldung
-			unter /oeffentlich lesbar machen, auf Wunsch mit Fotos.
+			{t('admin.publicOffBefore')}<a href="/verwaltung/einstellungen#oeffentlich">{t('admin.settings')}</a>{t('admin.publicOffAfter')}
 		</p>
 	{/if}
 </section>
 
 <section class="card stack">
-	<h2>Aus Mealie übernehmen</h2>
+	<h2>{t('admin.mealie')}</h2>
 	{#if data.mealie}
 		<p>
-			Holt alle Rezepte aus Mealie (<code>{data.mealie.host}</code>) samt Bild und legt sie hier als „zu prüfen“
-			an – ohne KI. Schon übernommene Rezepte werden übersprungen, auch wenn sie hier inzwischen gelöscht sind.
-			Mealie selbst bleibt unverändert.
+			{t('admin.mealieBefore')}<code>{data.mealie.host}</code>{t('admin.mealieAfter')}
 		</p>
 		{#if data.mealie.running}
-			<p class="muted"><strong>Läuft gerade …</strong> Seite später neu laden.</p>
-			{#if data.mealie.last?.status === 'done' && data.mealie.last.total}<p class="muted">Bisher {data.mealie.last.imported} von {data.mealie.last.total} übernommen.</p>{/if}
+			<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
+			{#if data.mealie.last?.status === 'done' && data.mealie.last.total}<p class="muted">{t('admin.mealieSoFar', data.mealie.last.imported, data.mealie.last.total)}</p>{/if}
 		{:else}
 			{#if data.mealie.last}
 				{#if data.mealie.last.status === 'done'}<p class="muted">
-					Letzter Abgleich: {data.mealie.last.imported} von {data.mealie.last.total} Rezepten übernommen{data.mealie.last
-						.failed
-						? `, ${data.mealie.last.failed} fehlgeschlagen`
-						: ''}.
+					{t('admin.mealieLast', data.mealie.last.imported, data.mealie.last.total, data.mealie.last.failed ?? 0)}
 				</p>{/if}
-				{#if data.mealie.last.lastError}<p class="error">Letzter Fehler: {data.mealie.last.lastError}</p>{/if}
+				{#if data.mealie.last.lastError}<p class="error">{t('admin.lastError', data.mealie.last.lastError)}</p>{/if}
 			{/if}
 			<form method="POST" action="?/mealie">
-				<button>{data.mealie.last ? 'Neue Rezepte aus Mealie holen' : 'Rezepte aus Mealie übernehmen'}</button>
+				<button>{data.mealie.last ? t('admin.mealieNew') : t('admin.mealieAll')}</button>
 			</form>
 		{/if}
 	{:else}
 		<p class="muted">
-			Nicht eingerichtet. Adresse und API-Token (in Mealie unter <em>Profil → API-Tokens</em>) unter
-			<a href="/verwaltung/einstellungen#mealie">Einstellungen</a> eintragen.
+			{t('admin.mealieSetupBefore')}<em>{t('admin.mealieSetupPath')}</em>{t('admin.mealieSetupMid')}
+			<a href="/verwaltung/einstellungen#mealie">{t('admin.settings')}</a>{t('admin.mealieSetupAfter')}
 		</p>
 	{/if}
 </section>
@@ -191,81 +178,71 @@
 <section class="card stack" id="backup">
 	<h2>Backup</h2>
 	<p>
-		Lädt alles herunter – {data.backup.recipes} Rezepte, {data.backup.photos} Fotos, Konten und Einstellungen – als eine
-		Datei (.tar). Gut aufheben: Sie enthält auch Passwort-Hashes. Hier gespeicherte API-Keys lassen sich nach dem
-		Einspielen nur mit demselben <code>SESSION_SECRET</code> lesen.
+		{t('admin.backupText', data.backup.recipes, data.backup.photos)}<code>SESSION_SECRET</code>{t('admin.backupTextAfter')}
 	</p>
-	<div><a class="button" href="/verwaltung/backup/herunterladen" download>Backup herunterladen</a></div>
+	<div><a class="button" href="/verwaltung/backup/herunterladen" download>{t('admin.backupDownload')}</a></div>
 	<details>
-		<summary>Backup einspielen</summary>
+		<summary>{t('backup.restore')}</summary>
 		<p>
-			Ersetzt <strong>alle</strong> Rezepte, Konten und Einstellungen durch den Stand aus dem Backup; Fotos werden
-			ergänzt. Der jetzige Stand bleibt auf dem Server als Sicherheitskopie (<code>.backup/vorher-….db</code>) liegen.
-			Danach sind alle abgemeldet. Kommt nach dem Einspielen niemand mehr hinein (z. B. andere PocketID-Daten im Backup),
-			hilft <code>SETTINGS_SAFE_MODE=1</code> in der Konfiguration.
+			{t('admin.restoreA')}<strong>{t('admin.restoreAll')}</strong>{t('admin.restoreB')}<code>.backup/vorher-….db</code>{t('admin.restoreC')}<code>SETTINGS_SAFE_MODE=1</code>{t('admin.restoreD')}
 		</p>
 		<BackupRestore />
 	</details>
 </section>
 
 <section class="card stack">
-	<h2>Gang und Kategorien</h2>
+	<h2>{t('admin.classify')}</h2>
 	<p>
-		Kategorien kommen aus einer festen Liste in Gruppen (Ernährung, Küche, Hauptzutat, Art, Anlass). Neue Rezepte
-		bekommen sie bei der Erkennung zusammen mit dem Gang. Ältere Rezepte kann die KI nachträglich einordnen – nur
-		Titel, Zutaten und Zubereitung, ohne Fotos. Freie Schlagwörter bleiben dabei erhalten, ein schon gesetzter Gang
-		auch. Korrigieren geht jederzeit beim Bearbeiten.
+		{t('admin.classifyText')}
 	</p>
 	{#if data.classifying}
-		<p class="muted"><strong>Läuft gerade …</strong> Seite später neu laden.</p>
+		<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
 	{:else if data.toClassify}
 		<form method="POST" action="?/classify">
-			<button>{data.toClassify} {data.toClassify === 1 ? 'Rezept' : 'Rezepte'} neu einordnen</button>
+			<button>{t('admin.classifyButton', data.toClassify)}</button>
 		</form>
-		{#if data.classifyError}<p class="error">Letzter Versuch fehlgeschlagen: {data.classifyError}</p>{/if}
+		{#if data.classifyError}<p class="error">{t('admin.lastAttempt', data.classifyError)}</p>{/if}
 	{:else}
-		<p class="muted">Alle Rezepte sind eingeordnet. ✓</p>
+		<p class="muted">{t('admin.classifyDone')}</p>
 	{/if}
 </section>
 
 {#if data.languages.length > 1}
 	<section class="card stack">
-		<h2>Übersetzungen</h2>
+		<h2>{t('admin.translations')}</h2>
 		<p>
-			Rezepte sollen auf {data.languages.join(', ')} vorliegen (ändern unter <a href="/verwaltung/einstellungen#sprachen">Einstellungen</a>).
-			Neue und geänderte Rezepte übersetzt die KI von selbst. Ältere Rezepte und Rezepte für eine neu hinzugefügte Sprache
-			übersetzt sie hier auf einen Klick – pro Rezept und Sprache eine Anfrage, nur Text, ohne Fotos.
+			{t('admin.translationsA', data.languages.join(', '))}<a href="/verwaltung/einstellungen#sprachen">{t('admin.settings')}</a>{t('admin.translationsB')}
 		</p>
 		{#if data.translating}
-			<p class="muted"><strong>Läuft gerade …</strong> Seite später neu laden.</p>
+			<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
 		{:else if data.toTranslate}
 			<form method="POST" action="?/translate">
-				<button>{data.toTranslate} {data.toTranslate === 1 ? 'Rezept' : 'Rezepte'} übersetzen</button>
+				<button>{t('admin.translateButton', data.toTranslate)}</button>
 			</form>
-			{#if data.translateError}<p class="error">Letzter Versuch fehlgeschlagen: {data.translateError}</p>{/if}
+			{#if data.translateError}<p class="error">{t('admin.lastAttempt', data.translateError)}</p>{/if}
 		{:else}
-			<p class="muted">Alle Rezepte sind übersetzt. ✓</p>
+			<p class="muted">{t('admin.translateDone')}</p>
 		{/if}
 	</section>
 {/if}
 
 {#if data.invites.length && !data.oidcOnly}
 	<section>
-		<h2>Einladungen und Reset-Links</h2>
+		<h2>{t('admin.invites')}</h2>
 		<ul class="people">
 			{#each data.invites as i (i.id)}
 				<li class="card">
 					<div class="who">
-						<strong>{i.person_name ?? i.name ?? 'ohne Namen'}</strong>
-						<span class="badge {i.status === 'offen' ? 'processing' : ''}">{i.kind === 'reset' ? 'Reset' : 'Einladung'} · {i.status}</span>
+						<strong>{i.person_name ?? i.name ?? t('invite.noName')}</strong>
+						<span class="badge {i.status === 'offen' ? 'processing' : ''}">{i.kind === 'reset' ? 'Reset' : t('invite.created')} · {t('invite.status', i.status)}</span>
 						<div class="muted small">
-							von {i.created_by ?? '–'} am {date(i.created_at)}{#if i.used_by}{' '}· eingelöst von {i.used_by}{:else if i.status === 'offen'}{' '}· gültig bis {date(i.expires_at)}{/if}
+							{t('common.from', i.created_by ?? '–')} {t('recipe.on', date(i.created_at))}{#if i.used_by}{' '}· {t('invite.usedBy', i.used_by)}{:else if i.status === 'offen'}{' '}· {t('invite.validUntil', date(i.expires_at))}{/if}
 						</div>
 					</div>
 					{#if i.status === 'offen'}
 						<form method="POST" action="?/revoke">
 							<input type="hidden" name="id" value={i.id} />
-							<button class="small">Zurückziehen</button>
+							<button class="small">{t('invite.revoke')}</button>
 						</form>
 					{/if}
 				</li>
@@ -275,41 +252,41 @@
 {/if}
 
 <section class="card about">
-	<h2>Über diese Installation</h2>
+	<h2>{t('admin.about')}</h2>
 	<dl>
 		<dt>Version</dt>
 		<dd>
 			<strong>{data.about.version}</strong>
 			{#if data.about.commit}
-				<span class="muted">(Commit {data.about.commit}{#if data.about.built && mounted}, gebaut {dateTime(data.about.built)}{/if})</span>
+				<span class="muted">(Commit {data.about.commit}{#if data.about.built && mounted}{t('admin.built', dateTime(data.about.built))}{/if})</span>
 			{:else}
-				<span class="muted">(Entwicklung)</span>
+				<span class="muted">{t('admin.dev')}</span>
 			{/if}
-			<br /><a href="https://github.com/asautermeister/rezeptkiste/releases" target="_blank" rel="noopener">Alle Versionen und Änderungen</a>
+			<br /><a href="https://github.com/asautermeister/rezeptkiste/releases" target="_blank" rel="noopener">{t('admin.releases')}</a>
 		</dd>
-		<dt>Läuft seit</dt>
+		<dt>{t('admin.upSince')}</dt>
 		<dd>{#if mounted}{dateTime(data.about.startedAt)} <span class="muted">({since(data.about.startedAt)})</span>{/if}</dd>
-		<dt>Rezept-Erkennung</dt>
+		<dt>{t('admin.extractor')}</dt>
 		<dd>
-			{data.about.extractor.label}{#if data.about.extractor.model}{' '}· {data.about.extractor.model}{/if}
-			{#if data.about.extractor.detail}<br /><span class="muted">{data.about.extractor.detail}</span>{/if}
+			{msg(uiLang(), data.about.extractor.label)}{#if data.about.extractor.model}{' '}· {data.about.extractor.model}{/if}
+			{#if data.about.extractor.detail}<br /><span class="muted">{msg(uiLang(), data.about.extractor.detail)}</span>{/if}
 		</dd>
-		<dt>Hintergrund</dt>
+		<dt>{t('admin.background')}</dt>
 		<dd>
-			{data.about.jobs.queued ? `${data.about.jobs.queued} in Arbeit` : 'nichts in Arbeit'} ·
-			<span class:error-text={data.about.jobs.errors7d > 0}>{n(data.about.jobs.errors7d, 'Fehler', 'Fehler')} in 7 Tagen</span>
+			{data.about.jobs.queued ? t('admin.queued', data.about.jobs.queued) : t('admin.idle')} ·
+			<span class:error-text={data.about.jobs.errors7d > 0}>{t('admin.errors7d', data.about.jobs.errors7d)}</span>
 			{#if data.about.jobs.recentErrors.length}
 				<details class="job-errors">
-					<summary>{data.about.jobs.errors7d > data.about.jobs.recentErrors.length ? `Die letzten ${data.about.jobs.recentErrors.length} ansehen` : 'Ansehen'}</summary>
+					<summary>{data.about.jobs.errors7d > data.about.jobs.recentErrors.length ? t('admin.viewLast', data.about.jobs.recentErrors.length) : t('admin.view')}</summary>
 					<ul>
 						{#each data.about.jobs.recentErrors as e (e.id)}
 							<li>
-								<span class="muted">{#if mounted}{dateTime(e.finishedAt)}{' · '}{/if}{JOB_LABEL[e.type] ?? e.type}</span>
+								<span class="muted">{#if mounted}{dateTime(e.finishedAt)}{' · '}{/if}{t('admin.job', e.type)}</span>
 								{#if e.recipeId}
-									· <a href="/rezept/{e.recipeId}">{e.title || `Rezept ${e.recipeId}`}</a>
-									{#if (e.type === 'extract' || e.type === 'import') && e.recipeStatus && e.recipeStatus !== 'error'}<span class="muted">(inzwischen {e.recipeStatus === 'processing' ? 'in Arbeit' : 'erledigt'})</span>{/if}
+									· <a href="/rezept/{e.recipeId}">{e.title || `${t('recipe.recipe')} ${e.recipeId}`}</a>
+									{#if (e.type === 'extract' || e.type === 'import') && e.recipeStatus && e.recipeStatus !== 'error'}<span class="muted">{e.recipeStatus === 'processing' ? t('admin.nowWorking') : t('admin.nowDone')}</span>{/if}
 								{:else if e.type === 'extract' || e.type === 'import'}
-									<span class="muted">· Rezept gelöscht</span>
+									<span class="muted">{t('admin.recipeDeleted')}</span>
 								{/if}
 								<br /><span class="error-text">{e.error}</span>
 							</li>
@@ -318,24 +295,24 @@
 				</details>
 			{/if}
 		</dd>
-		<dt>Bestand</dt>
+		<dt>{t('admin.stock')}</dt>
 		<dd>
-			{n(data.about.stock.recipes, 'Rezept', 'Rezepte')} · {n(data.about.stock.photos, 'Foto', 'Fotos')} ·
-			{n(data.about.stock.persons, 'Person', 'Personen')}
+			{n(data.about.stock.recipes, t('recipe.recipe'), t('admin.recipesWord'))} · {n(data.about.stock.photos, t('new.photo'), t('admin.photosWord'))} ·
+			{n(data.about.stock.persons, t('admin.person'), t('admin.persons'))}
 		</dd>
-		<dt>Speicher</dt>
-		<dd>Fotos {bytes(data.about.storage.photos)} · Datenbank {bytes(data.about.storage.db)}</dd>
-		<dt>Datenbank</dt>
+		<dt>{t('admin.storage')}</dt>
+		<dd>{t('admin.photosWord')} {bytes(data.about.storage.photos)} · {t('admin.database')} {bytes(data.about.storage.db)}</dd>
+		<dt>{t('admin.database')}</dt>
 		<dd>
-			Schema-Version {data.about.schema.current}{#if data.about.schema.current !== data.about.schema.latest}
-				<span class="error-text">(erwartet {data.about.schema.latest})</span>{/if}
+			{t('admin.schema', data.about.schema.current)}{#if data.about.schema.current !== data.about.schema.latest}
+				<span class="error-text">{t('admin.expected', data.about.schema.latest)}</span>{/if}
 		</dd>
-		<dt>Anmeldung</dt>
+		<dt>{t('admin.login')}</dt>
 		<dd>
-			Gemeinsames Passwort {data.about.login.shared ? 'an' : 'aus'} ·
-			{n(data.about.login.ownLogins, 'eigener Zugang', 'eigene Zugänge')}
+			{t('admin.sharedState', data.about.login.shared)} ·
+			{n(data.about.login.ownLogins, t('admin.ownLogin'), t('admin.ownLogins'))}
 		</dd>
-		<dt>Laufzeit</dt>
+		<dt>{t('admin.runtime')}</dt>
 		<dd>Node.js {data.about.node}</dd>
 	</dl>
 </section>

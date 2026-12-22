@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tagName } from '#lib/i18n/t.ts';
 	import { tick } from 'svelte';
 
 	interface Card {
@@ -43,7 +44,7 @@
 
 	function minutes(m: number | null) {
 		if (!m) return null;
-		return m >= 60 ? `${Math.floor(m / 60)} Std.${m % 60 ? ` ${m % 60} Min.` : ''}` : `${m} Min.`;
+		return t('time.minutes', m);
 	}
 
 	function open() {
@@ -107,9 +108,9 @@
 	}
 </script>
 
-<button type="button" class="dice-open" aria-label="Was koche ich heute? Zufällig ein Rezept würfeln" onclick={open}>
+<button type="button" class="dice-open" aria-label={t('dice.openLabel')} onclick={open}>
 	<span class="die" aria-hidden="true">🎲</span>
-	<span class="long">Was koche ich heute?</span><span class="short">Würfeln</span>
+	<span class="long">{t('dice.title')}</span><span class="short">{t('dice.roll')}</span>
 </button>
 
 <dialog
@@ -119,33 +120,33 @@
 >
 	<div class="box">
 		<header>
-			<h2 id="dice-title">Was koche ich heute?</h2>
-			<button type="button" class="close" aria-label="Schließen" onclick={() => dialog.close()}>✕</button>
+			<h2 id="dice-title">{t('dice.title')}</h2>
+			<button type="button" class="close" aria-label={t('common.close')} onclick={() => dialog.close()}>✕</button>
 		</header>
 
-		<div class="filters" role="group" aria-label="Filter">
+		<div class="filters" role="group" aria-label={t('home.filter')}>
 			<label class="chip">
 				<input type="checkbox" bind:checked={veg} onchange={roll} disabled={phase === 'rolling'} />
-				<span>vegetarisch</span>
+				<span>{tagName('vegetarisch')}</span>
 			</label>
 			<label class="chip">
 				<input type="checkbox" bind:checked={quick} onchange={roll} disabled={phase === 'rolling'} />
-				<span>schnell (bis 30 Min.)</span>
+				<span>{t('home.quick')}</span>
 			</label>
 		</div>
 
 		{#if phase === 'empty'}
 			<div class="empty">
 				{#if veg || quick}
-					<p>Kein Hauptgericht passt zu diesem Filter.</p>
-					<p class="muted">Filter lockern – oder fehlt bei passenden Rezepten die Kategorie „vegetarisch“ bzw. die Zeit?</p>
+					<p>{t('dice.noneFilter')}</p>
+					<p class="muted">{t('dice.noneFilterHint')}</p>
 				{:else}
-					<p>Noch keine Hauptgerichte in der Kiste.</p>
-					<p class="muted">Beim Bearbeiten eines Rezepts lässt sich der Gang „Hauptgericht“ setzen; Admins können ihn in der Verwaltung für alle Rezepte bestimmen lassen.</p>
+					<p>{t('dice.none')}</p>
+					<p class="muted">{t('dice.noneHint')}</p>
 				{/if}
 			</div>
 		{:else if phase === 'error'}
-			<p class="empty error">Das hat nicht geklappt. Bitte nochmal würfeln.</p>
+			<p class="empty error">{t('dice.error')}</p>
 		{:else}
 			<div class="window" class:landed={phase === 'done'} style:height="{CARD_H}px">
 				<ul
@@ -172,24 +173,24 @@
 			<div class="result" aria-live="polite">
 				{#if phase === 'done' && winner}
 					<p class="facts muted">
-						{#if winner.origin}<span>von {winner.origin}</span>{/if}
+						{#if winner.origin}<span>{t('common.from', winner.origin)}</span>{/if}
 						{#if minutes(winner.minutes)}<span>{minutes(winner.minutes)}</span>{/if}
-						<span>eins von {count} {count === 1 ? 'Hauptgericht' : 'Hauptgerichten'}</span>
+						<span>{t('dice.oneOf', count)}</span>
 					</p>
-					<span class="visually-hidden">Heute: {winner.title}</span>
+					<span class="visually-hidden">{t('dice.today', winner.title)}</span>
 				{:else}
-					<p class="facts muted">Würfelt …</p>
+					<p class="facts muted">{t('dice.rolling')}</p>
 				{/if}
 			</div>
 		{/if}
 
 		<div class="actions">
 			{#if phase === 'done' && winner}
-				<a class="button primary" href="/rezept/{winner.id}" onclick={() => dialog.close()}>Zum Rezept</a>
+				<a class="button primary" href="/rezept/{winner.id}" onclick={() => dialog.close()}>{t('dice.toRecipe')}</a>
 			{/if}
 			<button type="button" onclick={roll} disabled={phase === 'rolling'}>
 				<span class="die" class:rolling={phase === 'rolling'} aria-hidden="true">🎲</span>
-				{phase === 'done' ? 'Nochmal würfeln' : 'Würfeln'}
+				{phase === 'done' ? t('dice.again') : t('dice.roll')}
 			</button>
 		</div>
 	</div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import WakeLockButton from '#lib/components/WakeLockButton.svelte';
 	import { t, tagName, courseName, uiLang, uiLocale } from '#lib/i18n/t.ts';
 	import { msg } from '#lib/i18n/messages.ts';
 	import { enhance } from '$app/forms';
@@ -137,39 +138,8 @@
 		}
 	}
 
-	// Kochmodus: erledigte Schritte abhaken, Bildschirm anlassen
+	// Kochmodus: erledigte Schritte abhaken (Bildschirm anlassen: WakeLockButton)
 	let done = $state<boolean[]>([]);
-	let wakeSupported = $state(false);
-	let awake = $state(false);
-	let lock: WakeLockSentinel | null = null;
-
-	async function requestLock() {
-		try {
-			lock = await navigator.wakeLock.request('screen');
-			lock.addEventListener('release', () => {
-				lock = null;
-			});
-		} catch {
-			awake = false;
-		}
-	}
-
-	async function toggleAwake() {
-		awake = !awake;
-		if (awake) await requestLock();
-		else await lock?.release();
-	}
-
-	$effect(() => {
-		wakeSupported = 'wakeLock' in navigator;
-		// Der Browser gibt die Sperre beim Wechsel in den Hintergrund frei – beim Zurückkommen neu anfordern
-		const onVisible = () => document.visibilityState === 'visible' && awake && !lock && requestLock();
-		document.addEventListener('visibilitychange', onVisible);
-		return () => {
-			document.removeEventListener('visibilitychange', onVisible);
-			lock?.release();
-		};
-	});
 
 	// --- Blättern: Wischen (Handy) und Pfeiltasten (Rechner)
 	let fromList = $state<{ prev: Neighbor | null; next: Neighbor | null } | null>(null);
@@ -498,11 +468,7 @@
 			<section class="steps">
 				<div class="steps-head">
 					<h2>{t('recipe.steps')}</h2>
-					{#if wakeSupported}
-						<button type="button" class="small awake" aria-pressed={awake} onclick={toggleAwake}>
-							{awake ? t('recipe.awakeOn') : t('recipe.awake')}
-						</button>
-					{/if}
+					<WakeLockButton />
 				</div>
 				<ol>
 					{#each r.steps as s, i}
@@ -892,11 +858,6 @@
 	}
 	.steps-head h2 {
 		margin: 0;
-	}
-	.awake[aria-pressed='true'] {
-		background: var(--accent-soft);
-		border-color: var(--accent);
-		color: var(--accent);
 	}
 	.steps li {
 		display: grid;

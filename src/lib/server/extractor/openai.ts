@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { ClassifyResultSchema, ExtractionResultSchema, TranslateResultSchema, type ClassifyResult } from '#lib/recipe.ts';
 import { CLASSIFY_PROMPT, TRANSLATE_PROMPT, describeVorlagen, isPdfInput, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
-import { classifyUserPrompt, translateUserPrompt, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
+import { post } from './post.ts';
+import { classifyUserPrompt, translateUserPrompt, UnavailableError, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
 
 type JsonSchema = Record<string, unknown> & {
 	type?: string | string[];
@@ -57,6 +58,8 @@ class HttpError extends Error {
 
 const MAX_OUTPUT_TOKENS = 32_768;
 const TIMEOUT_MS = 240_000;
+/** Welche Einstellungen eine Fehlermeldung nennt – Haupt- und Ausweich-KI haben eigene. */
+const MAIN_KEYS = { url: 'OPENAI_BASE_URL', key: 'OPENAI_API_KEY', model: 'EXTRACTOR_MODEL' };
 const retryable = (status: number) => status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
 
 /**
@@ -69,11 +72,15 @@ export class OpenAIExtractor implements RecipeExtractor {
 	private readonly baseUrl: string;
 	private readonly apiKey: string | undefined;
 	private readonly model: string;
+	private readonly timeoutMs: number;
+	private readonly keys: typeof MAIN_KEYS;
 
-	constructor(baseUrl: string, apiKey: string | undefined, model: string) {
+	constructor(baseUrl: string, apiKey: string | undefined, model: string, timeoutMs = TIMEOUT_MS, keys = MAIN_KEYS) {
 		this.baseUrl = baseUrl.replace(/\/+$/, '');
 		this.apiKey = apiKey;
 		this.model = model;
+		this.timeoutMs = timeoutMs;
+		this.keys = keys;
 	}
 
 	async extract(images: ExtractorImage[], hints: ExtractorHints): Promise<ExtractionOutput> {
@@ -159,30 +166,25 @@ export class OpenAIExtractor implements RecipeExtractor {
 			response_format: { type: 'json_schema', json_schema: { name: schemaName, strict: true, schema: jsonSchema } }
 		});
 
-		let res: Response | undefined;
-		let raw = '';
+		let res: Awaited<ReturnType<typeof post>> | undefined;
 		const started = Date.now();
 		for (let attempt = 1; attempt <= 2; attempt++) {
 			if (attempt > 1) await new Promise((r) => setTimeout(r, 3000));
 			console.log(`OpenAI-kompatibel ${this.model}: Anfrage mit ${what}${attempt > 1 ? ' (2. Versuch)' : ''}`);
-			res = await fetch(`${this.baseUrl}/chat/completions`, {
-				method: 'POST',
-				headers: this.headers(),
-				body,
-				signal: AbortSignal.timeout(TIMEOUT_MS)
-			}).catch((err: Error) => {
-				if (err.name === 'TimeoutError') throw new Error(`Keine Antwort nach ${TIMEOUT_MS / 1000} s – bitte erneut versuchen.`);
-				throw new Error(`${this.baseUrl} ist nicht erreichbar (OPENAI_BASE_URL prüfen): ${err.message}`);
+			res = await post(`${this.baseUrl}/chat/completions`, this.headers(), body, this.timeoutMs).catch((err: Error) => {
+				if (err.name === 'TimeoutError') throw new UnavailableError(`Keine Antwort nach ${this.timeoutMs / 1000} s – bitte erneut versuchen.`);
+				throw new UnavailableError(`${this.baseUrl} ist nicht erreichbar (${this.keys.url} prüfen): ${err.message}`);
 			});
-			raw = await res.text();
 			if (res.ok || !retryable(res.status)) break;
 			console.warn(`OpenAI-kompatibel ${this.model}: HTTP ${res.status}`);
 		}
+		const raw = res!.raw;
 		const secs = ((Date.now() - started) / 1000).toFixed(1);
 		if (!res!.ok) {
-			if (res!.status === 401 || res!.status === 403) throw new Error('API-Schlüssel ungültig oder ohne Berechtigung (OPENAI_API_KEY prüfen).');
-			if (res!.status === 404) throw new Error(`Modell oder Adresse nicht gefunden (EXTRACTOR_MODEL „${this.model}“, OPENAI_BASE_URL prüfen).`);
-			if (res!.status === 429) throw new Error('Kontingent bzw. Ratenlimit erreicht – später erneut versuchen.');
+			if (res!.status === 401 || res!.status === 403) throw new Error(`API-Schlüssel ungültig oder ohne Berechtigung (${this.keys.key} prüfen).`);
+			if (res!.status === 404) throw new Error(`Modell oder Adresse nicht gefunden (${this.keys.model} „${this.model}“, ${this.keys.url} prüfen).`);
+			if (res!.status === 429) throw new UnavailableError('Kontingent bzw. Ratenlimit erreicht – später erneut versuchen.');
+			if (retryable(res!.status)) throw new UnavailableError(`OpenAI-kompatible API überlastet (HTTP ${res!.status}) – später erneut versuchen.`);
 			throw new HttpError(res!.status, raw);
 		}
 

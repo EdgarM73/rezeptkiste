@@ -2,8 +2,17 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { ClassifyResultSchema, ExtractionResultSchema, TranslateResultSchema, type ClassifyResult } from '#lib/recipe.ts';
 import { CLASSIFY_PROMPT, TRANSLATE_PROMPT, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
-import { classifyUserPrompt, translateUserPrompt, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
+import { classifyUserPrompt, translateUserPrompt, UnavailableError, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
 
+/** Guthaben, Ratenlimit, Überlastung und Verbindungsfehler als UnavailableError – dann kann die Ausweich-KI helfen. */
+const unavailable = (err: unknown): never => {
+	if (err instanceof Anthropic.APIConnectionError) throw new UnavailableError(`Claude ist nicht erreichbar: ${err.message}`);
+	if (err instanceof Anthropic.APIError && err.status !== undefined) {
+		if (err.status === 402 || err.status === 429) throw new UnavailableError(`Claude: Kontingent bzw. Ratenlimit erreicht (HTTP ${err.status}) – später erneut versuchen.`);
+		if (err.status >= 500) throw new UnavailableError(`Claude ist überlastet (HTTP ${err.status}) – später erneut versuchen.`);
+	}
+	throw err;
+};
 
 export class ClaudeExtractor implements RecipeExtractor {
 	readonly name = 'claude';
@@ -46,7 +55,7 @@ export class ClaudeExtractor implements RecipeExtractor {
 			betas: ['server-side-fallback-2026-07-01'],
 			fallbacks: 'default',
 			messages: [{ role: 'user', content: classifyUserPrompt(items) }]
-		});
+		}).catch(unavailable);
 		if (!response.parsed_output) throw new Error('Einordnung konnte nicht gelesen werden.');
 		return response.parsed_output;
 	}
@@ -60,7 +69,7 @@ export class ClaudeExtractor implements RecipeExtractor {
 			betas: ['server-side-fallback-2026-07-01'],
 			fallbacks: 'default',
 			messages: [{ role: 'user', content: translateUserPrompt(content, from, to) }]
-		});
+		}).catch(unavailable);
 		if (response.stop_reason === 'max_tokens') throw new Error('Übersetzung abgeschnitten.');
 		if (!response.parsed_output) throw new Error('Übersetzung konnte nicht gelesen werden.');
 		return { result: response.parsed_output, model: response.model };
@@ -79,7 +88,7 @@ export class ClaudeExtractor implements RecipeExtractor {
 			betas: ['server-side-fallback-2026-07-01'],
 			fallbacks: 'default',
 			messages: [{ role: 'user', content }]
-		});
+		}).catch(unavailable);
 
 		if (response.stop_reason === 'refusal') {
 			throw new Error('Die Erkennung wurde vom Modell abgelehnt.');

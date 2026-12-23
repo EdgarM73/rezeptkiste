@@ -1,5 +1,6 @@
 import { config } from '../config.ts';
 import { ClaudeExtractor } from './claude.ts';
+import { FallbackExtractor } from './fallback.ts';
 import { GeminiExtractor } from './gemini.ts';
 import { MockExtractor } from './mock.ts';
 import { OpenAIExtractor } from './openai.ts';
@@ -9,6 +10,8 @@ const DEFAULT_MODEL: Record<string, string> = { claude: 'claude-opus-5-5', gemin
 
 let instance: RecipeExtractor | undefined;
 let built = '';
+let withBackup: RecipeExtractor | undefined;
+let builtBackup = '';
 
 /** Anbieter und Modell für „Über diese Installation“ – ohne Schlüssel. */
 export function extractorInfo() {
@@ -24,11 +27,31 @@ export function extractorInfo() {
 			detail = null;
 		}
 	}
-	return { label, model, detail };
+	const backup = provider === 'mock' ? null : config.fallbackAi;
+	return { label, model, detail, backup: backup?.model ?? null };
 }
 
-/** Erkennung nach den aktuellen Einstellungen; nach einer Änderung in der Verwaltung neu aufgebaut. */
+/**
+ * Erkennung nach den aktuellen Einstellungen, mit Ausweich-KI, falls eingerichtet. Für einzelne Rezepte –
+ * Läufe über viele Rezepte nehmen mainExtractor(), sonst blockiert ein langsames Modell stundenlang alles andere.
+ */
 export function extractor(): RecipeExtractor {
+	const main = mainExtractor();
+	const b = config.fallbackAi;
+	if (!b || config.extractor === 'mock') return main;
+	const sig = built + JSON.stringify(b);
+	if (!withBackup || sig !== builtBackup) {
+		withBackup = new FallbackExtractor(
+			main,
+			new OpenAIExtractor(b.url, b.apiKey, b.model, b.timeoutMs, { url: 'FALLBACK_BASE_URL', key: 'FALLBACK_API_KEY', model: 'FALLBACK_MODEL' })
+		);
+		builtBackup = sig;
+	}
+	return withBackup;
+}
+
+/** Nur der gewählte Anbieter; nach einer Änderung in der Verwaltung neu aufgebaut. */
+export function mainExtractor(): RecipeExtractor {
 	const sig = JSON.stringify([config.extractor, config.extractorModel, config.extractorEffort, config.geminiApiKey, config.anthropicApiKey, config.geminiFallback, config.openaiBaseUrl, config.openaiApiKey]);
 	if (instance && sig === built) return instance;
 	instance = undefined;

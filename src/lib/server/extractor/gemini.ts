@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ClassifyResultSchema, ExtractionResultSchema, TranslateResultSchema, type ClassifyResult } from '#lib/recipe.ts';
 import { CLASSIFY_PROMPT, TRANSLATE_PROMPT, describeVorlagen, SYSTEM_PROMPT, userPrompt, vorlageLabel, WEB_PROMPT, webUserPrompt } from './prompt.ts';
-import { classifyUserPrompt, translateUserPrompt, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
+import { classifyUserPrompt, translateUserPrompt, UnavailableError, type TranslateInput, type TranslateOutput, type ClassifyItem, type ExtractorHints, type ExtractorImage, type ExtractionOutput, type RecipeExtractor } from './types.ts';
 
 const ENDPOINT = process.env.GEMINI_ENDPOINT || 'https://generativelanguage.googleapis.com/v1beta/models/';
 
@@ -89,6 +89,11 @@ const TIMEOUT_MS = 240_000;
 const overloaded = (status: number) => status === 500 || status === 503 || status === 504;
 /** Kontingent bzw. Ratenlimit – gilt pro Modell, ein anderes Modell kann noch frei sein. */
 const quota = (status: number) => status === 429;
+
+const unreachable = (err: Error): never => {
+	if (err.name === 'TimeoutError') throw new UnavailableError(`Gemini: keine Antwort nach ${TIMEOUT_MS / 1000} s – bitte erneut versuchen.`);
+	throw new UnavailableError(`Gemini ist nicht erreichbar: ${err.message}`);
+};
 
 /**
  * Rezept-Erkennung über die Gemini API (REST, ohne SDK).
@@ -178,9 +183,9 @@ export class GeminiExtractor implements RecipeExtractor {
 			}
 		}
 		if (lastError instanceof GeminiError && quota(lastError.status)) {
-			throw new Error('Gemini-Kontingent aufgebraucht – später erneut versuchen.');
+			throw new UnavailableError('Gemini-Kontingent aufgebraucht – später erneut versuchen.');
 		}
-		throw lastError;
+		throw new UnavailableError(`Gemini ist überlastet (HTTP ${(lastError as GeminiError).status}) – später erneut versuchen.`);
 	}
 
 	private async ask<T>(
@@ -209,8 +214,8 @@ export class GeminiExtractor implements RecipeExtractor {
 				}
 			}),
 			signal: AbortSignal.timeout(TIMEOUT_MS)
-		});
-		const raw = await res.text();
+		}).catch(unreachable);
+		const raw = await res.text().catch(unreachable);
 		const secs = ((Date.now() - started) / 1000).toFixed(1);
 		if (!res.ok) {
 			console.warn(`Gemini ${model}: HTTP ${res.status} nach ${secs} s`);

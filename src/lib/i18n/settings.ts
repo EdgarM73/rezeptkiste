@@ -71,6 +71,16 @@ const FIELDS_EN: Record<string, FieldEn> = {
 	},
 	GEMINI_FALLBACK_MODEL: { label: 'Fallback models', help: 'Tried in order when the main model is overloaded or out of quota. “-” = none.' },
 	EXTRACTOR_EFFORT: { label: 'Thoroughness' },
+	FALLBACK_BASE_URL: {
+		label: 'Backup AI: API address',
+		help: 'A second, OpenAI-compatible AI (e.g. Ollama on your own network). It only steps in when the provider above is out of quota, overloaded or unreachable. Empty = none.'
+	},
+	FALLBACK_MODEL: { label: 'Backup AI: model', help: 'Must understand images if it should recognize photos too.' },
+	FALLBACK_API_KEY: { label: 'Backup AI: API key', help: 'Usually not needed for local models.' },
+	FALLBACK_TIMEOUT_MIN: {
+		label: 'Backup AI: wait at most (minutes)',
+		help: 'Without a graphics card a photo often takes several minutes. Other recognitions wait that long too. At most 120.'
+	},
 	RECIPE_LANGUAGES: {
 		label: 'Recipe languages',
 		help: 'The first selected language (in the order of the list) applies to everyone who hasn’t chosen yet, and to the public page.'

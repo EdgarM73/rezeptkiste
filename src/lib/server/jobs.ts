@@ -1,7 +1,7 @@
 import { normalizeLang } from '#lib/languages.ts';
 import { TAG_VERSION } from '#lib/tags.ts';
 import { db } from './db.ts';
-import { extractor } from './extractor/index.ts';
+import { extractor, mainExtractor } from './extractor/index.ts';
 import { getPhoto, isPdf, photoForExtraction, savePhoto } from './photos.ts';
 import {
 	applyClassification,
@@ -416,7 +416,7 @@ async function runClassify() {
 		const batch = recipesToClassify(200).filter((r) => !tried.has(r.id)).slice(0, 25);
 		if (!batch.length) return;
 		batch.forEach((r) => tried.add(r.id));
-		const { results } = await extractor().classify(batch);
+		const { results } = await mainExtractor().classify(batch);
 		const ids = new Set(batch.map((b) => b.id));
 		for (const r of results) if (ids.has(r.id)) applyClassification(r.id, r.course, r.tags);
 		console.log(`Einordnung: ${results.length} von ${batch.length} Rezepten`);
@@ -466,14 +466,14 @@ export function lastTranslateAllError() {
  * Ein Rezept in alle fehlenden Sprachen übersetzen. Jede Sprache wird gleich gespeichert – bricht es
  * mittendrin ab (z. B. KI überlastet), macht der nächste Lauf dort weiter.
  */
-async function translateRecipe(id: number) {
+async function translateRecipe(id: number, ai = extractor) {
 	// Höchstens einmal neu anfangen: nach einer korrigierten Sprache des Originals
 	for (let round = 0; round < 2; round++) {
 		const src = translationSource(id);
 		if (!src) return;
 		let restart = false;
 		for (const lang of missingLanguages(id)) {
-			const out = await extractor().translate(src.content, src.lang, lang);
+			const out = await ai().translate(src.content, src.lang, lang);
 			const detected = normalizeLang(out.result.source_lang);
 			if (detected && detected !== src.lang) {
 				console.log(`Rezept ${id}: Original ist ${detected}, nicht ${src.lang} – korrigiert`);
@@ -506,7 +506,7 @@ async function runTranslate(job: JobRow) {
 	let lastError: string | null = null;
 	for (const id of ids) {
 		try {
-			await translateRecipe(id);
+			await translateRecipe(id, mainExtractor);
 			done++;
 		} catch (err) {
 			lastError = `Rezept ${id}: ${errorText(err)}`;

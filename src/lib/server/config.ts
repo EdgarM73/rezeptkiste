@@ -68,6 +68,19 @@ export const config = {
 	get openaiApiKey() {
 		return s('OPENAI_API_KEY');
 	},
+	/** Ausweich-KI (OpenAI-kompatibel, z. B. lokales Ollama), wenn der gewählte Anbieter ausfällt; null = keine */
+	get fallbackAi() {
+		const url = s('FALLBACK_BASE_URL');
+		const model = s('FALLBACK_MODEL');
+		if (!url || !model) return null;
+		const min = Number(s('FALLBACK_TIMEOUT_MIN'));
+		return {
+			url,
+			model,
+			apiKey: s('FALLBACK_API_KEY'),
+			timeoutMs: (Number.isFinite(min) && min >= 1 ? Math.min(min, 120) : 15) * 60_000
+		};
+	},
 	/** Rezepte aus einer Mealie-Instanz übernehmen (Verwaltung); null = aus */
 	get mealie() {
 		if (!featureEnabled('mealie')) return null;

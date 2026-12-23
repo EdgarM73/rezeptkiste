@@ -3,9 +3,11 @@ import { addDays, combineIngredients, planFactor, isDay, MAX_PER_DAY, mondayOf, 
 import { translate, type UiLang } from '#lib/i18n/index.ts';
 import { addPlanEntry, planEntries, plannableRecipes, PlanError, removePlanEntry, setPlanServings } from '#lib/server/plan.ts';
 import { parseQty } from '#lib/qty.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ url, locals }) => {
+	requireFeature('wochenplan');
 	const now = today();
 	const asked = url.searchParams.get('woche');
 	const monday = mondayOf(isDay(asked) ? asked : now);

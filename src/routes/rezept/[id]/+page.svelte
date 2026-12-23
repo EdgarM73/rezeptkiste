@@ -409,7 +409,7 @@
 				{#if data.features.backen && hasDurations && (r.status === 'ready' || r.status === 'review')}
 					<a class="button small" href="/rezept/{r.id}/backen"><span aria-hidden="true">🍞</span>{t('bake.bake')}</a>
 				{/if}
-				{#if r.status === 'ready' || r.status === 'review'}
+				{#if data.features.wochenplan && (r.status === 'ready' || r.status === 'review')}
 					<button type="button" class="small" aria-expanded={planning} onclick={() => (planning = !planning)}>
 						<span aria-hidden="true">📅</span>{t('plan.schedule')}
 					</button>
@@ -421,7 +421,7 @@
 				{/if}
 				{#if shareError}<span class="error" role="alert">{shareError}</span>{/if}
 			</div>
-			{#if planning}
+			{#if planning && data.features.wochenplan}
 				<form method="POST" action="/wochenplan?/add" class="plan-form">
 					<input type="hidden" name="recipe" value={r.id} />
 					<input type="hidden" name="go" value="1" />

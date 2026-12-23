@@ -61,7 +61,8 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				help: 'Rezepte aus einer bestehenden Mealie-Installation importieren.',
 				type: 'bool',
 				defaultFrom: ['MEALIE_URL']
-			}
+			},
+			{ key: 'FEATURE_WOCHENPLAN', label: 'Wochenplan', help: 'Rezepte für die Woche planen, mit Zutaten pro Tag.', type: 'bool', defaultOn: false }
 		]
 	},
 	{

@@ -205,6 +205,14 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				fallback: '15',
 				help: 'Ohne Grafikkarte braucht ein Foto oft mehrere Minuten. So lange warten auch andere Erkennungen. Höchstens 120.',
 				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
+			},
+			{
+				key: 'FALLBACK_BATCH',
+				group: 'ausweich',
+				label: 'Ausweich-KI: auch für Läufe über viele Rezepte',
+				type: 'bool',
+				help: 'Gilt für „Rezepte übersetzen“ und das Neu-Einordnen. Nur mit einem schnellen Modell sinnvoll: Bis der Lauf fertig ist, warten alle anderen Erkennungen.',
+				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
 			}
 		]
 	},

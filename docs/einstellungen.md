@@ -60,8 +60,9 @@ solche Schnittstelle; die Modelle dahinter gibt es über Azure OpenAI.
 **Ausweich-KI:** Mit `FALLBACK_BASE_URL` und `FALLBACK_MODEL` (auch unter *Verwaltung → Rezept-Erkennung*)
 übernimmt eine zweite, OpenAI-kompatible KI, z. B. Ollama im eigenen Netz, wenn der gewählte Anbieter sein
 Kontingent aufgebraucht hat, überlastet oder nicht erreichbar ist – bei Gemini erst nach den Ausweichmodellen.
-Bei falschem Schlüssel oder Modell springt sie nicht ein, damit der Fehler auffällt. Neu einordnen und „alle
-übersetzen“ laufen nur über den Hauptanbieter.
+Bei falschem Schlüssel oder Modell springt sie nicht ein, damit der Fehler auffällt. Neu einordnen und „Rezepte
+übersetzen“ laufen nur über den Hauptanbieter, weil ein langsames Modell sonst stundenlang alles andere aufhielte.
+Ist die Ausweich-KI schnell genug, gibt `FALLBACK_BATCH=1` sie auch für diese Läufe frei.
 
 **Was das Haus verlässt:** Beim Erkennen gehen die Rezeptfotos, PDFs bzw. der Text an den gewählten
 KI-Anbieter, beim Neu-Einordnen und Übersetzen nur Rezepttexte. Ist eine Ausweich-KI eingerichtet, gehen bei einem

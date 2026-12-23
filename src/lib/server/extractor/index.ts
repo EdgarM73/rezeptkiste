@@ -33,7 +33,7 @@ export function extractorInfo() {
 
 /**
  * Erkennung nach den aktuellen Einstellungen, mit Ausweich-KI, falls eingerichtet. Für einzelne Rezepte –
- * Läufe über viele Rezepte nehmen mainExtractor(), sonst blockiert ein langsames Modell stundenlang alles andere.
+ * Läufe über viele Rezepte nehmen batchExtractor().
  */
 export function extractor(): RecipeExtractor {
 	const main = mainExtractor();
@@ -50,8 +50,16 @@ export function extractor(): RecipeExtractor {
 	return withBackup;
 }
 
+/**
+ * Für Läufe über viele Rezepte: nur mit FALLBACK_BATCH auch die Ausweich-KI, sonst blockiert ein
+ * langsames Modell stundenlang alles andere.
+ */
+export function batchExtractor(): RecipeExtractor {
+	return config.fallbackBatch ? extractor() : mainExtractor();
+}
+
 /** Nur der gewählte Anbieter; nach einer Änderung in der Verwaltung neu aufgebaut. */
-export function mainExtractor(): RecipeExtractor {
+function mainExtractor(): RecipeExtractor {
 	const sig = JSON.stringify([config.extractor, config.extractorModel, config.extractorEffort, config.geminiApiKey, config.anthropicApiKey, config.geminiFallback, config.openaiBaseUrl, config.openaiApiKey]);
 	if (instance && sig === built) return instance;
 	instance = undefined;

@@ -82,6 +82,10 @@ export const config = {
 			timeoutMs: (Number.isFinite(min) && min >= 1 ? Math.min(min, 120) : 15) * 60_000
 		};
 	},
+	/** Ausweich-KI auch für Läufe über viele Rezepte (alle übersetzen, neu einordnen)? Standard: nein */
+	get fallbackBatch() {
+		return on(s('FALLBACK_BATCH'));
+	},
 	/** Rezepte aus einer Mealie-Instanz übernehmen (Verwaltung); null = aus */
 	get mealie() {
 		if (!featureEnabled('mealie')) return null;

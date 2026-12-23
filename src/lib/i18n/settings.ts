@@ -86,6 +86,10 @@ const FIELDS_EN: Record<string, FieldEn> = {
 		label: 'Backup AI: wait at most (minutes)',
 		help: 'Without a graphics card a photo often takes several minutes. Other recognitions wait that long too. At most 120.'
 	},
+	FALLBACK_BATCH: {
+		label: 'Backup AI: also for runs over many recipes',
+		help: 'Applies to “Translate recipes” and re-categorizing. Only useful with a fast model: all other recognitions wait until the run is finished.'
+	},
 	RECIPE_LANGUAGES: {
 		label: 'Recipe languages',
 		help: 'The first selected language (in the order of the list) applies to everyone who hasn’t chosen yet, and to the public page.'

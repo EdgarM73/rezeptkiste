@@ -12,6 +12,9 @@ import {
 
 const text = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/** Auch die Ausweich-KI ist gescheitert; cause = ihr Fehler (der Text nennt beide). */
+export class BackupError extends Error {}
+
 /**
  * Haupt-KI mit Ausweich-KI: Ist die erste gerade nicht nutzbar (Kontingent, Überlastung, nicht
  * erreichbar – UnavailableError), übernimmt die zweite. Andere Fehler (falscher Schlüssel, falsches
@@ -53,7 +56,7 @@ export class FallbackExtractor implements RecipeExtractor {
 			try {
 				return await call(this.backup);
 			} catch (second) {
-				throw new Error(`${err.message} Ausweich-KI: ${text(second)}`, { cause: second });
+				throw new BackupError(`${err.message} Ausweich-KI: ${text(second)}`, { cause: second });
 			}
 		}
 	}

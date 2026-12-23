@@ -29,6 +29,8 @@ const EXACT: Record<string, string> = {
 	'Unbekannter Bereich.': 'Unknown section.',
 	'Unbekannte Einstellung.': 'Unknown setting.',
 	'Anbieter nicht erreichbar.': 'Provider not reachable.',
+	'PocketID lässt sich nicht ausschalten, solange „Nur noch über den Anbieter“ an ist.': 'PocketID can’t be turned off while “Sign in via the provider only” is on.',
+	'Gib dir zuerst unter „Mein Profil“ ein Passwort – sonst kommst du ohne PocketID nicht mehr hinein.': 'First set a password under “My profile” – otherwise you can’t get in without PocketID.',
 	'Für „Nur noch über den Anbieter“ müssen Adresse und Client-ID gesetzt sein.': 'For “Sign in via the provider only”, the address and client ID must be set.',
 	'Den Anbieter bitte nicht wechseln, solange „Nur noch über den Anbieter“ an ist – sonst passt keine Verknüpfung mehr. Erst ausschalten, wechseln, Konten neu verknüpfen.': 'Please don’t change the provider while “Sign in via the provider only” is on – otherwise no link fits any more. Turn it off first, change, then link the accounts again.',
 	'Verknüpfe zuerst dein eigenes Konto unter „Mein Profil“ mit dem Anbieter – sonst sperrst du dich aus.': 'Link your own account with the provider under “My profile” first – otherwise you lock yourself out.',

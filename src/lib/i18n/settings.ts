@@ -14,6 +14,11 @@ interface FieldEn {
 }
 
 const SECTIONS_EN: Record<string, { title: string; intro: string }> = {
+	funktionen: {
+		title: 'Features',
+		intro:
+			'Turn on what you want to use. Features that are off disappear from menus and buttons, and their settings are hidden. Saved data is kept.'
+	},
 	erkennung: {
 		title: 'Recipe recognition',
 		intro:
@@ -88,7 +93,13 @@ const FIELDS_EN: Record<string, FieldEn> = {
 		label: 'Sign in via the provider only',
 		help: 'The sign-in page is skipped; passwords, the shared password and invitations are off. Only works if your own account is already linked.'
 	},
-	PUBLIC_RECIPES: { label: 'Turn on the public recipe page' },
+	FEATURE_BACKEN: { label: 'Bread baking', help: 'Bakes with phases and alarms, a baking log with photos.' },
+	FEATURE_RESTE: { label: 'Leftovers', help: 'Find recipes that match the ingredients you still have.' },
+	FEATURE_WUERFELN: { label: 'Roll the dice', help: 'Get random recipe suggestions on the home page.' },
+	PUBLIC_RECIPES: { label: 'Public recipe page', help: 'Finished recipes can be read without signing in at /oeffentlich.' },
+	FEATURE_POCKETID: { label: 'Sign-in via PocketID', help: 'Sign in via an OpenID Connect provider, e.g. with a passkey.' },
+	FEATURE_MEALIE: { label: 'Import recipes from Mealie', help: 'Import recipes from an existing Mealie installation.' },
+	FEATURE_WOCHENPLAN: { label: 'Meal plan', help: 'Plan recipes for the week, with ingredients per day.' },
 	PUBLIC_PHOTOS: {
 		label: 'Show photos',
 		options: { '': 'No photos', '1': 'Photos of the finished dish', alle: 'All photos, including those of the originals' }

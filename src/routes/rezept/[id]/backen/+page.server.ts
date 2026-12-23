@@ -4,6 +4,7 @@ import { parseHM, suggestPhases } from '#lib/bake.ts';
 import { startBake } from '#lib/server/bakes.ts';
 import { getRecipe } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { requireFeature } from '#lib/server/features.ts';
 
 function load_(id: number, lang?: string | null, ui: App.Locals['uiLang'] = 'de') {
 	const recipe = getRecipe(id, lang);
@@ -12,6 +13,7 @@ function load_(id: number, lang?: string | null, ui: App.Locals['uiLang'] = 'de'
 }
 
 export const load: PageServerLoad = ({ params, locals }) => {
+	requireFeature('backen');
 	const r = load_(Number(params.id), locals.user!.lang, locals.uiLang);
 	return { recipe: { id: r.id, title: r.title }, phases: suggestPhases(r.steps) };
 };

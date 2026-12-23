@@ -397,7 +397,7 @@ const de = {
 	'admin.translations': "Fehlende Übersetzungen",
 	'admin.translationsText': "Neue und geänderte Rezepte übersetzt die KI von selbst. Hier holst du ältere Rezepte und neu hinzugefügte Sprachen nach – pro Rezept und Sprache eine Anfrage, nur Text, ohne Fotos.",
 	'admin.settings': "Einstellungen",
-	'admin.proxyHint': "Anfragen kommen über einen Proxy (Header X-Forwarded-For), aber ADDRESS_HEADER ist nicht gesetzt. Die App sieht dann nur die Adresse des Proxys, und alle teilen sich die Login-Sperre. Bitte in der Umgebung setzen (siehe README):",
+	'admin.proxyHint': "Anfragen kommen über einen Proxy (Header X-Forwarded-For), aber ADDRESS_HEADER ist nicht gesetzt. Die App sieht dann nur die Adresse des Proxys, und alle teilen sich die Login-Sperre. Bitte in der Umgebung setzen (siehe Installationsanleitung):",
 	'admin.resetFor': (n: string) => `Passwort-Reset für ${n}`,
 	'admin.inviteFor': (n: string) => `Einladung für ${n}`,
 	'admin.resetText': (n: string, d: number) => `Mit diesem Link legt ${n} ein neues Passwort fest (gültig ${d} Tage). Ältere Reset-Links verfallen.`,

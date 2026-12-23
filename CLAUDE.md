@@ -33,7 +33,7 @@ abrufen (Server: `translate()`). Gespeicherte Werte (Kategorien, Gänge, Routen)
     `src/lib/i18n/settings.ts`
   - `requireFeature()` in jedem `load` bzw. GET-Handler; Menüs und Knöpfe hinter `data.features.…`
   - eigene Einstellungen in einen Abschnitt mit `feature:`
-  - `.env.example` und README ergänzen
+  - `.env.example`, README (Tabelle „Zusatzfunktionen“) und `docs/funktionen.md` ergänzen
   - Schalter aus: Seiten und Aktionen liefern 404, gespeicherte Daten bleiben erhalten.
 
   Bestehende Zusatzfunktionen (Backen, Restekiste, Würfeln) bleiben standardmäßig an. Im Zweifel: mit Schalter.

@@ -1,0 +1,78 @@
+# Funktionen im Detail
+
+[← Zurück zur Übersicht](../README.md)
+
+Ein- und ausschalten lässt sich alles, was nicht zum Rezeptbuch selbst gehört, unter *Verwaltung → Funktionen*.
+Ausgeschaltetes verschwindet aus Menüs und Knöpfen, gespeicherte Daten bleiben.
+
+## Rezepte erfassen
+
+- **Fotos:** auch mehrere Seiten zu einem Rezept oder mehrere Rezepte auf einer Seite, bis zu 10 Fotos à 25 MB.
+- **PDF:** per Upload oder Link, auch eingescannt, bis 12 MB und 50 Seiten.
+- **Webseite oder Text:** Link einfügen bzw. teilen, oder den Rezepttext hineinkopieren.
+
+Die KI liest Titel, Zutaten, Schritte, Zeiten und Kategorien aus. Danach steht das Rezept auf „zu prüfen“, bis jemand
+es mit dem Original verglichen hat.
+
+## Backen
+
+Bei Rezepten mit Zeitangaben in den Schritten gibt es den Knopf **🍞 Backen**. Jeder Schritt mit einer Zeit
+wird eine Phase (z. B. Levain 10 Std., Stockgare 4 Std., Stückgare); die Dauer lässt sich vor dem Start
+anpassen, Phasen lassen sich weglassen. Auf der Startseite steht dann oben „Wird gerade gebacken“ mit der
+Restzeit der laufenden Phase („fertig in 4:34 h · 21:05“). Ist die Zeit um, zeigt die Kachel und die Seite
+des Backvorgangs einen Hinweis; mit „Weiter“ startet die nächste Phase. Mehrere Backvorgänge können
+gleichzeitig laufen. Fotos (z. B. vom Glas mit dem Vorteig) und eine Notiz hängen am Backvorgang. Am Ende
+kommt er ins **Backprotokoll** oder wird gelöscht. Jede Person sieht nur ihre eigenen Backvorgänge.
+
+Eine Benachrichtigung aufs Handy gibt es nicht – die Rezeptkiste ist eine Webseite. Den Hinweis sieht man,
+sobald man sie öffnet.
+
+## Was koche ich heute?
+
+Der Würfel auf der Startseite zieht ein zufälliges **Hauptgericht** (Filter: vegetarisch, bis 30 Min.).
+Den Gang bestimmt die Erkennung bei neuen Rezepten; süße Hauptgerichte wie Kaiserschmarrn oder
+Dampfnudeln zählen dazu, Pudding nicht. Für ältere Rezepte einmalig in der *Verwaltung*
+„Rezepte neu einordnen“ (siehe [Kategorien](#kategorien)). Korrigieren geht beim Bearbeiten.
+
+## Restekiste
+
+„Ich habe noch Zucchini und Feta …“: Zutaten eintippen, und die Restekiste zeigt passende Rezepte aus eurer Sammlung,
+die besten zuerst, samt dem, was noch fehlt. Auf Wunsch gelten Grundzutaten wie Salz, Öl und Mehl als vorhanden.
+
+## Wochenplan und Einkaufsliste
+
+Beides ist anfangs aus und wird unter *Verwaltung → Funktionen* eingeschaltet. Im **Wochenplan** plant ihr bis zu sechs
+Rezepte pro Tag, mit eigener Portionenzahl. Die **Einkaufsliste** entsteht daraus: Zeitraum wählen, abhaken, was schon
+da ist, und den Rest als Liste speichern, teilen, kopieren oder als Datei herunterladen
+([Austauschformat](zutatenliste.md)).
+
+## Öffentliche Rezeptseite
+
+Mit `PUBLIC_RECIPES=1` sind alle fertigen (und noch zu prüfenden) Rezepte unter `/oeffentlich` ohne Anmeldung
+lesbar – als schlichtes HTML ohne JavaScript, mit Suche, Gang-Filter und Druckansicht. Bearbeiten geht dort nicht,
+Namen der Familienmitglieder und Erkennungs-Rohtexte erscheinen nicht. Fotos nur, wenn `PUBLIC_PHOTOS` gesetzt ist:
+`1` zeigt Fotos vom fertigen Gericht, `alle` auch die Fotos der Vorlagen (z. B. handgeschriebene Karten);
+Originaldateien werden nie ausgeliefert. Suchmaschinen werden weiterhin per `X-Robots-Tag: noindex` ferngehalten –
+wer den Link kennt, kann aber alles lesen.
+
+## Rezepte aus Mealie übernehmen
+
+Wer schon Rezepte in [Mealie](https://mealie.io) hat: `MEALIE_URL` und `MEALIE_TOKEN` setzen (Token in Mealie
+unter *Profil → API-Tokens*). In der *Verwaltung* holt „Rezepte aus Mealie übernehmen“ dann alle Rezepte samt
+Bild – ohne KI, die Felder werden direkt übertragen. Einheiten werden zugeordnet, unbekannte bleiben als
+Notiz an der Zutat. Die Rezepte stehen danach auf „zu prüfen“; Gang und Kategorien ordnet bei Bedarf
+„Rezepte neu einordnen“ nach der festen Liste. Ein zweiter Abgleich holt nur neue Rezepte. Mealie bleibt
+unverändert (nur lesender Zugriff). Welche Endpunkte und Felder genutzt werden, steht in
+[docs/mealie-api.md](mealie-api.md).
+
+## Kategorien
+
+Kategorien kommen aus einer festen Liste in Gruppen – Ernährung, Küche, Hauptzutat, Art & Zubereitung,
+Anlass & Saison (`src/lib/tags.ts`, mit Synonymen: „BBQ“ wird „Grillen“, „Cookies“ wird „Plätzchen“).
+Der Gang ist ein eigenes Feld, „schnell“ ergibt sich aus den Zeiten; beides ist keine Kategorie.
+Freie Schlagwörter („Omas Liebling“) bleiben möglich und stehen im Filter unter „Weitere“.
+
+Neue Rezepte bekommen Gang und Kategorien bei der Erkennung. Ältere ordnet die KI auf Knopfdruck in der
+*Verwaltung* neu ein („Rezepte neu einordnen“, nur Text, keine Fotos); freie Schlagwörter und ein schon
+gesetzter Gang bleiben dabei. Ändert sich die Liste wesentlich, `TAG_VERSION` erhöhen – dann bietet die
+Verwaltung die Neu-Einordnung wieder an.

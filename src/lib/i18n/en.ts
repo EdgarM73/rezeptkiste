@@ -398,7 +398,7 @@ const en: Dict = {
 	'admin.translations': "Missing translations",
 	'admin.translationsText': "The AI translates new and changed recipes by itself. Here you can catch up on older recipes and newly added languages – one request per recipe and language, text only, no photos.",
 	'admin.settings': "Settings",
-	'admin.proxyHint': "Requests arrive through a proxy (X-Forwarded-For header), but ADDRESS_HEADER is not set. The app then only sees the proxy's address, and everyone shares the login lockout. Please set in the environment (see README):",
+	'admin.proxyHint': "Requests arrive through a proxy (X-Forwarded-For header), but ADDRESS_HEADER is not set. The app then only sees the proxy's address, and everyone shares the login lockout. Please set in the environment (see installation guide):",
 	'admin.resetFor': (n: string) => `Password reset for ${n}`,
 	'admin.inviteFor': (n: string) => `Invitation for ${n}`,
 	'admin.resetText': (n: string, d: number) => `With this link ${n} sets a new password (valid for ${d} days). Older reset links expire.`,

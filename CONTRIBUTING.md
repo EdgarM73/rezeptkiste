@@ -7,6 +7,8 @@ Neue Texte der Oberfläche gehören in `src/lib/i18n/de.ts` **und** `en.ts` (in 
 
 ## Lokal starten
 
+Node.js 24 oder neuer (empfohlen: 26, wie im Docker-Image).
+
 ```bash
 npm install
 DATA_DIR=./data APP_PASSWORD=test SESSION_SECRET=dev EXTRACTOR=mock npm run dev
@@ -15,6 +17,10 @@ DATA_DIR=./data APP_PASSWORD=test SESSION_SECRET=dev EXTRACTOR=mock npm run dev
 `EXTRACTOR=mock` liefert ein Beispielrezept ohne API-Aufruf. Für echte Erkennung `GEMINI_API_KEY`
 oder `EXTRACTOR=claude` mit `ANTHROPIC_API_KEY` bzw. `EXTRACTOR=openai` mit `OPENAI_API_KEY`
 und `EXTRACTOR_MODEL` setzen.
+
+Für den Webseiten-Import mit einer Testseite auf `localhost` zusätzlich `WEBIMPORT_ALLOW_PRIVATE=1` setzen
+(nur lokal – im Betrieb sperrt die App absichtlich alle internen Adressen). `npm run build && node build` startet
+den Produktions-Build.
 
 ## Vor einem Pull Request
 
@@ -41,7 +47,7 @@ PocketID. **Neue Zusatzfunktionen sind standardmäßig aus.** Dazu gehört:
 - `requireFeature()` in jedem `load` bzw. GET-Handler (`src/lib/server/features.ts`).
 - Menüs und Knöpfe hinter `data.features.…`.
 - Eigene Einstellungen in einen eigenen Abschnitt mit `feature:` – er wird ausgeblendet, solange die Funktion aus ist.
-- `.env.example` und README ergänzen.
+- `.env.example`, README (Tabelle „Zusatzfunktionen“) und `docs/funktionen.md` ergänzen.
 
 Ist der Schalter aus, liefern Seiten und Aktionen 404; gespeicherte Daten bleiben erhalten.
 

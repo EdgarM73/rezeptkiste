@@ -263,7 +263,7 @@ welchen Sprachen die Rezepte vorliegen – zur Wahl stehen Deutsch, Englisch, Fr
 Niederländisch, Kroatisch/Bosnisch/Serbisch und Türkisch. Das Original bleibt immer erhalten und wird bearbeitet;
 für jede weitere Sprache übersetzt die KI nach dem Erkennen und nach jeder Änderung im Hintergrund (nur der Text,
 Mengen und Einheiten bleiben beim Original). Ändert sich das Original, wird die alte Übersetzung nicht mehr gezeigt,
-bis die neue da ist. Ältere Rezepte übersetzt „Rezepte übersetzen“ in der Verwaltung. Jede Person wählt unter
+bis die neue da ist. Ältere Rezepte übersetzt „Rezepte übersetzen“ unter *Verwaltung → Sprachen*. Jede Person wählt unter
 *Mein Profil*, in welcher Sprache sie die Rezepte sieht; beim Rezept lässt sich umschalten. Die öffentliche Seite
 zeigt die erste eingestellte Sprache. Ohne Einstellung bleibt alles auf Deutsch, ohne Übersetzungen; wer z. B.
 Englisch dazu will, setzt `RECIPE_LANGUAGES=de,en` oder das Häkchen in den Einstellungen. Kosten: pro Rezept und

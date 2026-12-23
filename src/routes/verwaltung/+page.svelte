@@ -34,8 +34,7 @@
 		const s = data.areas;
 		return {
 			'/verwaltung/personen': t('admin.stPeople', s.persons) + (s.openInvites ? ` · ${t('admin.stInvites', s.openInvites)}` : ''),
-			'/verwaltung/einstellungen/anmeldung': t('admin.sharedState', s.shared),
-			'/verwaltung/einstellungen/pocketid': s.pocketid ? t('admin.stSetUp') : t('admin.stNotSetUp'),
+			'/verwaltung/einstellungen/anmeldung': t('admin.sharedState', s.shared) + (s.pocketid ? ' · PocketID' : ''),
 			'/verwaltung/einstellungen/funktionen': t('admin.stFeatures', s.featuresOn, s.featuresTotal),
 			'/verwaltung/einstellungen/erkennung':
 				msg(uiLang(), s.ai.label) + (s.ai.backup ? ` · ${t('admin.backupAi', s.ai.backup)}` : ''),
@@ -116,7 +115,7 @@
 						{:else if a.translate.error}<span class="detail problem">{t('admin.lastAttempt', msg(uiLang(), a.translate.error))}</span>{/if}
 					</div>
 					{#if !a.translate.running}
-						<form method="POST" action="/verwaltung/daten?/translate"><button>{t('admin.attTranslateDo')}</button></form>
+						<form method="POST" action="/verwaltung/einstellungen/sprachen?/translate"><button>{t('admin.attTranslateDo')}</button></form>
 					{/if}
 				</li>
 			{/if}

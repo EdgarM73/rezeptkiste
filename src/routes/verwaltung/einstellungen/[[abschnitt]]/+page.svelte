@@ -6,7 +6,8 @@
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
-	import type { SettingField } from '#lib/settings-schema.ts';
+	import { page } from '$app/state';
+	import { FIELD_GROUPS, type FieldGroup, type SettingField, type SettingSection } from '#lib/settings-schema.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -19,12 +20,24 @@
 		vals = fromData();
 	});
 
-	const visible = (f: SettingField) => !f.when || f.when.is.includes(vals[f.when.key] ?? '');
+	const matches = (w: { key: string; is: string[] } | undefined) => !!w && w.is.includes(vals[w.key] ?? '');
+	const visible = (f: SettingField) => !f.when || matches(f.when);
+	const groupOf = (f: SettingField): FieldGroup | null => (f.group && !matches(f.mainWhen) ? f.group : null);
+	/** Im Block „Ausweich-KI“ steht der Name schon in der Überschrift */
+	function shortLabel(f: SettingField, g: FieldGroup) {
+		const start = `${t('set.group', g)}: `;
+		if (!f.label.startsWith(start)) return f.label;
+		const rest = f.label.slice(start.length);
+		return rest.charAt(0).toUpperCase() + rest.slice(1);
+	}
+	const isSet = (fields: SettingField[]) => fields.some((f) => data.fields[f.key].set);
 	// Abschnitte ausgeschalteter Funktionen ausblenden (auch in der Ersteinrichtung)
 	let all = $derived(settingSections(uiLang()).filter((x) => !data.hiddenSections.includes(x.id)));
 	let total = $derived(all.length);
 	let sections = $derived(data.step !== null ? all.slice(data.step, data.step + 1) : all.filter((x) => x.id === data.section));
 	let single = $derived(data.step === null ? sections[0] : undefined);
+	// PocketID gehört zur Anmeldung und steht dort eingeklappt darunter
+	let pocketid = $derived(data.section === 'anmeldung' ? all.find((x) => x.id === 'pocketid') : undefined);
 	// Ohne Abschnitt: alte Links wie …/einstellungen#mealie zur Unterseite, sonst zum ersten Abschnitt
 	onMount(() => {
 		if (data.step !== null || data.section) return;
@@ -32,6 +45,7 @@
 		const target = all.find((x) => x.id === wanted) ?? all[0];
 		if (target) goto(`/verwaltung/einstellungen/${target.id}`, { replaceState: true });
 	});
+	let oidcSet = $derived(data.fields.OIDC_ISSUER.set && data.fields.OIDC_CLIENT_ID.set);
 	const stepUrl = (n: number) => `/verwaltung/einstellungen?einrichtung=1&schritt=${n}`;
 </script>
 
@@ -74,115 +88,169 @@
 	</section>
 {/if}
 
+{#snippet field(f: SettingField, label: string)}
+	{@const st = data.fields[f.key]}
+	<input type="hidden" name="__field" value={f.key} />
+	<div class="field">
+		{#if f.type === 'bool'}
+			<label class="check">
+				<input
+					type="checkbox"
+					name={f.key}
+					value="1"
+					checked={vals[f.key] === '1'}
+					onchange={(e) => (vals[f.key] = e.currentTarget.checked ? '1' : '')}
+				/>
+				<span>{label}</span>
+			</label>
+		{:else}
+			{#if f.type === 'multi'}<span class="label">{label}</span>{:else}<label for="f-{f.key}">{label}</label>{/if}
+			{#if f.type === 'multi'}
+				<div class="multi" id="f-{f.key}" role="group" aria-label={label}>
+					{#each f.options ?? [] as o (o.value)}
+						<label class="check">
+							<input type="checkbox" name={f.key} value={o.value} checked={st.value.split(',').includes(o.value)} />
+							<span>{o.label}</span>
+						</label>
+					{/each}
+				</div>
+			{:else if f.type === 'select'}
+				<select id="f-{f.key}" name={f.key} value={vals[f.key]} onchange={(e) => (vals[f.key] = e.currentTarget.value)}>
+					{#each f.options ?? [] as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
+				</select>
+			{:else if f.type === 'secret' || f.type === 'password'}
+				<PasswordInput
+					id="f-{f.key}"
+					name={f.key}
+					autocomplete="new-password"
+					placeholder={st.set ? t('set.keep') : ''}
+				/>
+			{:else}
+				<input
+					id="f-{f.key}"
+					name={f.key}
+					type={f.type === 'number' ? 'number' : f.type === 'url' ? 'url' : 'text'}
+					value={st.value}
+					placeholder={f.placeholder ?? f.fallback ?? ''}
+					inputmode={f.type === 'number' ? 'numeric' : undefined}
+				/>
+			{/if}
+		{/if}
+		{#if f.help}<small class="muted">{f.help}</small>{/if}
+		{#if f.link}
+			<a class="ext" href={f.link.href} target="_blank" rel="noopener noreferrer">{f.link.label} ↗</a>
+		{/if}
+		<small class="source">
+			{#if (f.type === 'secret' || f.type === 'password') && st.set}<span class="badge">{t('set.set')}</span>{/if}
+			{#if st.source === 'verwaltung'}
+				{t('set.savedHere')} ·
+				<button class="link underline" formaction="?/reset" name="reset" value={f.key}>
+					{st.envSet ? t('set.resetToEnv') : t('set.reset')}
+				</button>
+			{:else if st.source === 'konfiguration'}
+				{t('set.fromEnv', f.key)}
+			{/if}
+			{#if (f.type === 'secret' || f.type === 'password') && st.set}
+				<label class="clear"><input type="checkbox" name="{f.key}__clear" value="1" /> {t('set.remove')}</label>
+			{/if}
+		</small>
+	</div>
+{/snippet}
+
+{#snippet body(s: SettingSection)}
+	{@const shown = s.fields.filter(visible)}
+	<p class="intro">{s.intro}</p>
+	{#if s.id === 'oeffentlich' && data.publicOn}
+		<p>
+			{t('admin.publicOn')} <a href="/oeffentlich">/oeffentlich</a>. {t('admin.publicNoEdit')}
+		</p>
+	{/if}
+	{#if s.id === 'pocketid'}
+		<p class="callback">
+			{t('set.callback')}<br /><code>{data.callbackUrl}</code>
+		</p>
+		{#if oidcSet && !data.linked}
+			<p class="muted">{t('set.notLinked')} <a href="/profil">{t('set.linkPath')}</a>.</p>
+		{/if}
+	{/if}
+
+	<form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
+		<input type="hidden" name="section" value={s.id} />
+		{#if data.step !== null}<input type="hidden" name="weiter" value={stepUrl(data.step + 1)} />{/if}
+		<div class="fields">
+			{#each shown.filter((f) => !groupOf(f)) as f (f.key)}{@render field(f, f.label)}{/each}
+		</div>
+		{#each FIELD_GROUPS as g (g)}
+			{@const inGroup = shown.filter((f) => groupOf(f) === g)}
+			{#if inGroup.length}
+				<!-- Ungültige Eingabe im zugeklappten Block: aufklappen, sonst bliebe das Speichern ohne Meldung hängen -->
+				<details
+					class="group"
+					open={isSet(inGroup) || (form?.section === s.id && !!form.error)}
+					oninvalidcapture={(e) => (e.currentTarget.open = true)}
+				>
+					<summary>
+						<span class="name">{t('set.group', g)}</span>
+						<span class="badge" class:quiet={!isSet(inGroup)}>{t('set.groupSet', g, isSet(inGroup))}</span>
+					</summary>
+					<div class="fields">
+						{#each inGroup as f (f.key)}{@render field(f, shortLabel(f, g))}{/each}
+					</div>
+				</details>
+			{/if}
+		{/each}
+		{#if form?.section === s.id}
+			{#if form.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
+			{#if 'saved' in form}<p class="ok" role="status">{form.saved ? t('set.saved') : t('set.unchanged')}</p>{/if}
+			{#if 'reset' in form}<p class="ok" role="status">{t('set.wasReset', form.reset ?? '')}</p>{/if}
+		{/if}
+		<div class="actions">
+			{#if data.step === null}
+				<button class="primary">{t('common.save')}</button>
+			{:else}
+				{#if data.step > 0}<a class="button" href={stepUrl(data.step - 1)}>{t('common.back')}</a>{/if}
+				<a class="button" href={stepUrl(data.step + 1)}>{t('set.skip')}</a>
+				<button class="primary">{t('set.saveNext')}</button>
+			{/if}
+		</div>
+	</form>
+{/snippet}
+
 {#each sections as s (s.id)}
 	<section class="card stack" id={s.id}>
 		{#if !single}<h2>{s.title}</h2>{/if}
-		<p class="intro">{s.intro}</p>
-		{#if s.id === 'oeffentlich' && data.publicOn}
-			<p>
-				{t('admin.publicOn')} <a href="/oeffentlich">/oeffentlich</a>. {t('admin.publicNoEdit')}
-			</p>
-		{/if}
-		{#if s.id === 'pocketid'}
-			<p class="callback">
-				{t('set.callback')}<br /><code>{data.callbackUrl}</code>
-			</p>
-			{#if data.fields.OIDC_ISSUER.set && data.fields.OIDC_CLIENT_ID.set && !data.linked}
-				<p class="muted">{t('set.notLinked')} <a href="/profil">{t('set.linkPath')}</a>.</p>
-			{/if}
-		{/if}
-
-		<form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
-			<input type="hidden" name="section" value={s.id} />
-			{#if data.step !== null}<input type="hidden" name="weiter" value={stepUrl(data.step + 1)} />{/if}
-			<div class="fields">
-				{#each s.fields.filter(visible) as f (f.key)}
-					{@const st = data.fields[f.key]}
-					<input type="hidden" name="__field" value={f.key} />
-					<div class="field">
-						{#if f.type === 'bool'}
-							<label class="check">
-								<input
-									type="checkbox"
-									name={f.key}
-									value="1"
-									checked={vals[f.key] === '1'}
-									onchange={(e) => (vals[f.key] = e.currentTarget.checked ? '1' : '')}
-								/>
-								<span>{f.label}</span>
-							</label>
-						{:else}
-							{#if f.type === 'multi'}<span class="label">{f.label}</span>{:else}<label for="f-{f.key}">{f.label}</label>{/if}
-							{#if f.type === 'multi'}
-								<div class="multi" id="f-{f.key}" role="group" aria-label={f.label}>
-									{#each f.options ?? [] as o (o.value)}
-										<label class="check">
-											<input type="checkbox" name={f.key} value={o.value} checked={st.value.split(',').includes(o.value)} />
-											<span>{o.label}</span>
-										</label>
-									{/each}
-								</div>
-							{:else if f.type === 'select'}
-								<select id="f-{f.key}" name={f.key} value={vals[f.key]} onchange={(e) => (vals[f.key] = e.currentTarget.value)}>
-									{#each f.options ?? [] as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
-								</select>
-							{:else if f.type === 'secret' || f.type === 'password'}
-								<PasswordInput
-									id="f-{f.key}"
-									name={f.key}
-									autocomplete="new-password"
-									placeholder={st.set ? t('set.keep') : ''}
-								/>
-							{:else}
-								<input
-									id="f-{f.key}"
-									name={f.key}
-									type={f.type === 'number' ? 'number' : f.type === 'url' ? 'url' : 'text'}
-									value={st.value}
-									placeholder={f.placeholder ?? f.fallback ?? ''}
-									inputmode={f.type === 'number' ? 'numeric' : undefined}
-								/>
-							{/if}
-						{/if}
-						{#if f.help}<small class="muted">{f.help}</small>{/if}
-						{#if f.link}
-							<a class="ext" href={f.link.href} target="_blank" rel="noopener noreferrer">{f.link.label} ↗</a>
-						{/if}
-						<small class="source">
-							{#if (f.type === 'secret' || f.type === 'password') && st.set}<span class="badge">{t('set.set')}</span>{/if}
-							{#if st.source === 'verwaltung'}
-								{t('set.savedHere')} ·
-								<button class="link underline" formaction="?/reset" name="reset" value={f.key}>
-									{st.envSet ? t('set.resetToEnv') : t('set.reset')}
-								</button>
-							{:else if st.source === 'konfiguration'}
-								{t('set.fromEnv', f.key)}
-							{/if}
-							{#if (f.type === 'secret' || f.type === 'password') && st.set}
-								<label class="clear"><input type="checkbox" name="{f.key}__clear" value="1" /> {t('set.remove')}</label>
-							{/if}
-						</small>
-					</div>
-				{/each}
-			</div>
-			{#if form?.section === s.id}
-				{#if form.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
-				{#if 'saved' in form}<p class="ok" role="status">{form.saved ? t('set.saved') : t('set.unchanged')}</p>{/if}
-				{#if 'reset' in form}<p class="ok" role="status">{t('set.wasReset', form.reset ?? '')}</p>{/if}
-			{/if}
-			<div class="actions">
-				{#if data.step === null}
-					<button class="primary">{t('common.save')}</button>
-				{:else}
-					{#if data.step > 0}<a class="button" href={stepUrl(data.step - 1)}>{t('common.back')}</a>{/if}
-					<a class="button" href={stepUrl(data.step + 1)}>{t('set.skip')}</a>
-					<button class="primary">{t('set.saveNext')}</button>
-				{/if}
-			</div>
-		</form>
+		{@render body(s)}
 	</section>
+	{#if s.id === 'anmeldung' && pocketid}
+		<details
+			class="card section"
+			id="pocketid"
+			open={page.url.hash === '#pocketid' || form?.section === 'pocketid'}
+			oninvalidcapture={(e) => (e.currentTarget.open = true)}
+		>
+			<summary>
+				<span class="name">PocketID</span>
+				<span class="badge" class:quiet={!oidcSet}>{t('set.groupSet', 'pocketid', oidcSet)}</span>
+			</summary>
+			<div class="stack">{@render body(pocketid)}</div>
+		</details>
+	{/if}
+	{#if s.id === 'sprachen' && data.translate && (data.translate.n || data.translate.running)}
+		<section class="card extra">
+			<h2>{t('admin.translations')}</h2>
+			<p class="intro">{t('admin.translationsText')}</p>
+			{#if data.translate.running}
+				<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
+			{:else}
+				<form method="POST" action="?/translate">
+					<button>{t('admin.translateButton', data.translate.n)}</button>
+				</form>
+				{#if data.translate.error}<p class="error">{t('admin.lastAttempt', msg(uiLang(), data.translate.error))}</p>{/if}
+			{/if}
+		</section>
+	{/if}
 	{#if s.id === 'mealie' && data.step === null}
-		<section class="card mealie">
+		<section class="card extra">
 			<h2>{t('admin.mealie')}</h2>
 			{#if form?.section === 'mealie' && form.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
 			{#if data.mealie}
@@ -225,12 +293,12 @@
 	.intro {
 		margin: 0;
 	}
-	.mealie {
+	.extra {
 		display: grid;
 		gap: 0.75rem;
 	}
-	.mealie h2,
-	.mealie p {
+	.extra h2,
+	.extra p {
 		margin: 0;
 	}
 	.callback code {
@@ -241,6 +309,55 @@
 		display: grid;
 		gap: 1rem;
 		margin: 1rem 0;
+	}
+	details.group {
+		margin-bottom: 1rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--bg);
+	}
+	details.section {
+		margin-top: 1rem;
+		padding-top: 0;
+		padding-bottom: 0;
+	}
+	summary {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-height: 48px;
+		cursor: pointer;
+		list-style: none;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary::before {
+		content: '›';
+		font-size: 1.2rem;
+		line-height: 1;
+		color: var(--muted);
+	}
+	details[open] > summary::before {
+		transform: rotate(90deg);
+	}
+	.name {
+		flex: 1;
+		font-weight: 600;
+	}
+	.badge.quiet {
+		background: none;
+		color: var(--muted);
+	}
+	.group > summary {
+		padding: 0 0.9rem;
+	}
+	.group > .fields {
+		margin: 0;
+		padding: 0.25rem 0.9rem 1rem;
+	}
+	.section > .stack {
+		padding-bottom: 1.25rem;
 	}
 	.field {
 		display: grid;

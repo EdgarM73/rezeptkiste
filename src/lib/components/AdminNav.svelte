@@ -17,7 +17,7 @@
 		current: string;
 		variant?: 'side' | 'list';
 		/** Seitenleiste: Zahl der Probleme bzw. offenen Aufgaben */
-		badges?: { problems: number; tasks: number };
+		badges?: { problems: number; classify: number; translate: number };
 		/** Liste: kurzer Stand je Adresse */
 		status?: Record<string, string>;
 	} = $props();
@@ -29,11 +29,16 @@
 			hidden.includes(id) ? [] : [{ href: `/verwaltung/einstellungen/${id}`, label: label ?? sections.find((s) => s.id === id)?.title ?? id }];
 		return [
 			{ label: null, items: variant === 'side' ? [{ href: '/verwaltung', label: t('admin.overview') }] : [] },
-			{ label: t('admin.groupAccess'), items: [{ href: '/verwaltung/personen', label: t('admin.people') }, ...sec('anmeldung'), ...sec('pocketid', 'PocketID')] },
+			{ label: t('admin.groupAccess'), items: [{ href: '/verwaltung/personen', label: t('admin.people') }, ...sec('anmeldung')] },
 			{ label: t('admin.groupRecipes'), items: [...sec('funktionen'), ...sec('erkennung'), ...sec('sprachen')] },
 			{ label: t('admin.groupExtras'), items: [...sec('oeffentlich', t('admin.navPublic')), ...sec('mealie', 'Mealie')] },
 			{ label: t('admin.groupOps'), items: [{ href: '/verwaltung/daten', label: t('admin.data') }, { href: '/verwaltung/system', label: t('admin.system') }] }
 		].filter((g) => g.items.length);
+	});
+	/** offene Aufgaben je Bereich */
+	let tasks = $derived<Record<string, number>>({
+		'/verwaltung/daten': badges?.classify ?? 0,
+		'/verwaltung/einstellungen/sprachen': badges?.translate ?? 0
 	});
 	const isCurrent = (href: string) => (href === '/verwaltung' ? current === href : current === href || current.startsWith(href + '/'));
 </script>
@@ -52,8 +57,8 @@
 							{item.label}
 							{#if item.href === '/verwaltung' && badges?.problems}
 								<span class="count problem"><span aria-hidden="true">{badges.problems}</span><span class="sr">{t('admin.problems', badges.problems)}</span></span>
-							{:else if item.href === '/verwaltung/daten' && badges?.tasks}
-								<span class="count"><span aria-hidden="true">{badges.tasks}</span><span class="sr">{t('admin.tasks', badges.tasks)}</span></span>
+							{:else if tasks[item.href]}
+								<span class="count"><span aria-hidden="true">{tasks[item.href]}</span><span class="sr">{t('admin.tasks', tasks[item.href])}</span></span>
 							{/if}
 						{/if}
 					</a>

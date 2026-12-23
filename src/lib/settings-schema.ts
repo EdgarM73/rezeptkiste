@@ -9,6 +9,10 @@ import { LANGUAGES } from './languages.ts';
 
 export type FieldType = 'text' | 'url' | 'number' | 'bool' | 'select' | 'multi' | 'secret' | 'password';
 
+/** Eingeklappte Blöcke innerhalb eines Abschnitts, in dieser Reihenfolge */
+export const FIELD_GROUPS = ['erweitert', 'ausweich'] as const;
+export type FieldGroup = (typeof FIELD_GROUPS)[number];
+
 export interface SettingField {
 	key: string;
 	label: string;
@@ -22,6 +26,10 @@ export interface SettingField {
 	fallback?: string;
 	/** Nur zeigen, wenn ein anderes Feld einen dieser Werte hat */
 	when?: { key: string; is: string[] };
+	/** Eingeklappter Block, in dem das Feld steht (ohne: immer sichtbar) */
+	group?: FieldGroup;
+	/** Trotz group sichtbar, wenn ein anderes Feld einen dieser Werte hat (dann z. B. Pflicht) */
+	mainWhen?: { key: string; is: string[] };
 	/** Schalter (bool): Standard, wenn nichts gespeichert ist */
 	defaultOn?: boolean;
 	/** Schalter (bool): standardmäßig an, sobald eine dieser Einstellungen gesetzt ist */
@@ -123,6 +131,8 @@ export const SETTING_SECTIONS: SettingSection[] = [
 			},
 			{
 				key: 'EXTRACTOR_MODEL',
+				group: 'erweitert',
+				mainWhen: { key: 'EXTRACTOR', is: ['openai'] },
 				label: 'Modell',
 				type: 'text',
 				placeholder: 'leer = Standardmodell',
@@ -131,6 +141,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 			},
 			{
 				key: 'GEMINI_FALLBACK_MODEL',
+				group: 'erweitert',
 				label: 'Ausweich-Modelle',
 				type: 'text',
 				placeholder: 'gemini-3.5-flash,gemini-3.5-flash-lite',
@@ -139,6 +150,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 			},
 			{
 				key: 'EXTRACTOR_EFFORT',
+				group: 'erweitert',
 				label: 'Gründlichkeit',
 				type: 'select',
 				options: ['low', 'medium', 'high', 'xhigh', 'max'].map((v) => ({ value: v, label: v })),
@@ -147,6 +159,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 			},
 			{
 				key: 'FALLBACK_BASE_URL',
+				group: 'ausweich',
 				label: 'Ausweich-KI: API-Adresse',
 				type: 'url',
 				placeholder: 'http://host:11434/v1',
@@ -155,6 +168,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 			},
 			{
 				key: 'FALLBACK_MODEL',
+				group: 'ausweich',
 				label: 'Ausweich-KI: Modell',
 				type: 'text',
 				placeholder: 'qwen2.5vl:3b',
@@ -163,6 +177,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 			},
 			{
 				key: 'FALLBACK_API_KEY',
+				group: 'ausweich',
 				label: 'Ausweich-KI: API-Key',
 				type: 'secret',
 				help: 'Bei lokalen Modellen meist nicht nötig.',
@@ -170,6 +185,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 			},
 			{
 				key: 'FALLBACK_TIMEOUT_MIN',
+				group: 'ausweich',
 				label: 'Ausweich-KI: höchstens warten (Minuten)',
 				type: 'number',
 				fallback: '15',
@@ -182,7 +198,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 		id: 'sprachen',
 		title: 'Sprachen',
 		intro:
-			'In welchen Sprachen die Rezepte vorliegen sollen. Das Original bleibt immer erhalten; für jede weitere Sprache übersetzt die KI im Hintergrund – nach dem Erkennen und nach jeder Änderung. Das kostet pro Rezept und Sprache eine Anfrage. Ältere Rezepte übersetzt du in der Verwaltung mit einem Klick. Jede Person wählt unter „Mein Profil“, in welcher Sprache sie die Rezepte sieht.',
+			'In welchen Sprachen die Rezepte vorliegen sollen. Das Original bleibt immer erhalten; für jede weitere Sprache übersetzt die KI im Hintergrund – nach dem Erkennen und nach jeder Änderung. Das kostet pro Rezept und Sprache eine Anfrage. Fehlt bei älteren Rezepten eine Übersetzung, holst du sie auf dieser Seite mit einem Klick nach. Jede Person wählt unter „Mein Profil“, in welcher Sprache sie die Rezepte sieht.',
 		fields: [
 			{
 				key: 'RECIPE_LANGUAGES',

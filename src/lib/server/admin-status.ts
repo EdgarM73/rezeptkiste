@@ -27,11 +27,12 @@ const schemaMismatch = () => {
 	return s.current === s.latest ? null : s;
 };
 
-/** Zahlen für die Navigation: Fehler an der Übersicht, offene Aufgaben an „Daten & Backup“ */
+/** Zahlen für die Navigation: Fehler an der Übersicht, offene Aufgaben an „Daten & Backup“ und „Sprachen“ */
 export function adminBadges() {
 	return {
 		problems: failedCount() + (mealieError() ? 1 : 0) + (proxyWithoutAddressHeader() ? 1 : 0) + (schemaMismatch() ? 1 : 0),
-		tasks: countToClassify() + recipesToTranslate().length
+		classify: countToClassify(),
+		translate: recipesToTranslate().length
 	};
 }
 

@@ -27,7 +27,7 @@ const SECTIONS_EN: Record<string, { title: string; intro: string }> = {
 	sprachen: {
 		title: 'Languages',
 		intro:
-			'Which languages the recipes should be available in. The original is always kept; for every further language the AI translates in the background – after recognition and after every change. That costs one request per recipe and language. You can translate older recipes in Admin with one click. Each person chooses under “My profile” which language they see recipes in.'
+			'Which languages the recipes should be available in. The original is always kept; for every further language the AI translates in the background – after recognition and after every change. That costs one request per recipe and language. If older recipes are missing a translation, you can add it on this page with one click. Each person chooses under “My profile” which language they see recipes in.'
 	},
 	anmeldung: {
 		title: 'Sign-in',

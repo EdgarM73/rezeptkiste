@@ -43,23 +43,6 @@
 	</section>
 {/if}
 
-{#if data.toTranslate || data.translating}
-	<section class="card stack">
-		<h2>{t('admin.translations')}</h2>
-		<p>
-			{t('admin.translationsA', data.languages.join(', '))}<a href="/verwaltung/einstellungen/sprachen">{t('admin.languages')}</a>{t('admin.translationsB')}
-		</p>
-		{#if data.translating}
-			<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
-		{:else}
-			<form method="POST" action="?/translate">
-				<button>{t('admin.translateButton', data.toTranslate)}</button>
-			</form>
-			{#if data.translateError}<p class="error">{t('admin.lastAttempt', data.translateError)}</p>{/if}
-		{/if}
-	</section>
-{/if}
-
 <style>
 	section {
 		margin-bottom: 2rem;

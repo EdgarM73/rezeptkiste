@@ -5,8 +5,9 @@ import { safeNext } from '#lib/server/session.ts';
 import { resetSetting, safeMode, saveSetting, setting, settingSource } from '#lib/server/settings.ts';
 import { hasDefault, hiddenSections, switchOn } from '#lib/server/features.ts';
 import { config } from '#lib/server/config.ts';
-import { enqueueMealieImport, lastMealieRun, mealieRunning } from '#lib/server/jobs.ts';
+import { enqueueMealieImport, enqueueTranslateAll, lastMealieRun, lastTranslateAllError, mealieRunning, translateAllRunning } from '#lib/server/jobs.ts';
 import { publicEnabled } from '#lib/server/public.ts';
+import { recipesToTranslate } from '#lib/server/recipes.ts';
 import { settingSections } from '#lib/i18n/settings.ts';
 import { SETTING_FIELDS, SETTING_SECTIONS, type SettingField } from '#lib/settings-schema.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -28,6 +29,8 @@ export const load: PageServerLoad = ({ locals, url, params }) => {
 	// Ein Abschnitt pro Seite; ohne Abschnitt Ersteinrichtung bzw. Weiterleitung zum ersten
 	const section = params.abschnitt ?? null;
 	if (section && (!SETTING_SECTIONS.some((s) => s.id === section) || hidden.includes(section))) error(404, 'Nicht gefunden');
+	// PocketID steht eingeklappt auf der Seite „Anmeldung“
+	if (section === 'pocketid') redirect(307, '/verwaltung/einstellungen/anmeldung#pocketid');
 	const step = url.searchParams.has('einrichtung') ? Math.max(0, Math.min(SETTING_SECTIONS.length, Number(url.searchParams.get('schritt')) || 0)) : null;
 	return {
 		fields: Object.fromEntries(
@@ -48,6 +51,9 @@ export const load: PageServerLoad = ({ locals, url, params }) => {
 			section === 'mealie' && config.mealie
 				? { host: new URL(config.mealie.url).host, running: mealieRunning(), last: lastMealieRun() }
 				: null,
+		/** Sprachen: fehlende Übersetzungen gleich hier nachholen */
+		translate:
+			section === 'sprachen' ? { n: recipesToTranslate().length, running: translateAllRunning(), error: lastTranslateAllError() } : null,
 		publicOn: section === 'oeffentlich' && publicEnabled(),
 		safeMode: safeMode(),
 		callbackUrl: `${url.origin}/login/oidc/callback`,
@@ -138,7 +144,8 @@ export const actions: Actions = {
 		if (section.id === 'erkennung' && after('EXTRACTOR') === 'openai' && !after('EXTRACTOR_MODEL')) {
 			return fail(400, { section: section.id, error: 'Für „OpenAI-kompatibel“ bitte ein Modell angeben.' });
 		}
-		if (section.id === 'erkennung' && !!after('FALLBACK_BASE_URL') !== !!after('FALLBACK_MODEL')) {
+		// Bei „Demo“ ist die Ausweich-KI ausgeblendet und ohne Wirkung
+		if (section.id === 'erkennung' && after('EXTRACTOR') !== 'mock' && !!after('FALLBACK_BASE_URL') !== !!after('FALLBACK_MODEL')) {
 			return fail(400, { section: section.id, error: 'Für die Ausweich-KI bitte Adresse und Modell angeben (oder beides leer lassen).' });
 		}
 		if (changes.get('OIDC_ISSUER')) {
@@ -163,6 +170,11 @@ export const actions: Actions = {
 		if (!config.mealie) return fail(400, { section: 'mealie', error: 'Mealie ist nicht eingerichtet.' });
 		enqueueMealieImport(locals.user.name);
 		return { section: 'mealie', mealieStarted: true };
+	},
+	translate: ({ locals }) => {
+		if (locals.user?.role !== 'admin') error(403);
+		enqueueTranslateAll();
+		return { section: 'sprachen', translateStarted: true };
 	},
 	reset: async ({ request, locals }) => {
 		if (locals.user?.role !== 'admin') error(403);

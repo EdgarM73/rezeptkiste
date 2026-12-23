@@ -8,6 +8,7 @@ import {
 	createSessionToken,
 	loginAllowed,
 	registerFailedLogin,
+	registerLogin,
 	safeNext,
 	SESSION_COOKIE,
 	sessionCookieOptions
@@ -46,13 +47,14 @@ export const actions: Actions = {
 			// ohne Proxy-Header (z. B. direkter Zugriff auf den Container) – gemeinsames Limit
 		}
 
-		if (!loginAllowed(ip)) return fail(429, { name, error: msg(locals.uiLang, 'Zu viele Versuche. Bitte in 15 Minuten erneut probieren.') });
+		if (!loginAllowed(ip, name)) return fail(429, { name, error: msg(locals.uiLang, 'Zu viele Versuche. Bitte in 15 Minuten erneut probieren.') });
 		if (!name) return fail(400, { name, error: msg(locals.uiLang, 'Bitte gib deinen Namen ein.') });
 		const { account, error } = await authenticate(name, password, checkPassword);
 		if (!account) {
-			registerFailedLogin(ip);
+			registerFailedLogin(ip, name);
 			return fail(401, { name, error: msg(locals.uiLang, error) });
 		}
+		registerLogin(ip, name);
 		cookies.set(SESSION_COOKIE, createSessionToken(account.id, account.session_version), sessionCookieOptions(url.protocol === 'https:'));
 		redirect(303, safeNext(url.searchParams.get('next')));
 	}

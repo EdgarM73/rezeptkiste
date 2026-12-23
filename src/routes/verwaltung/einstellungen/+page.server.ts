@@ -3,6 +3,7 @@ import { getAccount, hashPassword } from '#lib/server/accounts.ts';
 import { fetchDiscovery, OidcError } from '#lib/server/oidc.ts';
 import { safeNext } from '#lib/server/session.ts';
 import { resetSetting, safeMode, saveSetting, setting, settingSource } from '#lib/server/settings.ts';
+import { hasDefault, switchOn } from '#lib/server/features.ts';
 import { settingSections } from '#lib/i18n/settings.ts';
 import { SETTING_FIELDS, SETTING_SECTIONS, type SettingField } from '#lib/settings-schema.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -14,7 +15,7 @@ const isSecret = (f: SettingField) => f.type === 'secret' || f.type === 'passwor
 function current(f: SettingField) {
 	const v = setting(f.key);
 	if (isSecret(f)) return '';
-	if (f.type === 'bool') return on(v) ? '1' : '';
+	if (f.type === 'bool') return switchOn(f) ? '1' : '';
 	return v ?? (f.type === 'select' || f.type === 'multi' ? (f.fallback ?? '') : '');
 }
 
@@ -33,6 +34,8 @@ export const load: PageServerLoad = ({ locals, url }) => {
 				}
 			])
 		),
+		/** Abschnitte, deren Funktion aus ist, werden ausgeblendet */
+		hiddenSections: SETTING_SECTIONS.filter((x) => x.feature && !switchOn(SETTING_FIELDS.find((f) => f.key === x.feature)!)).map((x) => x.id),
 		step,
 		safeMode: safeMode(),
 		callbackUrl: `${url.origin}/login/oidc/callback`,
@@ -71,7 +74,8 @@ export const actions: Actions = {
 			// ausgeblendete Felder (z. B. Key des anderen Anbieters) bleiben unverändert
 			if (!shown.has(f.key)) continue;
 			let v: string;
-			if (f.type === 'bool') v = form.get(f.key) ? '1' : '';
+			// Schalter mit Standard „an“: aus ausdrücklich als 0 speichern (leer hieße „Standard“)
+			if (f.type === 'bool') v = form.get(f.key) ? '1' : hasDefault(f) ? '0' : '';
 			else if (f.type === 'multi') {
 				// in der Reihenfolge der Liste speichern, damit „die erste“ eindeutig ist
 				const picked = new Set(form.getAll(f.key).map(String));
@@ -84,7 +88,7 @@ export const actions: Actions = {
 			}
 			const problem = validate(f, v, labelOf(f));
 			if (problem) return fail(400, { section: section.id, error: problem });
-			if (!isSecret(f) && v === current(f)) continue;
+			if (!isSecret(f) && (f.type === 'bool' ? (v === '1') === (current(f) === '1') : v === current(f))) continue;
 			changes.set(f.key, v);
 		}
 
@@ -107,6 +111,15 @@ export const actions: Actions = {
 					section: section.id,
 					error: 'Verknüpfe zuerst dein eigenes Konto unter „Mein Profil“ mit dem Anbieter – sonst sperrst du dich aus.'
 				});
+			}
+		}
+		// PocketID ausschalten: nicht, solange nur darüber angemeldet wird oder das eigene Konto kein Passwort hat
+		if (changes.get('FEATURE_POCKETID') === '0') {
+			if (on(setting('OIDC_ONLY'))) {
+				return fail(400, { section: section.id, error: 'PocketID lässt sich nicht ausschalten, solange „Nur noch über den Anbieter“ an ist.' });
+			}
+			if (!getAccount(locals.user.id)?.password_hash) {
+				return fail(400, { section: section.id, error: 'Gib dir zuerst unter „Mein Profil“ ein Passwort – sonst kommst du ohne PocketID nicht mehr hinein.' });
 			}
 		}
 		// OpenAI-kompatibel braucht immer ein Modell (bzw. bei Azure den Deployment-Namen)

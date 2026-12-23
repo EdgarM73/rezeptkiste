@@ -1,8 +1,10 @@
 import { parseHave, rankByLeftovers, STAPLES } from '#lib/leftovers.ts';
 import { recipesWithIngredients } from '#lib/server/recipes.ts';
 import type { PageServerLoad } from './$types';
+import { requireFeature } from '#lib/server/features.ts';
 
 export const load: PageServerLoad = ({ url }) => {
+	requireFeature('reste');
 	const text = url.searchParams.get('z')?.slice(0, 500) ?? '';
 	// Häkchen „Grundzutaten“: ohne Suche standardmäßig an, danach zählt das Formular
 	const assumeStaples = url.searchParams.has('z') ? url.searchParams.get('basis') === '1' : true;

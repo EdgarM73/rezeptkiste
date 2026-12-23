@@ -1,8 +1,11 @@
 import { error, fail } from '@sveltejs/kit';
 import { publicEnabled, publicPhotoMode } from '#lib/server/public.ts';
+import { proxyWithoutAddressHeader } from '#lib/server/session.ts';
+import { featureEnabled } from '#lib/server/features.ts';
 import {
 	createInvite,
 	getAccount,
+	hasOwnLogin,
 	INVITE_DAYS,
 	inviteStatus,
 	listAccounts,
@@ -44,6 +47,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 		/** OIDC_ONLY: Anbieter-Name, sonst null */
 		oidcOnly: oidcOnly() ? oidcLabel() : null,
 		oidcAutoCreate: !!config.oidc?.autoCreate,
+		/** Proxy-Header gesehen, aber ADDRESS_HEADER fehlt (Login-Sperre gilt dann für alle gemeinsam) */
+		proxyHint: proxyWithoutAddressHeader(),
 		/** PUBLIC_RECIPES: Fotomodus der öffentlichen Seite, sonst null */
 		publicPage: publicEnabled() ? publicPhotoMode() : null,
 		backup: backupStats(),
@@ -57,6 +62,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 		classifying: classifyRunning(),
 		classifyError: lastClassifyError(),
 		about: await aboutInstallation(),
+		mealieFeature: featureEnabled('mealie'),
 		mealie: config.mealie
 			? { host: new URL(config.mealie.url).host, running: mealieRunning(), last: lastMealieRun() }
 			: null
@@ -84,13 +90,13 @@ export const actions: Actions = {
 		const err = setDisabled(a.id, !a.disabled);
 		if (err) return fail(400, { error: err });
 	},
-	/** Mit Passwort: Reset-Code. Ohne (alter Name): Einladung, die an den Namen geknüpft ist. */
+	/** Mit eigenem Zugang (Passwort oder PocketID): Reset-Code. Ohne (alter Name): Einladung, die an den Namen geknüpft ist. */
 	code: async ({ request, locals, url }) => {
 		if (locals.user?.role !== 'admin') error(403);
 		if (oidcOnly()) return fail(400, { error: 'Einladungen und Reset-Links gibt es nur mit Passwort-Anmeldung.' });
 		const a = await personFrom(request);
 		if (a.disabled) return fail(400, { error: `${a.name} ist gesperrt.` });
-		const kind = a.password_hash ? 'reset' : 'invite';
+		const kind = hasOwnLogin(a) ? 'reset' : 'invite';
 		const { code } = createInvite({ kind, createdBy: locals.user.id, personId: a.id, name: a.name });
 		return { created: { code, url: `${url.origin}/einladung/${code}`, name: a.name, kind, days: kind === 'reset' ? RESET_DAYS : INVITE_DAYS } };
 	},

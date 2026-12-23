@@ -162,14 +162,16 @@
 		</div>
 	</details>
 </form>
-{#if data.recipes.length || filtered}
+{#if (data.recipes.length || filtered) && (data.features.wuerfeln || data.features.reste)}
 	<!-- außerhalb des Suchformulars, sonst löst der Dialog dessen onchange aus -->
 	<div class="ideas">
-		<Dice />
-		<a href="/reste" class="button reste" aria-label={t('home.leftoversLabel')}>
-			<span aria-hidden="true">🥕</span>
-			<span class="long">{t('home.leftovers')}</span><span class="short">{t('home.leftoversShort')}</span>
-		</a>
+		{#if data.features.wuerfeln}<Dice />{/if}
+		{#if data.features.reste}
+			<a href="/reste" class="button reste" aria-label={t('home.leftoversLabel')}>
+				<span aria-hidden="true">🥕</span>
+				<span class="long">{t('home.leftovers')}</span><span class="short">{t('home.leftoversShort')}</span>
+			</a>
+		{/if}
 	</div>
 {/if}
 </div>

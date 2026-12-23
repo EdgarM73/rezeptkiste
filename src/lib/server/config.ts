@@ -2,6 +2,7 @@ import path from 'node:path';
 import { parseLanguages } from '#lib/languages.ts';
 import { DEFAULT_UI_LANG, isUiLang } from '#lib/i18n/index.ts';
 import { setting as s } from './settings.ts';
+import { featureEnabled } from './features.ts';
 
 function env(name: string, fallback?: string): string {
 	const v = process.env[name];
@@ -69,12 +70,14 @@ export const config = {
 	},
 	/** Rezepte aus einer Mealie-Instanz übernehmen (Verwaltung); null = aus */
 	get mealie() {
+		if (!featureEnabled('mealie')) return null;
 		const url = s('MEALIE_URL');
 		const token = s('MEALIE_TOKEN');
 		return url && token ? { url: url.replace(/\/+$/, ''), token } : null;
 	},
 	/** Anmeldung über einen OpenID-Connect-Anbieter (z. B. PocketID); null = aus */
 	get oidc() {
+		if (!featureEnabled('pocketid')) return null;
 		const issuer = s('OIDC_ISSUER');
 		const clientId = s('OIDC_CLIENT_ID');
 		if (!issuer || !clientId) return null;

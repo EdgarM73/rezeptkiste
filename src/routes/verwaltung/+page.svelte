@@ -39,6 +39,12 @@
 	<span class="muted">{t('admin.settingsHint')}</span>
 </a>
 
+{#if data.proxyHint}
+	<p class="notice proxy-hint" role="status">
+		{t('admin.proxyHint')}<br /><code>ADDRESS_HEADER=X-Forwarded-For</code> <code>XFF_DEPTH=1</code>
+	</p>
+{/if}
+
 {#if form?.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
 
 {#if form?.created}
@@ -142,38 +148,40 @@
 		<p class="muted">{t('admin.changeUnder')} <a href="/verwaltung/einstellungen#oeffentlich">{t('admin.settings')}</a>.</p>
 	{:else}
 		<p class="muted">
-			{t('admin.publicOffBefore')}<a href="/verwaltung/einstellungen#oeffentlich">{t('admin.settings')}</a>{t('admin.publicOffAfter')}
+			{t('admin.publicOffBefore')}<a href="/verwaltung/einstellungen#funktionen">{t('admin.settings')}</a>{t('admin.publicOffAfter')}
 		</p>
 	{/if}
 </section>
 
-<section class="card stack">
-	<h2>{t('admin.mealie')}</h2>
-	{#if data.mealie}
-		<p>
-			{t('admin.mealieBefore')}<code>{data.mealie.host}</code>{t('admin.mealieAfter')}
-		</p>
-		{#if data.mealie.running}
-			<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
-			{#if data.mealie.last?.status === 'done' && data.mealie.last.total}<p class="muted">{t('admin.mealieSoFar', data.mealie.last.imported, data.mealie.last.total)}</p>{/if}
-		{:else}
-			{#if data.mealie.last}
-				{#if data.mealie.last.status === 'done'}<p class="muted">
-					{t('admin.mealieLast', data.mealie.last.imported, data.mealie.last.total, data.mealie.last.failed ?? 0)}
-				</p>{/if}
-				{#if data.mealie.last.lastError}<p class="error">{t('admin.lastError', data.mealie.last.lastError)}</p>{/if}
+{#if data.mealieFeature}
+	<section class="card stack">
+		<h2>{t('admin.mealie')}</h2>
+		{#if data.mealie}
+			<p>
+				{t('admin.mealieBefore')}<code>{data.mealie.host}</code>{t('admin.mealieAfter')}
+			</p>
+			{#if data.mealie.running}
+				<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
+				{#if data.mealie.last?.status === 'done' && data.mealie.last.total}<p class="muted">{t('admin.mealieSoFar', data.mealie.last.imported, data.mealie.last.total)}</p>{/if}
+			{:else}
+				{#if data.mealie.last}
+					{#if data.mealie.last.status === 'done'}<p class="muted">
+						{t('admin.mealieLast', data.mealie.last.imported, data.mealie.last.total, data.mealie.last.failed ?? 0)}
+					</p>{/if}
+					{#if data.mealie.last.lastError}<p class="error">{t('admin.lastError', data.mealie.last.lastError)}</p>{/if}
+				{/if}
+				<form method="POST" action="?/mealie">
+					<button>{data.mealie.last ? t('admin.mealieNew') : t('admin.mealieAll')}</button>
+				</form>
 			{/if}
-			<form method="POST" action="?/mealie">
-				<button>{data.mealie.last ? t('admin.mealieNew') : t('admin.mealieAll')}</button>
-			</form>
+		{:else}
+			<p class="muted">
+				{t('admin.mealieSetupBefore')}<em>{t('admin.mealieSetupPath')}</em>{t('admin.mealieSetupMid')}
+				<a href="/verwaltung/einstellungen#mealie">{t('admin.settings')}</a>{t('admin.mealieSetupAfter')}
+			</p>
 		{/if}
-	{:else}
-		<p class="muted">
-			{t('admin.mealieSetupBefore')}<em>{t('admin.mealieSetupPath')}</em>{t('admin.mealieSetupMid')}
-			<a href="/verwaltung/einstellungen#mealie">{t('admin.settings')}</a>{t('admin.mealieSetupAfter')}
-		</p>
-	{/if}
-</section>
+	</section>
+{/if}
 
 <section class="card stack" id="backup">
 	<h2>Backup</h2>
@@ -318,6 +326,10 @@
 </section>
 
 <style>
+	.proxy-hint code {
+		white-space: nowrap;
+		margin-right: 0.5rem;
+	}
 	.settings-link {
 		display: grid;
 		gap: 0.2rem;

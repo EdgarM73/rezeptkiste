@@ -22,16 +22,48 @@ export interface SettingField {
 	fallback?: string;
 	/** Nur zeigen, wenn ein anderes Feld einen dieser Werte hat */
 	when?: { key: string; is: string[] };
+	/** Schalter (bool): Standard, wenn nichts gespeichert ist */
+	defaultOn?: boolean;
+	/** Schalter (bool): standardmäßig an, sobald eine dieser Einstellungen gesetzt ist */
+	defaultFrom?: string[];
 }
 
 export interface SettingSection {
 	id: string;
 	title: string;
 	intro: string;
+	/** Abschnitt nur zeigen, wenn dieser Schalter (Abschnitt „Funktionen“) an ist */
+	feature?: string;
 	fields: SettingField[];
 }
 
 export const SETTING_SECTIONS: SettingSection[] = [
+	{
+		id: 'funktionen',
+		title: 'Funktionen',
+		intro:
+			'Schalte ein, was ihr nutzen wollt. Ausgeschaltete Funktionen verschwinden aus Menüs und Knöpfen, ihre Einstellungen werden ausgeblendet. Gespeicherte Daten bleiben erhalten.',
+		fields: [
+			{ key: 'FEATURE_BACKEN', label: 'Brot backen', help: 'Backvorgänge mit Phasen und Weckern, Backbuch mit Fotos.', type: 'bool', defaultOn: true },
+			{ key: 'FEATURE_RESTE', label: 'Restekiste', help: 'Rezepte finden, die zu den Zutaten passen, die noch da sind.', type: 'bool', defaultOn: true },
+			{ key: 'FEATURE_WUERFELN', label: 'Würfeln', help: 'Auf der Startseite zufällige Rezepte vorschlagen lassen.', type: 'bool', defaultOn: true },
+			{ key: 'PUBLIC_RECIPES', label: 'Öffentliche Rezeptseite', help: 'Fertige Rezepte ohne Anmeldung unter /oeffentlich lesbar.', type: 'bool' },
+			{
+				key: 'FEATURE_POCKETID',
+				label: 'Anmeldung über PocketID',
+				help: 'Anmelden über einen OpenID-Connect-Anbieter, z. B. mit Passkey.',
+				type: 'bool',
+				defaultFrom: ['OIDC_ISSUER']
+			},
+			{
+				key: 'FEATURE_MEALIE',
+				label: 'Rezepte aus Mealie übernehmen',
+				help: 'Rezepte aus einer bestehenden Mealie-Installation importieren.',
+				type: 'bool',
+				defaultFrom: ['MEALIE_URL']
+			}
+		]
+	},
 	{
 		id: 'erkennung',
 		title: 'Rezept-Erkennung',
@@ -155,6 +187,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 	},
 	{
 		id: 'pocketid',
+		feature: 'FEATURE_POCKETID',
 		title: 'Anmeldung über PocketID',
 		intro:
 			'Statt mit Passwort können sich alle über einen OpenID-Connect-Anbieter wie PocketID anmelden (z. B. per Passkey). Lege dort einen Client an und trage die Rückruf-Adresse unten ein. Danach verknüpft jede Person ihr Konto unter „Mein Profil“.',
@@ -180,11 +213,11 @@ export const SETTING_SECTIONS: SettingSection[] = [
 	},
 	{
 		id: 'oeffentlich',
+		feature: 'PUBLIC_RECIPES',
 		title: 'Öffentliche Rezeptseite',
 		intro:
 			'Auf Wunsch sind alle fertigen Rezepte ohne Anmeldung unter /oeffentlich lesbar – als schlichte Seite zum Teilen und Drucken, ohne Bearbeiten und ohne Namen der Familienmitglieder. Suchmaschinen bleiben draußen, aber wer den Link kennt, kann alles lesen.',
 		fields: [
-			{ key: 'PUBLIC_RECIPES', label: 'Öffentliche Rezeptseite einschalten', type: 'bool' },
 			{
 				key: 'PUBLIC_PHOTOS',
 				label: 'Fotos zeigen',
@@ -193,13 +226,13 @@ export const SETTING_SECTIONS: SettingSection[] = [
 					{ value: '', label: 'Keine Fotos' },
 					{ value: '1', label: 'Fotos vom fertigen Gericht' },
 					{ value: 'alle', label: 'Alle Fotos, auch die der Vorlagen' }
-				],
-				when: { key: 'PUBLIC_RECIPES', is: ['1', 'true'] }
+				]
 			}
 		]
 	},
 	{
 		id: 'mealie',
+		feature: 'FEATURE_MEALIE',
 		title: 'Rezepte aus Mealie',
 		intro:
 			'Wer schon Rezepte in Mealie hat, kann sie in der Verwaltung mit einem Klick übernehmen. Dafür braucht es die Adresse und ein API-Token (in Mealie unter Profil → API-Tokens). Mealie bleibt dabei unverändert.',

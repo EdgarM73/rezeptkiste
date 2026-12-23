@@ -1,13 +1,15 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { findAccount, getAccount, hasOwnLogin, sharedLoginEnabled, touchLastSeen, type Account } from '#lib/server/accounts.ts';
-import { createSessionToken, readSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
+import { createSessionToken, noteProxyHeaders, readSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import { startWorker } from '#lib/server/jobs.ts';
 import { DEFAULT_THEME, isColorMode, isTheme } from '#lib/themes.ts';
 import { oidcOnly } from '#lib/server/oidc.ts';
 import { isPublicPath, publicEnabled } from '#lib/server/public.ts';
 import { safeMode } from '#lib/server/settings.ts';
 import { config } from '#lib/server/config.ts';
+import { featureOfPath } from '#lib/features.ts';
+import { featureEnabled } from '#lib/server/features.ts';
 import { needsSetup, setupCode } from '#lib/server/setup.ts';
 import { isUiLang } from '#lib/i18n/index.ts';
 
@@ -29,6 +31,7 @@ const PUBLIC_PATHS = ['/login', '/login/oidc', '/login/oidc/callback', '/manifes
 const lastTouch = new Map<number, number>();
 
 export const handle: Handle = async ({ event, resolve }) => {
+	noteProxyHeaders(event.request.headers);
 	const session = readSessionToken(event.cookies.get(SESSION_COOKIE));
 	let account: Account | undefined;
 	if (session?.pid) {
@@ -85,6 +88,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 	if (path.startsWith('/verwaltung') && event.locals.user?.role !== 'admin') {
 		redirect(303, '/');
+	}
+	// Ausgeschaltete Funktionen (Verwaltung → Einstellungen → Funktionen): Aktionen und andere Schreibzugriffe
+	// hier abweisen; Seiten und GET-Endpunkte melden 404 selbst (requireFeature), damit die normale Fehlerseite kommt
+	const feature = featureOfPath(path);
+	if (feature && event.request.method !== 'GET' && event.request.method !== 'HEAD' && !featureEnabled(feature)) {
+		return new Response('Nicht gefunden', { status: 404 });
 	}
 
 	// Darstellung schon im ausgelieferten HTML setzen – kein Aufblitzen, kein Inline-Skript (CSP)

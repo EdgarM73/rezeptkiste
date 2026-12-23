@@ -56,7 +56,8 @@ gespeichert (Schlüssel aus `SESSION_SECRET`), das gemeinsame Passwort nur als H
 allein verrät sie nicht. Nur in der Umgebung bleiben `ORIGIN`, `SESSION_SECRET`, `DATA_DIR`, die
 Proxy-Einstellungen, `GEMINI_ENDPOINT` und `WEBIMPORT_ALLOW_PRIVATE`.
 Unter *Funktionen* schaltest du ein, was ihr nutzen wollt (Backen, Restekiste, Würfeln, öffentliche Seite,
-PocketID, Mealie, Wochenplan mit Einkaufsliste – der ist anfangs aus). Ausgeschaltetes verschwindet aus Menüs und Knöpfen, die Einstellungen dazu werden
+PocketID, Mealie, Wochenplan, Einkaufsliste). Wochenplan und Einkaufsliste sind anfangs aus; die Einkaufsliste
+entsteht aus dem Wochenplan und braucht ihn. Ausgeschaltetes verschwindet aus Menüs und Knöpfen, die Einstellungen dazu werden
 ausgeblendet; gespeicherte Daten bleiben. Per Umgebung z. B. `FEATURE_BACKEN=0` (siehe `.env.example`).
 Der Wochenplan rechnet „heute“ in der Zeitzone des Servers – im Container meist UTC. Mit `TZ=Europe/Berlin`
 in der `.env` beginnt der neue Tag um Mitternacht deutscher Zeit.

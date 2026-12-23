@@ -62,7 +62,15 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				type: 'bool',
 				defaultFrom: ['MEALIE_URL']
 			},
-			{ key: 'FEATURE_WOCHENPLAN', label: 'Wochenplan', help: 'Rezepte für die Woche planen, mit Zutaten pro Tag.', type: 'bool', defaultOn: false }
+			{ key: 'FEATURE_WOCHENPLAN', label: 'Wochenplan', help: 'Rezepte für die Woche planen, mit Zutaten pro Tag.', type: 'bool', defaultOn: false },
+			{
+				key: 'FEATURE_EINKAUFSLISTE',
+				label: 'Einkaufsliste',
+				help: 'Zutaten aus dem Wochenplan als Einkaufsliste speichern, teilen oder an andere Apps senden.',
+				type: 'bool',
+				defaultOn: false,
+				when: { key: 'FEATURE_WOCHENPLAN', is: ['1'] }
+			}
 		]
 	},
 	{

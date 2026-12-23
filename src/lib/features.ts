@@ -10,7 +10,8 @@ export const FEATURES = {
 	oeffentlich: 'PUBLIC_RECIPES',
 	pocketid: 'FEATURE_POCKETID',
 	mealie: 'FEATURE_MEALIE',
-	wochenplan: 'FEATURE_WOCHENPLAN'
+	wochenplan: 'FEATURE_WOCHENPLAN',
+	einkaufsliste: 'FEATURE_EINKAUFSLISTE'
 } as const;
 
 export type Feature = keyof typeof FEATURES;
@@ -21,7 +22,7 @@ export function featureOfPath(path: string): Feature | null {
 	if (path === '/backen' || path.startsWith('/backen/') || /^\/rezept\/[^/]+\/backen(\/|$)/.test(path)) return 'backen';
 	if (path === '/reste' || path.startsWith('/reste/')) return 'reste';
 	if (path === '/wuerfeln' || path.startsWith('/wuerfeln/')) return 'wuerfeln';
-	// Die Einkaufsliste entsteht aus dem Wochenplan und hängt am selben Schalter
-	if (path === '/wochenplan' || path.startsWith('/wochenplan/') || path === '/einkaufsliste' || path.startsWith('/einkaufsliste/')) return 'wochenplan';
+	if (path === '/wochenplan' || path.startsWith('/wochenplan/')) return 'wochenplan';
+	if (path === '/einkaufsliste' || path.startsWith('/einkaufsliste/')) return 'einkaufsliste';
 	return null;
 }

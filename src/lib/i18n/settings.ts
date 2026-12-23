@@ -100,6 +100,7 @@ const FIELDS_EN: Record<string, FieldEn> = {
 	FEATURE_POCKETID: { label: 'Sign-in via PocketID', help: 'Sign in via an OpenID Connect provider, e.g. with a passkey.' },
 	FEATURE_MEALIE: { label: 'Import recipes from Mealie', help: 'Import recipes from an existing Mealie installation.' },
 	FEATURE_WOCHENPLAN: { label: 'Meal plan', help: 'Plan recipes for the week, with ingredients per day.' },
+	FEATURE_EINKAUFSLISTE: { label: 'Shopping list', help: 'Save ingredients from the meal plan as a shopping list, share them or send them to other apps.' },
 	PUBLIC_PHOTOS: {
 		label: 'Show photos',
 		options: { '': 'No photos', '1': 'Photos of the finished dish', alle: 'All photos, including those of the originals' }

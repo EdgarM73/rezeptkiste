@@ -17,7 +17,7 @@ function parseDays(v: string | null) {
 
 /** Checkliste: alle Zutaten der geplanten Rezepte von „von“ an für „tage“ Tage. */
 export const load: PageServerLoad = ({ url, locals }) => {
-	requireFeature('wochenplan');
+	requireFeature('einkaufsliste');
 	const von = url.searchParams.get('von');
 	const from = isDay(von) ? von : today();
 	const days = parseDays(url.searchParams.get('tage'));

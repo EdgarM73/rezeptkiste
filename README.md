@@ -198,7 +198,9 @@ Bei falschem Schlüssel oder Modell springt sie nicht ein, damit der Fehler auff
 übersetzen“ laufen nur über den Hauptanbieter.
 
 **Was das Haus verlässt:** Beim Erkennen gehen die Rezeptfotos, PDFs bzw. der Text an den gewählten
-KI-Anbieter, beim Neu-Einordnen und Übersetzen nur Rezepttexte. Alles andere – Konten, Rezepte, Fotos – bleibt auf dem
+KI-Anbieter, beim Neu-Einordnen und Übersetzen nur Rezepttexte. Ist eine Ausweich-KI eingerichtet, gehen bei einem
+Ausfall des Anbieters dieselben Daten an sie – läuft sie im eigenen Netz (z. B. Ollama), verlässt dabei nichts das
+Haus. Alles andere – Konten, Rezepte, Fotos – bleibt auf dem
 eigenen Server; die App lädt keine Schriften, Skripte oder Tracker von außen. Bei der kostenlosen
 Gemini-Stufe darf Google Eingaben zur Produktverbesserung nutzen; wer das nicht will, nimmt die bezahlte
 Stufe, `EXTRACTOR=claude` oder ein lokales Modell über `EXTRACTOR=openai`.

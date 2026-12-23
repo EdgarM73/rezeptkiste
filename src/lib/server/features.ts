@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { FEATURES, type Feature, type Features } from '#lib/features.ts';
-import { SETTING_FIELDS, type SettingField } from '#lib/settings-schema.ts';
+import { SETTING_FIELDS, SETTING_SECTIONS, type SettingField } from '#lib/settings-schema.ts';
 import { setting } from './settings.ts';
 
 const on = (v: string | undefined) => v === '1' || v === 'true';
@@ -31,4 +31,9 @@ export function features(): Features {
 /** In load/GET aufrufen: ausgeschaltete Funktion → 404 mit der normalen Fehlerseite. */
 export function requireFeature(feature: Feature) {
 	if (!featureEnabled(feature)) error(404, 'Nicht gefunden');
+}
+
+/** Einstellungs-Abschnitte, deren Funktion aus ist – in Navigation und Einrichtung ausgeblendet. */
+export function hiddenSections(): string[] {
+	return SETTING_SECTIONS.filter((x) => x.feature && !switchOn(fieldOf(x.feature))).map((x) => x.id);
 }

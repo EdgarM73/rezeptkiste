@@ -3,6 +3,8 @@
 	import { msg } from '#lib/i18n/messages.ts';
 	import { settingSections } from '#lib/i18n/settings.ts';
 	import { enhance } from '$app/forms';
+	import { goto } from '$app/navigation';
+	import { onMount } from 'svelte';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import type { SettingField } from '#lib/settings-schema.ts';
 	import type { PageProps } from './$types';
@@ -21,18 +23,27 @@
 	// Abschnitte ausgeschalteter Funktionen ausblenden (auch in der Ersteinrichtung)
 	let all = $derived(settingSections(uiLang()).filter((x) => !data.hiddenSections.includes(x.id)));
 	let total = $derived(all.length);
-	let sections = $derived(data.step === null ? all : all.slice(data.step, data.step + 1));
+	let sections = $derived(data.step !== null ? all.slice(data.step, data.step + 1) : all.filter((x) => x.id === data.section));
+	let single = $derived(data.step === null ? sections[0] : undefined);
+	// Ohne Abschnitt: alte Links wie …/einstellungen#mealie zur Unterseite, sonst zum ersten Abschnitt
+	onMount(() => {
+		if (data.step !== null || data.section) return;
+		const wanted = location.hash.slice(1);
+		const target = all.find((x) => x.id === wanted) ?? all[0];
+		if (target) goto(`/verwaltung/einstellungen/${target.id}`, { replaceState: true });
+	});
 	const stepUrl = (n: number) => `/verwaltung/einstellungen?einrichtung=1&schritt=${n}`;
 </script>
 
-<svelte:head><title>{data.step === null ? t('admin.settings') : t('set.setup')} · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{data.step !== null ? t('set.setup') : (single?.title ?? t('admin.settings'))} · {t('nav.admin')} · Rezeptkiste</title></svelte:head>
 
 {#if data.step === null}
-	<a class="back" href="/verwaltung">‹ {t('nav.admin')}</a>
-	<h1>{t('admin.settings')}</h1>
-	<p class="muted">
-		{t('set.intro')}
-	</p>
+	<h1>{single?.title ?? t('admin.settings')}</h1>
+	{#if !single}
+		<ul class="fallback">
+			{#each all as x (x.id)}<li><a href="/verwaltung/einstellungen/{x.id}">{x.title}</a></li>{/each}
+		</ul>
+	{/if}
 {:else if data.step < total}
 	<p class="steps muted">{t('set.step', data.step + 1, total)}</p>
 	{#if data.step === 0}
@@ -57,7 +68,7 @@
 		<ul>
 			<li><a href="/neu">{t('set.firstRecipe')}</a> {t('set.firstRecipeHow')}</li>
 			<li><a href="/einladen">{t('set.inviteFamily')}</a></li>
-			<li><a href="/verwaltung/einstellungen">{t('set.allSettings')}</a> {t('set.anytime')}</li>
+			<li><a href="/verwaltung">{t('set.allSettings')}</a> {t('set.anytime')}</li>
 		</ul>
 		<a class="button primary" href="/?willkommen=1">{t('set.toApp')}</a>
 	</section>
@@ -65,8 +76,13 @@
 
 {#each sections as s (s.id)}
 	<section class="card stack" id={s.id}>
-		<h2>{s.title}</h2>
+		{#if !single}<h2>{s.title}</h2>{/if}
 		<p class="intro">{s.intro}</p>
+		{#if s.id === 'oeffentlich' && data.publicOn}
+			<p>
+				{t('admin.publicOn')} <a href="/oeffentlich">/oeffentlich</a>. {t('admin.publicNoEdit')}
+			</p>
+		{/if}
 		{#if s.id === 'pocketid'}
 			<p class="callback">
 				{t('set.callback')}<br /><code>{data.callbackUrl}</code>
@@ -165,17 +181,34 @@
 			</div>
 		</form>
 	</section>
+	{#if s.id === 'mealie' && data.step === null}
+		<section class="card mealie">
+			<h2>{t('admin.mealie')}</h2>
+			{#if form?.section === 'mealie' && form.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
+			{#if data.mealie}
+				<p class="intro">{t('admin.mealieBefore')}<code>{data.mealie.host}</code>{t('admin.mealieAfter')}</p>
+				{#if data.mealie.running}
+					<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
+					{#if data.mealie.last?.status === 'done' && data.mealie.last.total}<p class="muted">{t('admin.mealieSoFar', data.mealie.last.imported, data.mealie.last.total)}</p>{/if}
+				{:else}
+					{#if data.mealie.last}
+						{#if data.mealie.last.status === 'done'}<p class="muted">
+							{t('admin.mealieLast', data.mealie.last.imported, data.mealie.last.total, data.mealie.last.failed ?? 0)}
+						</p>{/if}
+						{#if data.mealie.last.lastError}<p class="error">{t('admin.lastError', data.mealie.last.lastError)}</p>{/if}
+					{/if}
+					<form method="POST" action="?/mealie">
+						<button>{data.mealie.last ? t('admin.mealieNew') : t('admin.mealieAll')}</button>
+					</form>
+				{/if}
+			{:else}
+				<p class="muted">{t('admin.mealieSetupAbove')}</p>
+			{/if}
+		</section>
+	{/if}
 {/each}
 
 <style>
-	.back {
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-		color: var(--accent);
-		font-weight: 600;
-		text-decoration: none;
-	}
 	h1 {
 		margin: 0.25rem 0 0.5rem;
 	}
@@ -190,6 +223,14 @@
 		margin: 0.5rem 0;
 	}
 	.intro {
+		margin: 0;
+	}
+	.mealie {
+		display: grid;
+		gap: 0.75rem;
+	}
+	.mealie h2,
+	.mealie p {
 		margin: 0;
 	}
 	.callback code {

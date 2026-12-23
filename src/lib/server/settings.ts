@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { db } from './db.ts';
+import { sessionSecret } from './secret.ts';
 
 /**
  * Einstellungen aus der Verwaltung. Sie heißen wie die Umgebungsvariablen (z. B. GEMINI_API_KEY) und
@@ -35,9 +36,7 @@ function stored(): Map<string, string> {
 }
 
 function cryptoKey() {
-	const secret = process.env.SESSION_SECRET;
-	if (!secret) throw new Error('SESSION_SECRET fehlt – ohne lassen sich Geheimnisse nicht verschlüsselt speichern.');
-	return Buffer.from(crypto.hkdfSync('sha256', secret, 'rezeptkiste', 'einstellungen-v1', 32));
+	return Buffer.from(crypto.hkdfSync('sha256', sessionSecret(), 'rezeptkiste', 'einstellungen-v1', 32));
 }
 
 function encrypt(plain: string) {

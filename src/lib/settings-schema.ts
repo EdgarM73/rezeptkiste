@@ -1,13 +1,13 @@
 /**
  * Was sich in der Verwaltung unter „Einstellungen“ ändern lässt. Die Schlüssel heißen wie die
  * Umgebungsvariablen; dieselbe Liste dient auch als Schrittfolge der Ersteinrichtung.
- * Nur in der Umgebung bleiben: DATA_DIR, SESSION_SECRET, ORIGIN, ADDRESS_HEADER/XFF_DEPTH,
+ * Nur in der Umgebung bleiben: DATA_DIR, BACKUP_DIR, SESSION_SECRET, ORIGIN, ADDRESS_HEADER/XFF_DEPTH,
  * GEMINI_ENDPOINT und WEBIMPORT_ALLOW_PRIVATE (Schutz vor Zugriffen ins interne Netz).
  */
 
 import { LANGUAGES } from './languages.ts';
 
-export type FieldType = 'text' | 'url' | 'number' | 'bool' | 'select' | 'multi' | 'secret' | 'password';
+export type FieldType = 'text' | 'url' | 'number' | 'time' | 'bool' | 'select' | 'multi' | 'secret' | 'password';
 
 /** Eingeklappte Blöcke innerhalb eines Abschnitts, in dieser Reihenfolge */
 export const FIELD_GROUPS = ['erweitert', 'ausweich'] as const;
@@ -83,6 +83,13 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				key: 'FEATURE_JSON',
 				label: 'Rezepte als JSON-Datei',
 				help: 'Rezepte in einem festen Format importieren und exportieren, mit Vorlage. Zu finden unter „Daten & Backup“.',
+				type: 'bool',
+				defaultOn: false
+			},
+			{
+				key: 'FEATURE_NACHTBACKUP',
+				label: 'Nächtliches Backup in der App',
+				help: 'Die App sichert jede Nacht selbst. Nicht nötig, wenn der Container „backup“ aus der Compose-Datei läuft.',
 				type: 'bool',
 				defaultOn: false
 			}
@@ -302,6 +309,17 @@ export const SETTING_SECTIONS: SettingSection[] = [
 		fields: [
 			{ key: 'MEALIE_URL', label: 'Mealie-Adresse', type: 'url', placeholder: 'https://mealie.example.org' },
 			{ key: 'MEALIE_TOKEN', label: 'API-Token', type: 'secret' }
+		]
+	},
+	{
+		id: 'nachtbackup',
+		feature: 'FEATURE_NACHTBACKUP',
+		title: 'Nächtliches Backup',
+		intro:
+			'Einmal am Tag sichert die App Datenbank und neue Fotos auf dem Server. Verpasste Läufe holt sie nach. Die Stände stehen unter „Daten & Backup“ zum Herunterladen.',
+		fields: [
+			{ key: 'BACKUP_TIME', label: 'Uhrzeit', help: 'In der Zeitzone des Servers, im Container meist UTC (Variable TZ).', type: 'time', fallback: '03:30' },
+			{ key: 'BACKUP_KEEP_DAYS', label: 'Aufheben (Tage)', help: 'Ältere Stände der Datenbank werden gelöscht, Fotos bleiben.', type: 'number', placeholder: '30' }
 		]
 	}
 ];

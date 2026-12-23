@@ -48,6 +48,11 @@ const SECTIONS_EN: Record<string, { title: string; intro: string }> = {
 		title: 'Recipes from Mealie',
 		intro:
 			'If you already have recipes in Mealie, you can import them in Admin with one click. This needs the address and an API token (in Mealie under Profile → API Tokens). Mealie stays unchanged.'
+	},
+	nachtbackup: {
+		title: 'Nightly backup',
+		intro:
+			'Once a day the app backs up the database and new photos on the server. Missed runs are caught up. You can download the copies under “Data & backup”.'
 	}
 };
 
@@ -112,6 +117,12 @@ const FIELDS_EN: Record<string, FieldEn> = {
 	FEATURE_WOCHENPLAN: { label: 'Meal plan', help: 'Plan recipes for the week, with ingredients per day.' },
 	FEATURE_EINKAUFSLISTE: { label: 'Shopping list', help: 'Save ingredients from the meal plan as a shopping list, share them or send them to other apps.' },
 	FEATURE_JSON: { label: 'Recipes as JSON file', help: 'Import and export recipes in a fixed format, with a template. You find it under “Data & backup”.' },
+	FEATURE_NACHTBACKUP: {
+		label: 'Nightly backup in the app',
+		help: 'The app backs itself up every night. Not needed if the “backup” container from the Compose file is running.'
+	},
+	BACKUP_TIME: { label: 'Time', help: 'In the server’s time zone, usually UTC in the container (TZ variable).' },
+	BACKUP_KEEP_DAYS: { label: 'Keep (days)', help: 'Older database copies are deleted, photos stay.' },
 	PUBLIC_PHOTOS: {
 		label: 'Show photos',
 		options: { '': 'No photos', '1': 'Photos of the finished dish', alle: 'All photos, including those of the originals' }

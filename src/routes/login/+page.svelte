@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/t.ts';
+	import OriginCheck from '#lib/components/OriginCheck.svelte';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
@@ -7,6 +8,7 @@
 
 <svelte:head><title>{t('login.title')} · Rezeptkiste</title></svelte:head>
 
+<OriginCheck />
 <div class="login">
 	<div class="card">
 		<h1>Rezeptkiste</h1>

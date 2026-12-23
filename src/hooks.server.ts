@@ -3,6 +3,8 @@ import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { findAccount, getAccount, hasOwnLogin, sharedLoginEnabled, touchLastSeen, type Account } from '#lib/server/accounts.ts';
 import { createSessionToken, noteProxyHeaders, readSessionToken, SESSION_COOKIE, sessionCookieOptions } from '#lib/server/session.ts';
 import { startWorker } from '#lib/server/jobs.ts';
+import { startNightly } from '#lib/server/nightly.ts';
+import { secretFile, secretSource } from '#lib/server/secret.ts';
 import { DEFAULT_THEME, isColorMode, isTheme } from '#lib/themes.ts';
 import { oidcOnly } from '#lib/server/oidc.ts';
 import { isPublicPath, publicEnabled } from '#lib/server/public.ts';
@@ -14,7 +16,19 @@ import { needsSetup, setupCode } from '#lib/server/setup.ts';
 import { isUiLang } from '#lib/i18n/index.ts';
 
 export const init: ServerInit = () => {
+	// Früh prüfen: Ohne Geheimnis und ohne beschreibbaren Datenordner soll schon der Start scheitern
+	const secret = secretSource();
 	startWorker();
+	startNightly();
+	if (secret === 'neu') {
+		console.log(`SESSION_SECRET ist nicht gesetzt – neuer Zufallswert in ${secretFile()} abgelegt.`);
+		if (!needsSetup()) {
+			console.warn('Achtung: Diese Installation gab es schon. War SESSION_SECRET früher gesetzt, bitte wieder eintragen – sonst sind alle abgemeldet und gespeicherte API-Keys nicht lesbar.');
+		}
+	}
+	if (!process.env.ORIGIN) {
+		console.warn('ORIGIN ist nicht gesetzt. Ohne HTTPS davor klappt dann kein Absenden – bitte auf die Adresse im Browser setzen, z. B. ORIGIN=http://localhost:3000');
+	}
 	if (process.env.OIDC_ONLY && !oidcOnly()) console.warn('OIDC_ONLY ist gesetzt, aber PocketID ist nicht eingerichtet (oder in der Verwaltung ausgeschaltet).');
 	if (safeMode()) console.warn('SETTINGS_SAFE_MODE: Einstellungen aus der Verwaltung werden ignoriert, es gelten nur die Umgebungsvariablen.');
 	if (needsSetup()) {
@@ -25,7 +39,7 @@ export const init: ServerInit = () => {
 	if (publicEnabled()) console.log('Öffentliche Rezeptseite unter /oeffentlich (PUBLIC_RECIPES)');
 };
 
-const PUBLIC_PATHS = ['/login', '/login/oidc', '/login/oidc/callback', '/manifest.webmanifest', '/favicon.svg', '/robots.txt', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png'];
+const PUBLIC_PATHS = ['/adresse', '/login', '/login/oidc', '/login/oidc/callback', '/manifest.webmanifest', '/favicon.svg', '/robots.txt', '/icon.svg', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png', '/apple-touch-icon.png'];
 
 // „zuletzt gesehen“ höchstens alle 10 Minuten schreiben
 const lastTouch = new Map<number, number>();

@@ -9,7 +9,7 @@
 
 	let { data }: PageProps = $props();
 	let a = $derived(data.attention);
-	let any = $derived(a.proxyHint || a.schema || a.failed.length || a.mealieError || a.classify || a.translate);
+	let any = $derived(a.proxyHint || a.schema || a.failed.length || a.mealieError || a.nightlyError || a.classify || a.translate);
 
 	// Uhrzeiten erst im Browser formatieren – in seiner Zeitzone, nicht in der des Servers
 	let mounted = $state(false);
@@ -41,6 +41,7 @@
 			'/verwaltung/einstellungen/sprachen': s.languages.join(', '),
 			'/verwaltung/einstellungen/oeffentlich': t('admin.stOn'),
 			'/verwaltung/einstellungen/mealie': s.mealie ?? t('admin.stNotSetUp'),
+			'/verwaltung/einstellungen/nachtbackup': s.nightlyAt ? t('admin.stNightly', day(s.nightlyAt)) : t('nightly.none'),
 			'/verwaltung/daten': s.backupAt
 				? t('admin.stBackup', day(s.backupAt))
 				: t('admin.stStock', s.stock.recipes, s.stock.photos),
@@ -93,6 +94,15 @@
 						<span class="detail">{msg(uiLang(), a.mealieError)}</span>
 					</div>
 					<a class="button" href="/verwaltung/einstellungen/mealie" aria-label="{t('admin.view')}: Mealie">{t('admin.view')}</a>
+				</li>
+			{/if}
+			{#if a.nightlyError}
+				<li>
+					<div>
+						<strong class="problem">{t('admin.attNightly')}</strong>
+						<span class="detail">{msg(uiLang(), a.nightlyError)}</span>
+					</div>
+					<a class="button" href="/verwaltung/daten" aria-label="{t('admin.view')}: {t('admin.data')}">{t('admin.view')}</a>
 				</li>
 			{/if}
 			{#if a.classify}

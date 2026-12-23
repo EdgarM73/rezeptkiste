@@ -4,6 +4,7 @@ import { sharedLoginEnabled } from './accounts.ts';
 import { config } from './config.ts';
 import { db, schemaVersion } from './db.ts';
 import { extractorInfo } from './extractor/index.ts';
+import { secretSource } from './secret.ts';
 
 /** Größe eines Ordners samt Unterordnern in Bytes (fehlt er, 0). */
 async function dirSize(dir: string): Promise<number> {
@@ -90,6 +91,8 @@ export async function aboutInstallation() {
 		},
 		storage: { photos: photoBytes, db: dbBytes + walBytes },
 		schema: schemaVersion(),
+		/** SESSION_SECRET aus der Umgebung oder selbst erzeugt im Datenordner */
+		secretFromEnv: secretSource() === 'umgebung',
 		login: {
 			shared: sharedLoginEnabled(),
 			ownLogins: count(`SELECT COUNT(*) AS n FROM persons WHERE disabled = 0 AND (password_hash IS NOT NULL OR oidc_sub IS NOT NULL)`)

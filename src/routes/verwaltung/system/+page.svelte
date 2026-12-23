@@ -91,6 +91,8 @@
 			{t('admin.sharedState', data.about.login.shared)} ·
 			{n(data.about.login.ownLogins, t('admin.ownLogin'), t('admin.ownLogins'))}
 		</dd>
+		<dt>SESSION_SECRET</dt>
+		<dd>{data.about.secretFromEnv ? t('admin.secretEnv') : t('admin.secretFile')}</dd>
 		<dt>{t('admin.runtime')}</dt>
 		<dd>Node.js {data.about.node}</dd>
 	</dl>

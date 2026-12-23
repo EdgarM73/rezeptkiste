@@ -1,6 +1,6 @@
 # Rezeptkiste mit Docker Compose.
 #
-#   cp .env.example .env      # ausfüllen (mindestens ORIGIN, APP_PASSWORD, SESSION_SECRET, API-Key)
+#   cp .env.example .env      # ausfüllen (mindestens ORIGIN, besser auch SESSION_SECRET)
 #   docker compose up -d      # fertiges Image von ghcr.io holen und starten
 #   docker compose up -d --build   # stattdessen selbst aus dem Quellcode bauen
 #
@@ -39,6 +39,7 @@ services:
       driver: local
       options: { max-size: "5m", max-file: "3" }
 
+  # Entbehrlich, wenn die App selbst sichert (Verwaltung → Funktionen → Nächtliches Backup), siehe docs/backup.md
   backup:
     image: alpine:3.22
     restart: unless-stopped

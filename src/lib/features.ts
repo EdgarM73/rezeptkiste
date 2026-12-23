@@ -12,7 +12,8 @@ export const FEATURES = {
 	mealie: 'FEATURE_MEALIE',
 	wochenplan: 'FEATURE_WOCHENPLAN',
 	einkaufsliste: 'FEATURE_EINKAUFSLISTE',
-	json: 'FEATURE_JSON'
+	json: 'FEATURE_JSON',
+	nachtbackup: 'FEATURE_NACHTBACKUP'
 } as const;
 
 export type Feature = keyof typeof FEATURES;
@@ -26,5 +27,6 @@ export function featureOfPath(path: string): Feature | null {
 	if (path === '/wochenplan' || path.startsWith('/wochenplan/')) return 'wochenplan';
 	if (path === '/einkaufsliste' || path.startsWith('/einkaufsliste/')) return 'einkaufsliste';
 	if (path.startsWith('/verwaltung/rezepte-json/')) return 'json';
+	if (path.startsWith('/verwaltung/nachtbackup/')) return 'nachtbackup';
 	return null;
 }

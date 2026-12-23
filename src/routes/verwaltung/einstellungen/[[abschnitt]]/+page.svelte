@@ -152,7 +152,7 @@
 				<input
 					id="f-{f.key}"
 					name={f.key}
-					type={f.type === 'number' ? 'number' : f.type === 'url' ? 'url' : 'text'}
+					type={f.type === 'number' ? 'number' : f.type === 'url' ? 'url' : f.type === 'time' ? 'time' : 'text'}
 					value={st.value}
 					placeholder={f.placeholder ?? f.fallback ?? ''}
 					inputmode={f.type === 'number' ? 'numeric' : undefined}

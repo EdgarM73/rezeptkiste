@@ -6,6 +6,8 @@
 import type { UiLang } from './index.ts';
 
 const EXACT: Record<string, string> = {
+	'Der Backup-Ordner ist nicht beschreibbar.': 'The backup folder is not writable.',
+	'Kein Speicherplatz mehr für das Backup.': 'No disk space left for the backup.',
 	'Das Passwort ist zu lang.': 'The password is too long.',
 	'Die beiden Passwörter stimmen nicht überein.': 'The two passwords don’t match.',
 	'Bitte gib deinen Namen ein.': 'Please enter your name.',
@@ -106,6 +108,7 @@ const PATTERNS: [RegExp, (...m: string[]) => string][] = [
 	[/^(.+): zu lang\.$/, (l) => `${l}: too long.`],
 	[/^(.+): bitte eine vollständige Adresse mit https:\/\/ angeben\.$/, (l) => `${l}: please enter a full address with https://.`],
 	[/^(.+): bitte eine Zahl von 1 bis 3650\.$/, (l) => `${l}: please enter a number from 1 to 3650.`],
+	[/^(.+): bitte eine Uhrzeit wie 03:30\.$/, (l) => `${l}: please enter a time like 03:30.`],
 	[/^(.+): ungültige Auswahl\.$/, (l) => `${l}: invalid choice.`],
 	[/^(.+): bitte mindestens eine auswählen\.$/, (l) => `${l}: please choose at least one.`],
 	[/^(.+) ist keine öffentliche Adresse\.$/, (h) => `${h} isn’t a public address.`],

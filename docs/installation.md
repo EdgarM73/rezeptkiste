@@ -16,7 +16,9 @@ nicht, und Passwörter gingen unverschlüsselt durchs Netz. Dafür gibt es zwei 
 In beiden Fällen braucht es eine (Sub-)Domain, deren DNS auf den Rechner zeigt. Zu Hause hinter einem
 Router heißt das: Ports 80 und 443 an den Rechner weiterleiten (bei wechselnder IP mit DynDNS).
 Wer die App nur im Heimnetz oder per VPN (z. B. Tailscale) nutzt, kann sich das Zertifikat auch anders
-besorgen – wichtig ist nur, dass `ORIGIN` genau der Adresse im Browser entspricht.
+besorgen – wichtig ist nur, dass `ORIGIN` genau der Adresse im Browser entspricht. Passt es nicht, lehnt die App
+jedes Formular ab; Einrichtung und Anmeldung zeigen dann einen Hinweis mit der richtigen Zeile zum Kopieren.
+Bei Weg A kommt `ORIGIN` aus `DOMAIN`, dort also `DOMAIN` anpassen.
 
 ## A: Alles in Docker (mit Caddy)
 
@@ -52,7 +54,7 @@ In `.env` mindestens ausfüllen:
 | Variable | Bedeutung |
 |---|---|
 | `ORIGIN` | öffentliche Adresse, z. B. `https://rezepte.example.org` |
-| `SESSION_SECRET` | `openssl rand -base64 48` |
+| `SESSION_SECRET` | `openssl rand -base64 48`; leer erzeugt die App ab 1.6.0 [selbst eins](einstellungen.md#das-geheimnis-session_secret) |
 | `ADDRESS_HEADER` | `X-Forwarded-For` (hinter einem Proxy; sonst sieht die Login-Sperre nur dessen Adresse) |
 | `HOST_PORT` | freier Port, an den der Webserver weiterleitet (Standard 3000) |
 

@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { parseLanguages } from '#lib/languages.ts';
 import { DEFAULT_UI_LANG, isUiLang } from '#lib/i18n/index.ts';
+import { sessionSecret } from './secret.ts';
 import { setting as s } from './settings.ts';
 import { featureEnabled } from './features.ts';
 
@@ -31,7 +32,7 @@ export const config = {
 		return s('APP_PASSWORD') ?? null;
 	},
 	get sessionSecret() {
-		return env('SESSION_SECRET');
+		return sessionSecret();
 	},
 	get sessionDays() {
 		const n = Number(s('SESSION_DAYS'));

@@ -28,6 +28,9 @@ const WORK = () => path.join(config.dataDir, '.backup');
 const PHOTO_DIRS = /^photos\/(orig|thumb|view)\/[A-Za-z0-9][A-Za-z0-9._-]{0,90}$/;
 export const MAX_UPLOAD = 20 * 1024 ** 3;
 
+/** Arbeitsordner für Zwischenstände (wird bei Bedarf angelegt) */
+export const workDir = () => work();
+
 function work(sub = '') {
 	const d = path.join(WORK(), sub);
 	fs.mkdirSync(d, { recursive: true });
@@ -40,14 +43,14 @@ export function backupStats() {
 	return { recipes: count('SELECT COUNT(*) AS n FROM recipes'), photos: count('SELECT COUNT(*) AS n FROM photos') };
 }
 
-function listPhotos(): { name: string; file: string; size: number; mtime: number }[] {
+function listPhotos(root: string, only?: (file: string) => boolean): { name: string; file: string; size: number; mtime: number }[] {
 	const out: { name: string; file: string; size: number; mtime: number }[] = [];
 	for (const dir of ['orig', 'thumb', 'view']) {
-		const abs = path.join(config.photoDir, dir);
+		const abs = path.join(root, dir);
 		if (!fs.existsSync(abs)) continue;
 		for (const f of fs.readdirSync(abs)) {
 			const name = `photos/${dir}/${f}`;
-			if (!PHOTO_DIRS.test(name)) continue;
+			if (!PHOTO_DIRS.test(name) || (only && !only(f))) continue;
 			const st = fs.statSync(path.join(abs, f));
 			if (st.isFile()) out.push({ name, file: path.join(abs, f), size: st.size, mtime: st.mtimeMs });
 		}
@@ -59,14 +62,40 @@ function listPhotos(): { name: string; file: string; size: number; mtime: number
 export async function backupStream(): Promise<{ stream: ReadableStream; name: string }> {
 	const snap = path.join(work(), `export-${crypto.randomBytes(6).toString('hex')}.db`);
 	await db().backup(snap);
+	const day = new Date().toISOString().slice(0, 10);
+	return archive(snap, {
+		schema: SCHEMA_VERSION,
+		...backupStats(),
+		created: new Date(),
+		photoRoot: config.photoDir,
+		name: `rezeptkiste-backup-${day}.tar`,
+		clean: () => fs.rmSync(snap, { force: true })
+	});
+}
+
+interface ArchiveOptions {
+	schema: number;
+	recipes: number;
+	photos: number;
+	created: Date;
+	/** Ordner mit orig/, thumb/, view/ */
+	photoRoot: string;
+	only?: (file: string) => boolean;
+	name: string;
+	/** Kopie der Datenbank wegräumen, auch bei Abbruch des Downloads */
+	clean: () => void;
+}
+
+/** Kopie der Datenbank und Fotos als tar-Datenstrom */
+export function archive(snap: string, o: ArchiveOptions): { stream: ReadableStream; name: string } {
 	const manifest = Buffer.from(
 		JSON.stringify(
-			{ app: 'rezeptkiste', format: 1, created: new Date().toISOString(), schema: SCHEMA_VERSION, ...backupStats() },
+			{ app: 'rezeptkiste', format: 1, created: o.created.toISOString(), schema: o.schema, recipes: o.recipes, photos: o.photos },
 			null,
 			2
 		)
 	);
-	const photos = listPhotos();
+	const photos = listPhotos(o.photoRoot, o.only);
 	async function* parts() {
 		try {
 			yield tarHeader('manifest.json', manifest.length);
@@ -91,11 +120,10 @@ export async function backupStream(): Promise<{ stream: ReadableStream; name: st
 			}
 			yield TAR_END;
 		} finally {
-			fs.rmSync(snap, { force: true });
+			o.clean();
 		}
 	}
-	const day = new Date().toISOString().slice(0, 10);
-	return { stream: Readable.toWeb(Readable.from(parts())) as ReadableStream, name: `rezeptkiste-backup-${day}.tar` };
+	return { stream: Readable.toWeb(Readable.from(parts())) as ReadableStream, name: o.name };
 }
 
 // ---------------------------------------------------------------------------

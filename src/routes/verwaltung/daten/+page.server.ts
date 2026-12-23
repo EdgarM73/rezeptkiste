@@ -6,7 +6,8 @@ import {
 	lastClassifyError
 } from '#lib/server/jobs.ts';
 import { addExamples, exampleStatus, removeExamples } from '#lib/server/examples.ts';
-import { requireFeature } from '#lib/server/features.ts';
+import { featureEnabled, requireFeature } from '#lib/server/features.ts';
+import { nightlyStatus, runNightly } from '#lib/server/nightly.ts';
 import { checkRecipeFile, importCheckedFile } from '#lib/server/recipe-file.ts';
 import { countToClassify } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -15,6 +16,7 @@ export const load: PageServerLoad = ({ locals }) => {
 	if (locals.user?.role !== 'admin') error(403);
 	return {
 		backup: backupStats(),
+		nightly: featureEnabled('nachtbackup') ? nightlyStatus() : null,
 		toClassify: countToClassify(),
 		classifying: classifyRunning(),
 		classifyError: lastClassifyError(),
@@ -27,6 +29,13 @@ export const actions: Actions = {
 		if (locals.user?.role !== 'admin') error(403);
 		enqueueClassify();
 		return { classifyStarted: true };
+	},
+	/** Sofort sichern. Dauert es länger (erster Lauf mit vielen Fotos), läuft es im Hintergrund weiter. */
+	backupNow: async ({ locals }) => {
+		if (locals.user?.role !== 'admin') error(403);
+		requireFeature('nachtbackup');
+		const done = await Promise.race([runNightly().then(() => true), new Promise<false>((r) => setTimeout(() => r(false), 8000))]);
+		return { nightlyDone: done && !nightlyStatus().error };
 	},
 	/** JSON-Datei nur prüfen und zeigen, was passieren würde */
 	checkFile: async ({ request, locals }) => {

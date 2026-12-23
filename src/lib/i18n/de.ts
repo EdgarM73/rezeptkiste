@@ -445,6 +445,7 @@ const de = {
 	'admin.translateButton': (n: number) => `${n} ${n === 1 ? 'Rezept' : 'Rezepte'} übersetzen`,
 	'admin.translateDone': "Alle Rezepte sind übersetzt. ✓",
 	'admin.invites': "Einladungen und Reset-Links",
+	'admin.backupAi': (m: string) => `Ausweich-KI: ${m}`,
 	'admin.about': "Über diese Installation",
 	'admin.built': (d: string) => `, gebaut ${d}`,
 	'admin.dev': '(Entwicklung)',

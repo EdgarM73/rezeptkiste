@@ -92,6 +92,7 @@ const EXACT: Record<string, string> = {
 	'Im Backup kann sich niemand über PocketID anmelden.': 'Nobody in the backup can sign in via PocketID.',
 	'Backvorgang nicht gefunden': 'Bake not found',
 	'Bitte als Stunden:Minuten angeben, z. B. 1:30.': 'Please enter as hours:minutes, e.g. 1:30.',
+	'Für die Ausweich-KI bitte Adresse und Modell angeben (oder beides leer lassen).': 'For the backup AI, please enter address and model (or leave both empty).',
 	'Mindestens eine Phase auswählen.': 'Choose at least one phase.'
 };
 

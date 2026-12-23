@@ -278,6 +278,7 @@
 		<dd>
 			{msg(uiLang(), data.about.extractor.label)}{#if data.about.extractor.model}{' '}· {data.about.extractor.model}{/if}
 			{#if data.about.extractor.detail}<br /><span class="muted">{msg(uiLang(), data.about.extractor.detail)}</span>{/if}
+			{#if data.about.extractor.backup}<br /><span class="muted">{t('admin.backupAi', data.about.extractor.backup)}</span>{/if}
 		</dd>
 		<dt>{t('admin.background')}</dt>
 		<dd>

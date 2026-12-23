@@ -21,6 +21,11 @@ export interface ExtractionOutput {
 	raw?: unknown;
 }
 
+/** KI gerade nicht nutzbar: Kontingent, Überlastung, nicht erreichbar oder zu langsam – eine andere kann helfen. */
+export class UnavailableError extends Error {
+	override readonly name = 'UnavailableError';
+}
+
 /** Austauschbare Rezept-Erkennung (Claude, später z. B. lokal per Ollama). */
 export interface RecipeExtractor {
 	readonly name: string;

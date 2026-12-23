@@ -144,6 +144,37 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				options: ['low', 'medium', 'high', 'xhigh', 'max'].map((v) => ({ value: v, label: v })),
 				fallback: 'high',
 				when: { key: 'EXTRACTOR', is: ['claude'] }
+			},
+			{
+				key: 'FALLBACK_BASE_URL',
+				label: 'Ausweich-KI: API-Adresse',
+				type: 'url',
+				placeholder: 'http://host:11434/v1',
+				help: 'Eine zweite, OpenAI-kompatible KI (z. B. Ollama im eigenen Netz). Sie springt nur ein, wenn der Anbieter oben sein Kontingent aufgebraucht hat, überlastet oder nicht erreichbar ist. Leer = keine.',
+				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
+			},
+			{
+				key: 'FALLBACK_MODEL',
+				label: 'Ausweich-KI: Modell',
+				type: 'text',
+				placeholder: 'qwen2.5vl:3b',
+				help: 'Muss Bilder verstehen, wenn es auch Fotos erkennen soll.',
+				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
+			},
+			{
+				key: 'FALLBACK_API_KEY',
+				label: 'Ausweich-KI: API-Key',
+				type: 'secret',
+				help: 'Bei lokalen Modellen meist nicht nötig.',
+				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
+			},
+			{
+				key: 'FALLBACK_TIMEOUT_MIN',
+				label: 'Ausweich-KI: höchstens warten (Minuten)',
+				type: 'number',
+				fallback: '15',
+				help: 'Ohne Grafikkarte braucht ein Foto oft mehrere Minuten. So lange warten auch andere Erkennungen. Höchstens 120.',
+				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
 			}
 		]
 	},

@@ -191,6 +191,12 @@ lokales Modell, z. B. Ollama (`OPENAI_BASE_URL=http://<rechner>:11434/v1`, ohne 
 Bilder verstehen und strukturierte Ausgabe (JSON Schema) unterstützen. Microsoft Copilot selbst hat keine
 solche Schnittstelle; die Modelle dahinter gibt es über Azure OpenAI.
 
+**Ausweich-KI:** Mit `FALLBACK_BASE_URL` und `FALLBACK_MODEL` (auch unter *Einstellungen → Rezept-Erkennung*)
+übernimmt eine zweite, OpenAI-kompatible KI, z. B. Ollama im eigenen Netz, wenn der gewählte Anbieter sein
+Kontingent aufgebraucht hat, überlastet oder nicht erreichbar ist – bei Gemini erst nach den Ausweichmodellen.
+Bei falschem Schlüssel oder Modell springt sie nicht ein, damit der Fehler auffällt. Neu einordnen und „alle
+übersetzen“ laufen nur über den Hauptanbieter.
+
 **Was das Haus verlässt:** Beim Erkennen gehen die Rezeptfotos, PDFs bzw. der Text an den gewählten
 KI-Anbieter, beim Neu-Einordnen und Übersetzen nur Rezepttexte. Alles andere – Konten, Rezepte, Fotos – bleibt auf dem
 eigenen Server; die App lädt keine Schriften, Skripte oder Tracker von außen. Bei der kostenlosen

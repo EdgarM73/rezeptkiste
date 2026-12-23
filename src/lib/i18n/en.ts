@@ -446,6 +446,7 @@ const en: Dict = {
 	'admin.translateButton': (n: number) => `Translate ${n} ${n === 1 ? 'recipe' : 'recipes'}`,
 	'admin.translateDone': "All recipes are translated. ✓",
 	'admin.invites': "Invitations and reset links",
+	'admin.backupAi': (m: string) => `Backup AI: ${m}`,
 	'admin.about': "About this installation",
 	'admin.built': (d: string) => `, built ${d}`,
 	'admin.dev': '(development)',

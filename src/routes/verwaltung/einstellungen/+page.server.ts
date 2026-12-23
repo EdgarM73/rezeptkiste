@@ -126,6 +126,9 @@ export const actions: Actions = {
 		if (section.id === 'erkennung' && after('EXTRACTOR') === 'openai' && !after('EXTRACTOR_MODEL')) {
 			return fail(400, { section: section.id, error: 'Für „OpenAI-kompatibel“ bitte ein Modell angeben.' });
 		}
+		if (section.id === 'erkennung' && !!after('FALLBACK_BASE_URL') !== !!after('FALLBACK_MODEL')) {
+			return fail(400, { section: section.id, error: 'Für die Ausweich-KI bitte Adresse und Modell angeben (oder beides leer lassen).' });
+		}
 		if (changes.get('OIDC_ISSUER')) {
 			try {
 				await fetchDiscovery(changes.get('OIDC_ISSUER')!.replace(/\/+$/, ''));

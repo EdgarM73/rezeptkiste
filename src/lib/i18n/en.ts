@@ -521,6 +521,8 @@ const en: Dict = {
 	'set.saved': "Saved.",
 	'set.unchanged': "Nothing changed.",
 	'set.wasReset': (k: string) => `“${k}” reset.`,
+	'set.unsaved': "Unsaved changes",
+	'set.leave': "You have unsaved changes. Leave this page anyway?",
 	'set.skip': "Skip",
 	'set.saveNext': "Save and continue",
 	'pdf.origin': (o: string) => `Recipe from ${o}`,

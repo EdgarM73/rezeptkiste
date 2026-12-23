@@ -38,6 +38,6 @@ export const actions: Actions = {
 		const { account, error } = await createFirstAdmin(name, pw);
 		if (!account) return fail(400, { name, error: msg(locals.uiLang, error) });
 		cookies.set(SESSION_COOKIE, createSessionToken(account.id, account.session_version), sessionCookieOptions(url.protocol === 'https:'));
-		redirect(303, '/verwaltung/einstellungen?einrichtung=1&schritt=0');
+		redirect(303, '/verwaltung/einstellungen?einrichtung=1');
 	}
 };

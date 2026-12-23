@@ -5,6 +5,7 @@
 	import { enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import { trackUnsaved } from '#lib/unsaved.svelte.ts';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import { page } from '$app/state';
 	import { FIELD_GROUPS, type FieldGroup, type SettingField, type SettingSection } from '#lib/settings-schema.ts';
@@ -15,9 +16,25 @@
 	// Aktuelle Auswahl (für Felder, die nur bei bestimmten Werten erscheinen)
 	const fromData = () => Object.fromEntries(Object.entries(data.fields).map(([k, f]) => [k, f.value]));
 	let vals = $state<Record<string, string>>(fromData());
-	// nach dem Speichern die neuen Werte übernehmen
+	// Nach dem Speichern die neuen Werte übernehmen – nur geänderte, damit ein zweites Formular seine Eingaben behält
+	let loaded = fromData();
 	$effect(() => {
-		vals = fromData();
+		const now = fromData();
+		for (const k in now) if (now[k] !== loaded[k]) vals[k] = now[k];
+		loaded = now;
+	});
+	const unsaved = trackUnsaved(
+		() => t('set.leave'),
+		() => (vals = fromData())
+	);
+
+	// Auf- und zugeklappte Blöcke: was man selbst gewählt hat, gilt bis zum Seitenwechsel vor der Vorgabe
+	let folds = $state<Record<string, boolean>>({});
+	// als $derived, damit neu geladene Daten (nach dem Speichern) nichts zuklappen
+	let place = $derived(`${data.section}${page.url.hash}`);
+	$effect(() => {
+		void place;
+		folds = {};
 	});
 
 	const matches = (w: { key: string; is: string[] } | undefined) => !!w && w.is.includes(vals[w.key] ?? '');
@@ -33,34 +50,34 @@
 	const isSet = (fields: SettingField[]) => fields.some((f) => data.fields[f.key].set);
 	// Abschnitte ausgeschalteter Funktionen ausblenden (auch in der Ersteinrichtung)
 	let all = $derived(settingSections(uiLang()).filter((x) => !data.hiddenSections.includes(x.id)));
-	let total = $derived(all.length);
-	let sections = $derived(data.step !== null ? all.slice(data.step, data.step + 1) : all.filter((x) => x.id === data.section));
-	let single = $derived(data.step === null ? sections[0] : undefined);
+	let sections = $derived(all.filter((x) => x.id === data.section));
+	let single = $derived(data.setup ? undefined : sections[0]);
 	// PocketID gehört zur Anmeldung und steht dort eingeklappt darunter
-	let pocketid = $derived(data.section === 'anmeldung' ? all.find((x) => x.id === 'pocketid') : undefined);
+	let pocketid = $derived(data.section === 'anmeldung' && !data.setup ? all.find((x) => x.id === 'pocketid') : undefined);
 	// Ohne Abschnitt: alte Links wie …/einstellungen#mealie zur Unterseite, sonst zum ersten Abschnitt
 	onMount(() => {
-		if (data.step !== null || data.section) return;
+		if (data.setup || data.section) return;
 		const wanted = location.hash.slice(1);
 		const target = all.find((x) => x.id === wanted) ?? all[0];
 		if (target) goto(`/verwaltung/einstellungen/${target.id}`, { replaceState: true });
 	});
 	let oidcSet = $derived(data.fields.OIDC_ISSUER.set && data.fields.OIDC_CLIENT_ID.set);
-	const stepUrl = (n: number) => `/verwaltung/einstellungen?einrichtung=1&schritt=${n}`;
+	// Ohne JavaScript bleibt man so auch nach einer Fehlermeldung in der Einrichtung
+	const action = (name: string) => `?/${name}${data.setup ? '&einrichtung=1' : ''}`;
 </script>
 
-<svelte:head><title>{data.step !== null ? t('set.setup') : (single?.title ?? t('admin.settings'))} · {t('nav.admin')} · Rezeptkiste</title></svelte:head>
+<svelte:head><title>{data.setup ? t('set.setup') : (single?.title ?? t('admin.settings'))} · {t('nav.admin')} · Rezeptkiste</title></svelte:head>
 
-{#if data.step === null}
+{#if !data.setup}
 	<h1>{single?.title ?? t('admin.settings')}</h1>
 	{#if !single}
 		<ul class="fallback">
 			{#each all as x (x.id)}<li><a href="/verwaltung/einstellungen/{x.id}">{x.title}</a></li>{/each}
 		</ul>
 	{/if}
-{:else if data.step < total}
-	<p class="steps muted">{t('set.step', data.step + 1, total)}</p>
-	{#if data.step === 0}
+{:else if data.setup.next}
+	<p class="steps muted">{t('set.step', data.setup.index + 1, data.setup.total)}</p>
+	{#if data.setup.index === 0}
 		<div class="notice welcome">
 			<strong>{t('set.welcome')}</strong>
 			{t('set.welcomeText')}
@@ -75,7 +92,7 @@
 	</p>
 {/if}
 
-{#if data.step !== null && data.step >= total}
+{#if data.setup && !data.setup.next}
 	<section class="card stack done">
 		<h1>{t('set.done')}</h1>
 		<p>{t('set.ready')}</p>
@@ -144,7 +161,7 @@
 			{#if (f.type === 'secret' || f.type === 'password') && st.set}<span class="badge">{t('set.set')}</span>{/if}
 			{#if st.source === 'verwaltung'}
 				{t('set.savedHere')} ·
-				<button class="link underline" formaction="?/reset" name="reset" value={f.key}>
+				<button class="link underline" formaction={action('reset')} name="reset" value={f.key}>
 					{st.envSet ? t('set.resetToEnv') : t('set.reset')}
 				</button>
 			{:else if st.source === 'konfiguration'}
@@ -174,9 +191,23 @@
 		{/if}
 	{/if}
 
-	<form method="POST" action="?/save" use:enhance={() => ({ update }) => update({ reset: false })}>
+	<form
+		method="POST"
+		action={action('save')}
+		use:unsaved.form={s.id}
+		use:enhance={({ submitter }) =>
+			async ({ result, update }) => {
+				const key = submitter?.getAttribute('name') === 'reset' ? (submitter.getAttribute('value') ?? undefined) : undefined;
+				// vor der Weiterleitung zum nächsten Schritt, sonst käme die Rückfrage
+				if (result.type === 'redirect') await unsaved.markSaved(s.id);
+				await update({ reset: false });
+				// Die Meldung kann ein Feld in einem zugeklappten Block betreffen
+				if (result.type === 'failure') for (const g of FIELD_GROUPS) folds[g] = true;
+				if (result.type === 'success') await unsaved.markSaved(s.id, key);
+			}}
+	>
 		<input type="hidden" name="section" value={s.id} />
-		{#if data.step !== null}<input type="hidden" name="weiter" value={stepUrl(data.step + 1)} />{/if}
+		{#if data.setup?.next}<input type="hidden" name="weiter" value={data.setup.next} />{/if}
 		<div class="fields">
 			{#each shown.filter((f) => !groupOf(f)) as f (f.key)}{@render field(f, f.label)}{/each}
 		</div>
@@ -186,7 +217,8 @@
 				<!-- Ungültige Eingabe im zugeklappten Block: aufklappen, sonst bliebe das Speichern ohne Meldung hängen -->
 				<details
 					class="group"
-					open={isSet(inGroup) || (form?.section === s.id && !!form.error)}
+					open={folds[g] ?? (isSet(inGroup) || (form?.section === s.id && !!form.error))}
+					ontoggle={(e) => (folds[g] = e.currentTarget.open)}
 					oninvalidcapture={(e) => (e.currentTarget.open = true)}
 				>
 					<summary>
@@ -205,11 +237,12 @@
 			{#if 'reset' in form}<p class="ok" role="status">{t('set.wasReset', form.reset ?? '')}</p>{/if}
 		{/if}
 		<div class="actions">
-			{#if data.step === null}
+			{#if unsaved.dirty[s.id]}<span class="unsaved" role="status">{t('set.unsaved')}</span>{/if}
+			{#if !data.setup}
 				<button class="primary">{t('common.save')}</button>
 			{:else}
-				{#if data.step > 0}<a class="button" href={stepUrl(data.step - 1)}>{t('common.back')}</a>{/if}
-				<a class="button" href={stepUrl(data.step + 1)}>{t('set.skip')}</a>
+				{#if data.setup.prev}<a class="button" href={data.setup.prev}>{t('common.back')}</a>{/if}
+				<a class="button" href={data.setup.next}>{t('set.skip')}</a>
 				<button class="primary">{t('set.saveNext')}</button>
 			{/if}
 		</div>
@@ -225,7 +258,8 @@
 		<details
 			class="card section"
 			id="pocketid"
-			open={page.url.hash === '#pocketid' || form?.section === 'pocketid'}
+			open={folds.pocketid ?? (page.url.hash === '#pocketid' || form?.section === 'pocketid')}
+			ontoggle={(e) => (folds.pocketid = e.currentTarget.open)}
 			oninvalidcapture={(e) => (e.currentTarget.open = true)}
 		>
 			<summary>
@@ -235,7 +269,7 @@
 			<div class="stack">{@render body(pocketid)}</div>
 		</details>
 	{/if}
-	{#if s.id === 'sprachen' && data.translate && (data.translate.n || data.translate.running)}
+	{#if s.id === 'sprachen' && !data.setup && data.translate && (data.translate.n || data.translate.running)}
 		<section class="card extra">
 			<h2>{t('admin.translations')}</h2>
 			<p class="intro">{t('admin.translationsText')}</p>
@@ -249,7 +283,7 @@
 			{/if}
 		</section>
 	{/if}
-	{#if s.id === 'mealie' && data.step === null}
+	{#if s.id === 'mealie' && !data.setup}
 		<section class="card extra">
 			<h2>{t('admin.mealie')}</h2>
 			{#if form?.section === 'mealie' && form.error}<p class="error" role="alert">{msg(uiLang(), form.error)}</p>{/if}
@@ -409,6 +443,12 @@
 		flex-wrap: wrap;
 		gap: 0.5rem;
 		justify-content: flex-end;
+	}
+	.unsaved {
+		margin-right: auto;
+		align-self: center;
+		font-size: 0.9rem;
+		color: var(--muted);
 	}
 	.ext {
 		justify-self: start;

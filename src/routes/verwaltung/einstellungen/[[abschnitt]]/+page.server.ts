@@ -10,6 +10,7 @@ import { publicEnabled } from '#lib/server/public.ts';
 import { recipesToTranslate } from '#lib/server/recipes.ts';
 import { settingSections } from '#lib/i18n/settings.ts';
 import { SETTING_FIELDS, SETTING_SECTIONS, type SettingField } from '#lib/settings-schema.ts';
+import { exampleStatus } from '#lib/server/examples.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const on = (v: string | undefined) => v === '1' || v === 'true';
@@ -71,6 +72,8 @@ export const load: PageServerLoad = ({ locals, url, params }) => {
 		/** Sprachen: fehlende Übersetzungen gleich hier nachholen */
 		translate:
 			section === 'sprachen' ? { n: recipesToTranslate().length, running: translateAllRunning(), error: lastTranslateAllError() } : null,
+		/** Abschluss der Einrichtung: leere Kiste mit Beispielen füllen */
+		offerExamples: !!setup && !setup.next && exampleStatus().offer,
 		publicOn: section === 'oeffentlich' && publicEnabled(),
 		safeMode: safeMode(),
 		callbackUrl: `${url.origin}/login/oidc/callback`,

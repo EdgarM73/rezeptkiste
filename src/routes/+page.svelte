@@ -192,6 +192,12 @@
 	</p>
 {/if}
 
+{#if page.url.searchParams.has('beispiele') && data.user?.role === 'admin' && data.recipes.length}
+	<p class="notice" role="status">
+		{t('examples.added')} <a href="/verwaltung/daten">{t('admin.data')}</a>
+	</p>
+{/if}
+
 {#if data.recipes.length === 0}
 	<div class="empty card">
 		{#if filtered}
@@ -201,6 +207,12 @@
 			<h2>{t('home.empty')}</h2>
 			<p class="muted">{t('home.emptyHint')}</p>
 			<a class="button primary" href="/neu">{t('home.first')}</a>
+			{#if data.user?.role === 'admin'}
+				<form method="POST" action="/verwaltung/daten?/addExamples" class="examples">
+					<button>{t('examples.add')}</button>
+					<p class="muted">{t('examples.text')}</p>
+				</form>
+			{/if}
 		{/if}
 	</div>
 {:else}
@@ -228,6 +240,13 @@
 {/if}
 
 <style>
+	.examples {
+		margin-top: 1.25rem;
+	}
+	.examples p {
+		margin: 0.5rem 0 0;
+		font-size: 0.9rem;
+	}
 	.baking {
 		margin-bottom: 1.25rem;
 	}

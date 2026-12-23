@@ -57,7 +57,8 @@ docker run --rm -it --init -p 127.0.0.1:3000:3000 -e ORIGIN=http://localhost:300
 ```
 
 <http://localhost:3000> öffnen und den Einrichtungs-Code aus dem Terminal eingeben. In diesem Modus liefert jedes
-Foto dasselbe Beispielrezept. `Strg+C` beendet die App und **löscht alles wieder**.
+Foto dasselbe Beispielrezept. Am Ende der Einrichtung lässt sich die leere Kiste mit acht Beispielrezepten füllen.
+`Strg+C` beendet die App und **löscht alles wieder**.
 
 ## Einrichten
 

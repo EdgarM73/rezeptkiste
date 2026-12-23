@@ -142,7 +142,7 @@ Raspberry Pi 4/5). Wer lieber selbst baut: `docker compose up -d --build`.
 docker compose pull && docker compose up -d
 ```
 
-Das gilt für A und B. Feste Versionen statt `latest`: `REZEPTKISTE_IMAGE=ghcr.io/asautermeister/rezeptkiste:1.4.1`
+Das gilt für A und B. Feste Versionen statt `latest`: `REZEPTKISTE_IMAGE=ghcr.io/asautermeister/rezeptkiste:1.5.0`
 in `.env`.
 Datenbank-Änderungen spielt die App beim Start selbst ein.
 

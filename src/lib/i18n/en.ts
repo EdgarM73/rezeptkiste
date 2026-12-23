@@ -585,6 +585,38 @@ const en: Dict = {
 	'bake.deleteFromLog': "Delete from baking log",
 	'bake.cancel': "Cancel bake",
 	'nav.plan': "Meal plan",
+	'json.title': "Recipes as JSON file",
+	'json.text': "Add many recipes at once, for example from another app – without AI. The template shows the format. Importing only adds recipes, existing ones stay as they are. Photos are not included.",
+	'json.template': "Download template",
+	'json.export': "Export all recipes",
+	'json.file': "JSON file",
+	'json.check': "Check file",
+	'json.fresh': (n: number) => (n === 1 ? '1 new recipe' : `${n} new recipes`),
+	'json.nothingNew': "No new recipes in this file.",
+	'json.known': (n: number) => (n === 1 ? '1 recipe with the same title already exists and will be skipped' : `${n} recipes with the same title already exist and will be skipped`),
+	'json.more': (n: number) => `… and ${n} more`,
+	'json.import': (n: number) => (n === 1 ? 'Import 1 recipe' : `Import ${n} recipes`),
+	'json.cancel': "Different file",
+	'json.imported': (added: number, skipped: number) =>
+		`${added === 1 ? '1 recipe' : `${added} recipes`} imported${skipped ? `, ${skipped} skipped` : ''}.`,
+	'json.show': "View",
+	'json.expired': "The checked file is no longer available. Please select and check it again.",
+	'json.problems': "The file doesn’t match the format yet. Nothing was imported.",
+	'json.inFile': "File",
+	'json.inRecipe': (n: number, title: string | null) => (title ? `Recipe ${n} (“${title}”)` : `Recipe ${n}`),
+	'json.problem': (kind: 'missing' | 'type' | 'unknown' | 'value' | 'tooBig' | 'tooSmall', field: string) => {
+		const f = field ? `“${field}”` : 'content';
+		return {
+			missing: `${f} is missing`,
+			type: `${f} has the wrong type of value`,
+			unknown: `${f} doesn’t exist in the format`,
+			value: `${f} has an invalid value`,
+			tooBig: `${f} is too long or too large`,
+			tooSmall: `${f} is empty or too small`
+		}[kind];
+	},
+	'json.error': (e: 'none' | 'tooBig' | 'noJson' | 'problems'): string =>
+		e === 'tooBig' ? 'The file is too large (10 MB at most).' : e === 'none' ? 'Please choose a file.' : 'This is not a valid JSON file.',
 	'examples.title': "Sample recipes",
 	'examples.add': "Load sample recipes",
 	'examples.text': "Eight made-up recipes to try things out, without AI. You can remove them again later with one click.",

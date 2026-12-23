@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/t.ts';
 	import BackupRestore from '#lib/components/BackupRestore.svelte';
+	import RecipeFile from '#lib/components/RecipeFile.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -24,6 +25,10 @@
 		<BackupRestore />
 	</details>
 </section>
+
+{#if data.features.json}
+	<RecipeFile check={form?.fileCheck} imported={form?.fileImported} expired={form?.fileExpired} />
+{/if}
 
 <!-- Aufgaben nur zeigen, wenn es etwas zu tun gibt -->
 {#if data.toClassify || data.classifying}

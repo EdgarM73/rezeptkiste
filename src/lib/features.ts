@@ -11,7 +11,8 @@ export const FEATURES = {
 	pocketid: 'FEATURE_POCKETID',
 	mealie: 'FEATURE_MEALIE',
 	wochenplan: 'FEATURE_WOCHENPLAN',
-	einkaufsliste: 'FEATURE_EINKAUFSLISTE'
+	einkaufsliste: 'FEATURE_EINKAUFSLISTE',
+	json: 'FEATURE_JSON'
 } as const;
 
 export type Feature = keyof typeof FEATURES;
@@ -24,5 +25,6 @@ export function featureOfPath(path: string): Feature | null {
 	if (path === '/wuerfeln' || path.startsWith('/wuerfeln/')) return 'wuerfeln';
 	if (path === '/wochenplan' || path.startsWith('/wochenplan/')) return 'wochenplan';
 	if (path === '/einkaufsliste' || path.startsWith('/einkaufsliste/')) return 'einkaufsliste';
+	if (path.startsWith('/verwaltung/rezepte-json/')) return 'json';
 	return null;
 }

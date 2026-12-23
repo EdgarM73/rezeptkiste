@@ -1,0 +1,14 @@
+# Rezeptkiste für Komodo – als Resource Sync oder zum Abschreiben in der Oberfläche.
+# Anleitung: docs/installation.md, Abschnitt C. server und ORIGIN anpassen.
+[[stack]]
+name = "rezeptkiste"
+[stack.config]
+server = "mein-server"
+repo = "asautermeister/rezeptkiste"
+branch = "main"
+file_paths = ["examples/stack.yml"]
+# Neue Versionen anzeigen; mit auto_update = true spielt Komodo sie selbst ein
+poll_for_updates = true
+environment = """
+ORIGIN = http://192.168.1.10:3000
+"""

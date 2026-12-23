@@ -1,0 +1,33 @@
+# Rezeptkiste als einzelner Stack zum Einfügen: Portainer, Komodo, Synology Container Manager u. ä.
+# Anleitung je System: docs/installation.md, Abschnitt C. Braucht Version 1.6.0 oder neuer.
+#
+# Nur ORIGIN ist Pflicht: die Adresse genau so, wie sie im Browser steht, ohne / am Ende.
+#   im Heimnetz:            http://192.168.1.10:3000
+#   hinter einem Webserver: https://rezepte.example.org
+# Portainer und Komodo haben für die Variablen ein eigenes Feld. Sonst die Werte unten direkt eintragen.
+services:
+  app:
+    image: ghcr.io/asautermeister/rezeptkiste:${REZEPTKISTE_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      ORIGIN: ${ORIGIN:?ORIGIN fehlt – Adresse im Browser, z. B. http://192.168.1.10:3000}
+      # Leer: Die App erzeugt selbst eins im Datenordner. Sicherer ist ein eigenes (openssl rand -base64 48).
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      # Nur hinter einem Webserver: X-Forwarded-For. Ohne Webserver leer lassen.
+      ADDRESS_HEADER: ${ADDRESS_HEADER:-}
+      TZ: ${TZ:-Europe/Berlin}
+      # Backup jede Nacht nach /data/backups; Uhrzeit und Herunterladen in der App unter „Verwaltung“
+      FEATURE_NACHTBACKUP: ${FEATURE_NACHTBACKUP:-1}
+    ports:
+      # Im ganzen Netz erreichbar. Nur für einen Webserver auf demselben Rechner: 127.0.0.1:3000:3000
+      - "${HOST_PORT:-3000}:3000"
+    volumes:
+      - data:/data                # Rezepte, Fotos, Konten, Einstellungen
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    mem_limit: 768m
+
+volumes:
+  data:
+    name: rezeptkiste-data

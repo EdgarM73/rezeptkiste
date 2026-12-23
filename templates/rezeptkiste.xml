@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Container version="2">
+  <Name>rezeptkiste</Name>
+  <Repository>ghcr.io/asautermeister/rezeptkiste:latest</Repository>
+  <Registry>https://github.com/asautermeister/rezeptkiste/pkgs/container/rezeptkiste</Registry>
+  <Network>bridge</Network>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/asautermeister/rezeptkiste/issues</Support>
+  <Project>https://github.com/asautermeister/rezeptkiste</Project>
+  <Overview>
+Rezeptkiste is a self-hosted family recipe book. Take a photo of a handwritten card or a cookbook page, or paste a link, and AI turns it into an editable recipe. Optional extras: baking timers, weekly meal plan, shopping list, import from Mealie. Interface in German and English (the setup starts in German; set "Interface language" to en before the first start to change that).
+
+After the first start, open the container log to find the setup code ("Neue Installation ... mit dem Code"), then open the web interface and create your admin account.
+  </Overview>
+  <Requires>
+"Address in the browser" (ORIGIN) must match exactly what your browser shows, e.g. http://192.168.1.10:3000. Otherwise signing in fails; the sign-in page then shows the correct value. An AI API key is needed for recipe recognition (Google Gemini has a free tier); you enter it in the app.
+  </Requires>
+  <Category>HomeAutomation: Productivity: Status:Stable</Category>
+  <WebUI>http://[IP]:[PORT:3000]</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/asautermeister/rezeptkiste/main/templates/rezeptkiste.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/asautermeister/rezeptkiste/main/static/icon-512.png</Icon>
+  <ExtraParams>--user=99:100 --read-only --tmpfs=/tmp --cap-drop=ALL --memory=768m</ExtraParams>
+  <Config Name="Web port" Target="3000" Default="3000" Mode="tcp" Description="Port of the web interface. Must be part of the address below." Type="Port" Display="always" Required="true" Mask="false">3000</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/rezeptkiste" Mode="rw" Description="Recipes, photos, accounts and settings. Must be writable by nobody:users (99:100)." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/rezeptkiste</Config>
+  <Config Name="Address in the browser" Target="ORIGIN" Default="" Mode="" Description="Exactly as shown in the browser, without a trailing slash, e.g. http://192.168.1.10:3000 or https://recipes.example.org behind a reverse proxy." Type="Variable" Display="always" Required="true" Mask="false"></Config>
+  <Config Name="Interface language" Target="UI_LANGUAGE" Default="de|en" Mode="" Description="Language of the setup and sign-in pages. Can be changed in the app later." Type="Variable" Display="always" Required="false" Mask="false">de</Config>
+  <Config Name="Time zone" Target="TZ" Default="Europe/Berlin" Mode="" Description="For the meal plan and the nightly backup." Type="Variable" Display="advanced" Required="false" Mask="false">Europe/Berlin</Config>
+  <Config Name="Nightly backup" Target="FEATURE_NACHTBACKUP" Default="1|0" Mode="" Description="1 = the app backs itself up every night to backups/ in the data folder." Type="Variable" Display="advanced" Required="false" Mask="false">1</Config>
+  <Config Name="Session secret" Target="SESSION_SECRET" Default="" Mode="" Description="Leave empty: the app creates one in the data folder. Safer is your own value (openssl rand -base64 48). Do not change it later." Type="Variable" Display="advanced" Required="false" Mask="true"></Config>
+  <Config Name="Proxy header" Target="ADDRESS_HEADER" Default="" Mode="" Description="Only behind a reverse proxy: X-Forwarded-For. Leave empty otherwise, or every request fails." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
+</Container>

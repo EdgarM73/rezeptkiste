@@ -55,7 +55,7 @@ Jede lässt sich in der Verwaltung ein- und ausschalten. Mehr dazu unter [Funkti
 Ein Befehl genügt, Docker vorausgesetzt. Ein API-Key ist nicht nötig:
 
 ```bash
-docker run --rm -it --init -p 127.0.0.1:3000:3000 -e ORIGIN=http://localhost:3000 -e SESSION_SECRET=nur-zum-ausprobieren -e EXTRACTOR=mock ghcr.io/asautermeister/rezeptkiste
+docker run --rm -it --init -p 127.0.0.1:3000:3000 -e ORIGIN=http://localhost:3000 -e EXTRACTOR=mock ghcr.io/asautermeister/rezeptkiste
 ```
 
 <http://localhost:3000> öffnen und den Einrichtungs-Code aus dem Terminal eingeben. In diesem Modus liefert jedes
@@ -76,10 +76,11 @@ curl -fsSLo .env https://raw.githubusercontent.com/asautermeister/rezeptkiste/ma
 chmod 600 .env
 ```
 
-**2. In `.env` zwei Werte setzen**
+**2. `.env` ausfüllen**
 
 - `DOMAIN=rezepte.example.org` (Zeile ist auskommentiert, `#` entfernen)
-- `SESSION_SECRET=` mit einem Wert aus `openssl rand -base64 48`
+- empfohlen: `SESSION_SECRET=` mit einem Wert aus `openssl rand -base64 48`. Leer erzeugt die App
+  [selbst eins](docs/einstellungen.md#das-geheimnis-session_secret).
 
 **3. Starten und den Einrichtungs-Code ablesen**
 

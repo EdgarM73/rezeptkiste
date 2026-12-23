@@ -101,6 +101,12 @@
 			<li><a href="/einladen">{t('set.inviteFamily')}</a></li>
 			<li><a href="/verwaltung">{t('set.allSettings')}</a> {t('set.anytime')}</li>
 		</ul>
+		{#if data.offerExamples}
+			<form method="POST" action="/verwaltung/daten?/addExamples" class="examples">
+				<p>{t('examples.text')}</p>
+				<button>{t('examples.add')}</button>
+			</form>
+		{/if}
 		<a class="button primary" href="/?willkommen=1">{t('set.toApp')}</a>
 	</section>
 {/if}
@@ -443,6 +449,12 @@
 		flex-wrap: wrap;
 		gap: 0.5rem;
 		justify-content: flex-end;
+	}
+	.examples {
+		margin-bottom: 1rem;
+	}
+	.examples p {
+		margin: 0 0 0.5rem;
 	}
 	.unsaved {
 		margin-right: auto;

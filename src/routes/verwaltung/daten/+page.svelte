@@ -3,7 +3,7 @@
 	import BackupRestore from '#lib/components/BackupRestore.svelte';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 </script>
 
 <svelte:head><title>{t('admin.data')} · {t('nav.admin')} · Rezeptkiste</title></svelte:head>
@@ -39,6 +39,24 @@
 				<button>{t('admin.classifyButton', data.toClassify)}</button>
 			</form>
 			{#if data.classifyError}<p class="error">{t('admin.lastAttempt', data.classifyError)}</p>{/if}
+		{/if}
+	</section>
+{/if}
+
+{#if form?.examplesRemoved !== undefined}
+	<p class="notice" role="status">{t('examples.removed', form.examplesRemoved)}</p>
+{/if}
+{#if data.examples.offer || data.examples.present}
+	<section class="card stack">
+		<h2>{t('examples.title')}</h2>
+		{#if data.examples.present}
+			<p>{t('examples.present', data.examples.present)}</p>
+			<form method="POST" action="?/removeExamples" onsubmit={(e) => !confirm(t('examples.removeConfirm', data.examples.present)) && e.preventDefault()}>
+				<button>{t('examples.remove', data.examples.present)}</button>
+			</form>
+		{:else}
+			<p>{t('examples.text')}</p>
+			<form method="POST" action="?/addExamples"><button>{t('examples.add')}</button></form>
 		{/if}
 	</section>
 {/if}

@@ -82,6 +82,9 @@ docker compose logs app
 Damit legst du dein Admin-Konto an. Danach geht es Schritt für Schritt durch Funktionen, KI-Anbieter, Sprachen und
 Anmeldung. Jeder Schritt lässt sich überspringen und später unter *Verwaltung* ändern.
 
+Zum Ausprobieren füllt „Beispielrezepte laden“ am Ende die leere Kiste, ganz ohne KI. Unter *Verwaltung → Daten & Backup*
+lassen sich die Beispiele wieder entfernen; was ihr inzwischen bearbeitet oder mit Foto versehen habt, bleibt.
+
 ## Updates
 
 ```bash

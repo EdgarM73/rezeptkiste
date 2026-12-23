@@ -37,6 +37,9 @@
 	.content {
 		max-width: 48rem;
 	}
+	.admin:not(.setup) .content :global(h1) {
+		margin: 0.25rem 0 1rem;
+	}
 	.back {
 		display: none;
 		align-items: center;

@@ -46,7 +46,7 @@
 	<section class="card stack">
 		<h2>{t('admin.translations')}</h2>
 		<p>
-			{t('admin.translationsA', data.languages.join(', '))}<a href="/verwaltung/einstellungen/sprachen">{t('admin.settings')}</a>{t('admin.translationsB')}
+			{t('admin.translationsA', data.languages.join(', '))}<a href="/verwaltung/einstellungen/sprachen">{t('admin.languages')}</a>{t('admin.translationsB')}
 		</p>
 		{#if data.translating}
 			<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>

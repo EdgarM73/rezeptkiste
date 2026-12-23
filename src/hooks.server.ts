@@ -89,7 +89,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (path.startsWith('/verwaltung') && event.locals.user?.role !== 'admin') {
 		redirect(303, '/');
 	}
-	// Ausgeschaltete Funktionen (Verwaltung → Einstellungen → Funktionen): Aktionen und andere Schreibzugriffe
+	// Ausgeschaltete Funktionen (Verwaltung → Funktionen): Aktionen und andere Schreibzugriffe
 	// hier abweisen; Seiten und GET-Endpunkte melden 404 selbst (requireFeature), damit die normale Fehlerseite kommt
 	const feature = featureOfPath(path);
 	if (feature && event.request.method !== 'GET' && event.request.method !== 'HEAD' && !featureEnabled(feature)) {

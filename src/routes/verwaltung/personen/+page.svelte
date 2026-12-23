@@ -84,7 +84,7 @@
 {#if !data.oidcOnly}<section class="card stack">
 	<h2>{t('admin.shared')}</h2>
 	{#if !data.sharedSet}
-		<p class="muted">{t('admin.sharedNone')} <a href="/verwaltung/einstellungen/anmeldung">{t('admin.settings')}</a>.</p>
+		<p class="muted">{t('admin.sharedNone')} <a href="/verwaltung/einstellungen/anmeldung">{t('admin.signIn')}</a>.</p>
 	{:else if data.shared}
 		<p>
 			{t('admin.sharedActiveBefore')}<strong>{t('admin.active')}</strong>{t('admin.sharedActiveAfter')}

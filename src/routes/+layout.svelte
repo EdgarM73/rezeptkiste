@@ -71,6 +71,11 @@
 	<header class="top">
 		<a href="/" class="brand">Rezeptkiste</a>
 		<nav>
+			{#if data.features.wochenplan}
+			<a href="/wochenplan" class="button small plan" aria-label={t('nav.plan')} aria-current={page.url.pathname === '/wochenplan' ? 'page' : undefined}
+				><span aria-hidden="true">📅</span><span class="plan-label">{t('nav.plan')}</span></a
+			>
+			{/if}
 			<a href="/neu" class="button primary small">{t('nav.newRecipe')}</a>
 			<div class="profile" bind:this={menu}>
 				<button
@@ -167,6 +172,18 @@
 		display: flex;
 		align-items: center;
 		gap: 0.75rem;
+	}
+	nav .button {
+		white-space: nowrap;
+	}
+	.plan {
+		gap: 0.35rem;
+	}
+	/* schmale Handys: Wochenplan nur als Symbol */
+	@media (max-width: 479px) {
+		.plan-label {
+			display: none;
+		}
 	}
 	.profile {
 		position: relative;

@@ -231,7 +231,21 @@ const migrations: (string | ((db: Database.Database) => void))[] = [
 	);
 	`,
 	// 12: Sprache der Oberfläche pro Person (de/en; NULL = Standard der Installation)
-	`ALTER TABLE persons ADD COLUMN ui_lang TEXT;`
+	`ALTER TABLE persons ADD COLUMN ui_lang TEXT;`,
+	// 13: Wochenplan – gemeinsamer Plan des Haushalts, bis zu 6 Rezepte pro Tag (day = 'YYYY-MM-DD').
+	// servings NULL = Portionen wie im Rezept. Gelöschte Rezepte verschwinden aus dem Plan.
+	`
+	CREATE TABLE plan_entries (
+		id INTEGER PRIMARY KEY,
+		day TEXT NOT NULL,
+		position INTEGER NOT NULL DEFAULT 0,
+		recipe_id INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+		servings REAL,
+		added_by_id INTEGER REFERENCES persons(id),
+		created_at TEXT NOT NULL DEFAULT (datetime('now'))
+	);
+	CREATE INDEX plan_entries_day ON plan_entries(day, position);
+	`
 ];
 
 /** Stand der Datenbank (user_version) und Zahl der Migrationen dieser Version */

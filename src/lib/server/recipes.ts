@@ -82,7 +82,7 @@ export interface RecipeInput {
  * zum aktuellen Stand des Originals – sonst das Original. Ohne Sprache immer das Original.
  * lang wird gegen die feste Liste geprüft und darf deshalb direkt in die Abfrage.
  */
-function contentOn(lang?: string | null) {
+export function contentOn(lang?: string | null) {
 	if (!lang || !isLang(lang)) return 'c.recipe_id = r.id AND c.is_original = 1';
 	return `c.recipe_id = r.id AND c.lang = COALESCE(
 		(SELECT t.lang FROM recipe_content t JOIN recipe_content o ON o.recipe_id = t.recipe_id AND o.is_original = 1

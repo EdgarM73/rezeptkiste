@@ -99,6 +99,7 @@ const FIELDS_EN: Record<string, FieldEn> = {
 	PUBLIC_RECIPES: { label: 'Public recipe page', help: 'Finished recipes can be read without signing in at /oeffentlich.' },
 	FEATURE_POCKETID: { label: 'Sign-in via PocketID', help: 'Sign in via an OpenID Connect provider, e.g. with a passkey.' },
 	FEATURE_MEALIE: { label: 'Import recipes from Mealie', help: 'Import recipes from an existing Mealie installation.' },
+	FEATURE_WOCHENPLAN: { label: 'Meal plan', help: 'Plan recipes for the week, with ingredients per day.' },
 	PUBLIC_PHOTOS: {
 		label: 'Show photos',
 		options: { '': 'No photos', '1': 'Photos of the finished dish', alle: 'All photos, including those of the originals' }

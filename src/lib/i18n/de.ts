@@ -520,6 +520,8 @@ const de = {
 	'set.saved': "Gespeichert.",
 	'set.unchanged': "Nichts geändert.",
 	'set.wasReset': (k: string) => `„${k}“ zurückgesetzt.`,
+	'set.unsaved': "Nicht gespeicherte Änderungen",
+	'set.leave': "Du hast Änderungen noch nicht gespeichert. Seite trotzdem verlassen?",
 	'set.skip': "Überspringen",
 	'set.saveNext': "Speichern und weiter",
 	'pdf.origin': (o: string) => `Rezept von ${o}`,

@@ -23,15 +23,31 @@ function current(f: SettingField) {
 	return v ?? (f.type === 'select' || f.type === 'multi' ? (f.fallback ?? '') : '');
 }
 
+/** Ersteinrichtung (?einrichtung): die sichtbaren Abschnitte der Reihe nach, je einer pro Unterseite. */
+function setupStep(section: string | null, hidden: string[], url: URL) {
+	const mode = url.searchParams.get('einrichtung');
+	if (mode === null) return null;
+	const steps = SETTING_SECTIONS.map((s) => s.id).filter((id) => !hidden.includes(id));
+	const done = '/verwaltung/einstellungen?einrichtung=fertig';
+	const href = (i: number) => (i < steps.length ? `/verwaltung/einstellungen/${steps[i]}?einrichtung=1` : done);
+	if (!section) {
+		// Einstieg und alte Adressen (…&schritt=N)
+		if (mode !== 'fertig') redirect(307, href(Math.max(0, Math.floor(Number(url.searchParams.get('schritt')) || 0))));
+		return { index: steps.length, total: steps.length, prev: null, next: null };
+	}
+	const index = steps.indexOf(section);
+	return { index, total: steps.length, prev: index > 0 ? href(index - 1) : null, next: href(index + 1) };
+}
+
 export const load: PageServerLoad = ({ locals, url, params }) => {
 	if (locals.user?.role !== 'admin') error(403);
 	const hidden = hiddenSections();
 	// Ein Abschnitt pro Seite; ohne Abschnitt Ersteinrichtung bzw. Weiterleitung zum ersten
 	const section = params.abschnitt ?? null;
 	if (section && (!SETTING_SECTIONS.some((s) => s.id === section) || hidden.includes(section))) error(404, 'Nicht gefunden');
-	// PocketID steht eingeklappt auf der Seite „Anmeldung“
-	if (section === 'pocketid') redirect(307, '/verwaltung/einstellungen/anmeldung#pocketid');
-	const step = url.searchParams.has('einrichtung') ? Math.max(0, Math.min(SETTING_SECTIONS.length, Number(url.searchParams.get('schritt')) || 0)) : null;
+	const setup = setupStep(section, hidden, url);
+	// PocketID steht eingeklappt auf der Seite „Anmeldung“, nur in der Ersteinrichtung ist es ein eigener Schritt
+	if (section === 'pocketid' && !setup) redirect(307, '/verwaltung/einstellungen/anmeldung#pocketid');
 	return {
 		fields: Object.fromEntries(
 			SETTING_FIELDS.map((f) => [
@@ -45,7 +61,8 @@ export const load: PageServerLoad = ({ locals, url, params }) => {
 			])
 		),
 		section,
-		step,
+		/** Ersteinrichtung: Schritt mit Nachbarn; index = total heißt fertig */
+		setup,
 		/** Mealie: Import gleich unter den Einstellungen */
 		mealie:
 			section === 'mealie' && config.mealie

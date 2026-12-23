@@ -22,7 +22,31 @@ und `EXTRACTOR_MODEL` setzen.
 - Sichtbare Änderungen am Handy (ca. 375 px) und am Rechner ansehen, hell und dunkel; Screenshots in den PR.
 - Keine externen Ressourcen einbinden – die Content-Security-Policy (`vite.config.ts`) erlaubt nur `self`.
 - Datenbank-Änderungen als neue Migration am Ende der Liste in `src/lib/server/db.ts`.
+- Neue Zusatzfunktionen mit Funktionsschalter, standardmäßig aus (siehe unten).
 - Kleine, thematisch zusammenhängende PRs sind leichter zu prüfen als große.
+
+## Funktionsschalter
+
+**Kern – ohne Schalter:** Rezepte erfassen (Foto, PDF, Link, Text) und mit der KI erkennen, ansehen, suchen,
+bearbeiten, übersetzen, Kategorien, Konten und Verwaltung. Verbesserungen daran (z. B. Ausweich-KI, bessere
+Erkennung) brauchen keinen Schalter.
+
+**Zusatzfunktionen – immer mit Schalter:** alles, was über das Rezeptbuch hinausgeht, z. B. Wochenplaner,
+Einkaufsliste und deren Export an andere Apps, Backen, Restekiste, Würfeln, öffentliche Seite, Mealie-Import,
+PocketID. **Neue Zusatzfunktionen sind standardmäßig aus.** Dazu gehört:
+
+- Eintrag in `FEATURES` und `featureOfPath` (`src/lib/features.ts`) – damit sperrt der Hook auch die Aktionen.
+- Feld `FEATURE_…` im Abschnitt `funktionen` (`src/lib/settings-schema.ts`), samt englischem Text in
+  `src/lib/i18n/settings.ts`.
+- `requireFeature()` in jedem `load` bzw. GET-Handler (`src/lib/server/features.ts`).
+- Menüs und Knöpfe hinter `data.features.…`.
+- Eigene Einstellungen in einen eigenen Abschnitt mit `feature:` – er wird ausgeblendet, solange die Funktion aus ist.
+- `.env.example` und README ergänzen.
+
+Ist der Schalter aus, liefern Seiten und Aktionen 404; gespeicherte Daten bleiben erhalten.
+
+Bestehende Zusatzfunktionen (Backen, Restekiste, Würfeln) bleiben standardmäßig an – „standardmäßig aus“ gilt
+nur für neue Funktionen. **Im Zweifel: mit Schalter.**
 
 ## Aufbau
 

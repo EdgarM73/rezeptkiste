@@ -46,6 +46,13 @@ Rezepte pro Tag, mit eigener Portionenzahl. Die **Einkaufsliste** entsteht darau
 da ist, und den Rest als Liste speichern, teilen, kopieren oder als Datei herunterladen
 ([Austauschformat](zutatenliste.md)).
 
+Mit Home Assistant geht die Liste auch direkt in eine To-do-Liste dort – etwa die eigene Einkaufsliste von
+Home Assistant oder eine, die es mit Bring! oder Alexa abgleicht. Dafür unter *Verwaltung → Einstellungen →
+Einkaufsliste an Home Assistant* die Adresse, ein langlebiges Zugangstoken (in Home Assistant unter
+*Profil → Sicherheit*) und die Entität der Liste (`todo.…`) eintragen. Dann gibt es auf der Einkaufsliste den Knopf
+**An Home Assistant senden**. Was dort schon offen auf der Liste steht, wird nicht noch einmal eingetragen; kann die
+Liste Beschreibungen speichern, steht dort, für welche Rezepte die Zutat gebraucht wird.
+
 ## Öffentliche Rezeptseite
 
 Mit `PUBLIC_RECIPES=1` sind alle fertigen (und noch zu prüfenden) Rezepte unter `/oeffentlich` ohne Anmeldung

@@ -648,7 +648,16 @@ const de = {
 	'shop.downloaded': "Heruntergeladen",
 	'shop.formatHint': "Teilen und Text passen in jede Einkaufslisten-App; die Datei enthält die Zutaten im festen Austauschformat der Rezeptkiste.",
 	'shop.errTarget': "Dieses Ziel gibt es nicht.",
-	'shop.errList': "Die Zutatenliste ist ungültig."
+	'shop.errList': "Die Zutatenliste ist ungültig.",
+	'shop.toHa': "An Home Assistant senden",
+	'shop.sentHa': (added: number, skipped: number, list: string) =>
+		`${added === 1 ? '1 Eintrag' : `${added} Einträge`} in „${list}“ eingetragen${skipped === 1 ? ' (1 stand schon drauf)' : skipped ? ` (${skipped} standen schon drauf)` : ''}.`,
+	'shop.haUnreachable': (host: string) => `Home Assistant (${host}) ist nicht erreichbar.`,
+	'shop.haToken': "Home Assistant lehnt das Zugangstoken ab – bitte in der Verwaltung prüfen.",
+	'shop.haEntity': (entity: string) => `Die Liste ${entity} gibt es in Home Assistant nicht.`,
+	'shop.haStatus': (status: number) => `Home Assistant antwortet mit Fehler ${status}.`,
+	'shop.haPartial': (added: number, total: number, detail: string) =>
+		`Nur ${added} von ${total} Einträgen gesendet, Home Assistant meldet: ${detail}`,
 };
 
 export default de;

@@ -58,6 +58,11 @@ Masse und Volumen sind bereits zusammengezählt und in handliche Einheiten umger
 **Auf dem Server** (in [`src/lib/server/shopping-targets.ts`](../src/lib/server/shopping-targets.ts)):
 
 - **Als Einkaufsliste speichern** – eigene Liste der Rezeptkiste, beim Einkaufen abhaken.
+- **An Home Assistant senden** – jede Zutat (`text`) wird ein Eintrag in einer To-do-Liste von Home Assistant
+  ([`homeassistant.ts`](../src/lib/server/homeassistant.ts)). Nur sichtbar, wenn `HA_URL`, `HA_TOKEN` und
+  `HA_TODO_ENTITY` gesetzt sind. Genutzt werden nur Kern-Endpunkte: `GET /api/states/<entität>`,
+  `todo.get_items` (schon offene Einträge werden übersprungen) und `todo.add_item`; `recipes` kommt in die
+  Beschreibung, wenn die Liste das kann.
 
 ### Neue Anbindung einbauen
 

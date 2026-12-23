@@ -67,6 +67,6 @@ export const actions: Actions = {
 		const result = await target.send(parsed.data, { personId: locals.user!.id, uiLang: locals.uiLang });
 		if (!result.ok) return fail(502, { shopError: result.message });
 		if ('redirect' in result) redirect(303, result.redirect);
-		return { sent: t(result.message) };
+		return { sent: 'text' in result ? result.text : t(result.message) };
 	}
 };

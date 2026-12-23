@@ -7,6 +7,8 @@
  */
 import type { IngredientList } from '#lib/ingredient-list.ts';
 import type { Dict, Key, UiLang } from '#lib/i18n/index.ts';
+import { config } from './config.ts';
+import { sendToHomeAssistant } from './homeassistant.ts';
 import { createShoppingList } from './shopping.ts';
 
 /** Text-Schlüssel ohne Platzhalter (de.ts/en.ts) */
@@ -22,6 +24,8 @@ export type TargetResult =
 	| { ok: true; redirect: string }
 	/** Erledigt, Meldung (Text-Schlüssel) anzeigen */
 	| { ok: true; message: TextKey }
+	/** Erledigt, fertiger Text in der Sprache der Oberfläche (z. B. mit Anzahl) */
+	| { ok: true; text: string }
 	/** Fehlgeschlagen, Meldung für die Person */
 	| { ok: false; message: string };
 
@@ -52,7 +56,15 @@ const rezeptkiste: ShoppingTarget = {
 	}
 };
 
-const TARGETS: ShoppingTarget[] = [rezeptkiste];
+/** To-do-Liste in Home Assistant (Einstellungen → Einkaufsliste an Home Assistant). */
+const homeAssistant: ShoppingTarget = {
+	id: 'homeassistant',
+	label: 'shop.toHa',
+	available: () => config.homeAssistant !== null,
+	send: (list, ctx) => sendToHomeAssistant(list, ctx.uiLang)
+};
+
+const TARGETS: ShoppingTarget[] = [rezeptkiste, homeAssistant];
 
 export const availableTargets = () => TARGETS.filter((t) => t.available()).map((t) => ({ id: t.id, label: t.label }));
 

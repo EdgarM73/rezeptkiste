@@ -89,6 +89,7 @@ function validate(f: SettingField, v: string, label = f.label): string | null {
 			return `${label}: bitte eine vollständige Adresse mit https:// angeben.`;
 		}
 	}
+	if (f.pattern && !f.pattern.test(v)) return `${label}: ungültiges Format${f.placeholder ? `, z. B. ${f.placeholder}` : ''}.`;
 	if (f.type === 'number' && !(/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 3650)) return `${label}: bitte eine Zahl von 1 bis 3650.`;
 	if (f.type === 'select' && !f.options!.some((o) => o.value === v)) return `${label}: ungültige Auswahl.`;
 	if (f.type === 'multi' && !v.split(',').every((x) => f.options!.some((o) => o.value === x))) return `${label}: ungültige Auswahl.`;

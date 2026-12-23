@@ -34,6 +34,8 @@ export interface SettingField {
 	defaultOn?: boolean;
 	/** Schalter (bool): standardmäßig an, sobald eine dieser Einstellungen gesetzt ist */
 	defaultFrom?: string[];
+	/** Text: Wert muss ganz auf dieses Muster passen (Beispiel steht im placeholder) */
+	pattern?: RegExp;
 }
 
 export interface SettingSection {
@@ -295,6 +297,25 @@ export const SETTING_SECTIONS: SettingSection[] = [
 		fields: [
 			{ key: 'MEALIE_URL', label: 'Mealie-Adresse', type: 'url', placeholder: 'https://mealie.example.org' },
 			{ key: 'MEALIE_TOKEN', label: 'API-Token', type: 'secret' }
+		]
+	},
+	{
+		id: 'einkaufsliste',
+		feature: 'FEATURE_EINKAUFSLISTE',
+		title: 'Einkaufsliste an Home Assistant',
+		intro:
+			'Auf Wunsch landet die Einkaufsliste auch in einer To-do-Liste von Home Assistant – etwa in dessen eigener Einkaufsliste oder einer, die Home Assistant mit Bring! oder Alexa abgleicht. Dafür braucht es die Adresse, ein langlebiges Zugangstoken (in Home Assistant unter Profil → Sicherheit) und die Entität der Liste. Leer lassen = aus.',
+		fields: [
+			{ key: 'HA_URL', label: 'Home-Assistant-Adresse', type: 'url', placeholder: 'http://homeassistant:8123' },
+			{ key: 'HA_TOKEN', label: 'Langlebiges Zugangstoken', type: 'secret' },
+			{
+				key: 'HA_TODO_ENTITY',
+				label: 'To-do-Liste (Entität)',
+				type: 'text',
+				placeholder: 'todo.einkaufsliste',
+				pattern: /^todo\.[a-z0-9_]+$/,
+				help: 'Steht in Home Assistant unter Einstellungen → Entitäten, beginnt mit „todo.“.'
+			}
 		]
 	}
 ];

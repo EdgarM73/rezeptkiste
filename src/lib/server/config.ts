@@ -88,6 +88,15 @@ export const config = {
 		const token = s('MEALIE_TOKEN');
 		return url && token ? { url: url.replace(/\/+$/, ''), token } : null;
 	},
+	/** Einkaufsliste an eine To-do-Liste in Home Assistant senden; null = aus oder nicht vollständig eingerichtet */
+	get homeAssistant() {
+		if (!featureEnabled('einkaufsliste')) return null;
+		const url = s('HA_URL');
+		const token = s('HA_TOKEN');
+		const entity = s('HA_TODO_ENTITY');
+		if (!url || !token || !entity || !/^todo\.[a-z0-9_]+$/.test(entity)) return null;
+		return { url: url.replace(/\/+$/, ''), token, entity };
+	},
 	/** Anmeldung über einen OpenID-Connect-Anbieter (z. B. PocketID); null = aus */
 	get oidc() {
 		if (!featureEnabled('pocketid')) return null;

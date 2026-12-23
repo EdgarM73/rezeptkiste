@@ -649,7 +649,16 @@ const en: Dict = {
 	'shop.downloaded': "Downloaded",
 	'shop.formatHint': "Share and text work with any shopping list app; the file contains the ingredients in the Rezeptkiste exchange format.",
 	'shop.errTarget': "This target does not exist.",
-	'shop.errList': "The ingredient list is invalid."
+	'shop.errList': "The ingredient list is invalid.",
+	'shop.toHa': "Send to Home Assistant",
+	'shop.sentHa': (added: number, skipped: number, list: string) =>
+		`Added ${added === 1 ? '1 item' : `${added} items`} to “${list}”${skipped ? ` (${skipped} already on it)` : ''}.`,
+	'shop.haUnreachable': (host: string) => `Home Assistant (${host}) can’t be reached.`,
+	'shop.haToken': "Home Assistant rejects the access token – please check it in Admin.",
+	'shop.haEntity': (entity: string) => `There is no list ${entity} in Home Assistant.`,
+	'shop.haStatus': (status: number) => `Home Assistant responds with error ${status}.`,
+	'shop.haPartial': (added: number, total: number, detail: string) =>
+		`Only ${added} of ${total} items sent, Home Assistant says: ${detail}`,
 };
 
 export default en;

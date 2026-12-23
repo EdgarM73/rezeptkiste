@@ -48,6 +48,11 @@ const SECTIONS_EN: Record<string, { title: string; intro: string }> = {
 		title: 'Recipes from Mealie',
 		intro:
 			'If you already have recipes in Mealie, you can import them in Admin with one click. This needs the address and an API token (in Mealie under Profile → API Tokens). Mealie stays unchanged.'
+	},
+	einkaufsliste: {
+		title: 'Shopping list to Home Assistant',
+		intro:
+			'If you like, the shopping list can also go to a to-do list in Home Assistant – for example its own shopping list or one that Home Assistant syncs with Bring! or Alexa. This needs the address, a long-lived access token (in Home Assistant under Profile → Security) and the entity of the list. Leave empty = off.'
 	}
 };
 
@@ -116,7 +121,10 @@ const FIELDS_EN: Record<string, FieldEn> = {
 		options: { '': 'No photos', '1': 'Photos of the finished dish', alle: 'All photos, including those of the originals' }
 	},
 	MEALIE_URL: { label: 'Mealie address' },
-	MEALIE_TOKEN: { label: 'API token' }
+	MEALIE_TOKEN: { label: 'API token' },
+	HA_URL: { label: 'Home Assistant address' },
+	HA_TOKEN: { label: 'Long-lived access token' },
+	HA_TODO_ENTITY: { label: 'To-do list (entity)', help: 'Found in Home Assistant under Settings → Entities, starts with “todo.”.' }
 };
 
 /** Die Einstellungs-Abschnitte in der Sprache der Oberfläche – Schlüssel, Typen und Werte bleiben gleich. */

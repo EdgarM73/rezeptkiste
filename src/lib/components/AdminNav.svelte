@@ -31,7 +31,7 @@
 			{ label: null, items: variant === 'side' ? [{ href: '/verwaltung', label: t('admin.overview') }] : [] },
 			{ label: t('admin.groupAccess'), items: [{ href: '/verwaltung/personen', label: t('admin.people') }, ...sec('anmeldung')] },
 			{ label: t('admin.groupRecipes'), items: [...sec('funktionen'), ...sec('erkennung'), ...sec('sprachen')] },
-			{ label: t('admin.groupExtras'), items: [...sec('oeffentlich', t('admin.navPublic')), ...sec('mealie', 'Mealie')] },
+			{ label: t('admin.groupExtras'), items: [...sec('oeffentlich', t('admin.navPublic')), ...sec('mealie', 'Mealie'), ...sec('einkaufsliste', 'Home Assistant')] },
 			{ label: t('admin.groupOps'), items: [{ href: '/verwaltung/daten', label: t('admin.data') }, { href: '/verwaltung/system', label: t('admin.system') }] }
 		].filter((g) => g.items.length);
 	});

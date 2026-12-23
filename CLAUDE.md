@@ -23,3 +23,17 @@ abrufen (Server: `translate()`). Gespeicherte Werte (Kategorien, Gänge, Routen)
 
 - Datenbank-Änderungen nur als neue Migration in `src/lib/server/db.ts` (nie alte ändern).
 - Keine externen Ressourcen (Schriften, Skripte, CDNs) – die CSP erlaubt nur `self`.
+- **Funktionsschalter:** Der Kern braucht keinen Schalter: Rezepte erfassen (Foto, PDF, Link, Text) und mit
+  der KI erkennen, ansehen, suchen, bearbeiten, übersetzen, Kategorien, Konten und Verwaltung – auch
+  Verbesserungen daran nicht (z. B. Ausweich-KI, bessere Erkennung). Zusatzfunktionen, also alles, was über das
+  Rezeptbuch hinausgeht (z. B. Wochenplaner, Einkaufsliste samt Export an andere Apps, Backen, Restekiste,
+  Würfeln, öffentliche Seite, Mealie-Import, PocketID), kommen immer mit Schalter, **neue standardmäßig aus**:
+  - Eintrag in `FEATURES` und `featureOfPath` (`src/lib/features.ts`)
+  - Feld `FEATURE_…` im Abschnitt `funktionen` (`src/lib/settings-schema.ts`), englischer Text in
+    `src/lib/i18n/settings.ts`
+  - `requireFeature()` in jedem `load` bzw. GET-Handler; Menüs und Knöpfe hinter `data.features.…`
+  - eigene Einstellungen in einen Abschnitt mit `feature:`
+  - `.env.example` und README ergänzen
+  - Schalter aus: Seiten und Aktionen liefern 404, gespeicherte Daten bleiben erhalten.
+
+  Bestehende Zusatzfunktionen (Backen, Restekiste, Würfeln) bleiben standardmäßig an. Im Zweifel: mit Schalter.

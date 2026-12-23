@@ -12,7 +12,7 @@
 
 <div class="admin" class:setup>
 	{#if !setup}
-		<aside><AdminNav hidden={data.hiddenSections} current={page.url.pathname} /></aside>
+		<aside><AdminNav hidden={data.hiddenSections} current={page.url.pathname} badges={data.badges} /></aside>
 	{/if}
 	<div class="content">
 		{#if !setup && !overview}<a class="back" href="/verwaltung">‹ {t('nav.admin')}</a>{/if}

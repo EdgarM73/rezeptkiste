@@ -25,24 +25,25 @@
 	</details>
 </section>
 
-<section class="card stack">
-	<h2>{t('admin.classify')}</h2>
-	<p>
-		{t('admin.classifyText')}
-	</p>
-	{#if data.classifying}
-		<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
-	{:else if data.toClassify}
-		<form method="POST" action="?/classify">
-			<button>{t('admin.classifyButton', data.toClassify)}</button>
-		</form>
-		{#if data.classifyError}<p class="error">{t('admin.lastAttempt', data.classifyError)}</p>{/if}
-	{:else}
-		<p class="muted">{t('admin.classifyDone')}</p>
-	{/if}
-</section>
+<!-- Aufgaben nur zeigen, wenn es etwas zu tun gibt -->
+{#if data.toClassify || data.classifying}
+	<section class="card stack">
+		<h2>{t('admin.classify')}</h2>
+		<p>
+			{t('admin.classifyText')}
+		</p>
+		{#if data.classifying}
+			<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
+		{:else}
+			<form method="POST" action="?/classify">
+				<button>{t('admin.classifyButton', data.toClassify)}</button>
+			</form>
+			{#if data.classifyError}<p class="error">{t('admin.lastAttempt', data.classifyError)}</p>{/if}
+		{/if}
+	</section>
+{/if}
 
-{#if data.languages.length > 1}
+{#if data.toTranslate || data.translating}
 	<section class="card stack">
 		<h2>{t('admin.translations')}</h2>
 		<p>
@@ -50,13 +51,11 @@
 		</p>
 		{#if data.translating}
 			<p class="muted"><strong>{t('admin.running')}</strong> {t('admin.reloadLater')}</p>
-		{:else if data.toTranslate}
+		{:else}
 			<form method="POST" action="?/translate">
 				<button>{t('admin.translateButton', data.toTranslate)}</button>
 			</form>
 			{#if data.translateError}<p class="error">{t('admin.lastAttempt', data.translateError)}</p>{/if}
-		{:else}
-			<p class="muted">{t('admin.translateDone')}</p>
 		{/if}
 	</section>
 {/if}

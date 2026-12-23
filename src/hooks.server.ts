@@ -72,7 +72,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 		touchLastSeen(account.id);
 	}
 
-	const path = event.url.pathname;
+	// Wie SvelteKit bei der Routenwahl dekodieren – sonst kommt z. B. /%76erwaltung an den Prüfungen unten vorbei
+	let path: string;
+	try {
+		path = event.url.pathname.split('%25').map(decodeURI).join('%25');
+	} catch {
+		return new Response('Ungültige Adresse', { status: 400 });
+	}
 	// Frische Installation: alles führt zur Einrichtung des ersten Admins – auch die Anmeldung,
 	// sonst ließe sich über das gemeinsame Passwort oder PocketID vorher ein Konto anlegen.
 	const setup = needsSetup();
@@ -84,7 +90,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const isPublic = (setup && path === '/einrichtung') || PUBLIC_PATHS.includes(path) || path.startsWith('/_app/') || path.startsWith('/einladung/') || isPublicPath(path);
 	if (!event.locals.user && !isPublic) {
 		if (session) event.cookies.delete(SESSION_COOKIE, { path: '/' });
-		redirect(303, `/login?next=${encodeURIComponent(path + event.url.search)}`);
+		redirect(303, `/login?next=${encodeURIComponent(event.url.pathname + event.url.search)}`);
 	}
 	if (path.startsWith('/verwaltung') && event.locals.user?.role !== 'admin') {
 		redirect(303, '/');

@@ -18,17 +18,20 @@ import { config } from '#lib/server/config.ts';
 import { oidcLabel, oidcOnly } from '#lib/server/oidc.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ locals }) => ({
-	me: locals.user!.id,
-	shared: sharedLoginEnabled(),
-	/** gemeinsames Passwort überhaupt festgelegt? */
-	sharedSet: !!config.appPassword,
-	/** OIDC_ONLY: Anbieter-Name, sonst null */
-	oidcOnly: oidcOnly() ? oidcLabel() : null,
-	oidcAutoCreate: !!config.oidc?.autoCreate,
-	accounts: listAccounts(),
-	invites: listInvites().map((i) => ({ ...i, status: inviteStatus(i) }))
-});
+export const load: PageServerLoad = ({ locals }) => {
+	if (locals.user?.role !== 'admin') error(403);
+	return {
+		me: locals.user.id,
+		shared: sharedLoginEnabled(),
+		/** gemeinsames Passwort überhaupt festgelegt? */
+		sharedSet: !!config.appPassword,
+		/** OIDC_ONLY: Anbieter-Name, sonst null */
+		oidcOnly: oidcOnly() ? oidcLabel() : null,
+		oidcAutoCreate: !!config.oidc?.autoCreate,
+		accounts: listAccounts(),
+		invites: listInvites().map((i) => ({ ...i, status: inviteStatus(i) }))
+	};
+};
 
 async function personFrom(request: Request) {
 	const id = Number((await request.formData()).get('id'));

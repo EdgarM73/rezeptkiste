@@ -73,7 +73,7 @@ const FIELDS_EN: Record<string, FieldEn> = {
 	EXTRACTOR_EFFORT: { label: 'Thoroughness' },
 	FALLBACK_BASE_URL: {
 		label: 'Backup AI: API address',
-		help: 'A second, OpenAI-compatible AI (e.g. Ollama on your own network). It only steps in when the provider above is out of quota, overloaded or unreachable. Empty = none.'
+		help: 'A second, OpenAI-compatible AI (e.g. Ollama on your own network). It only steps in when the provider above is out of quota, overloaded or unreachable – it then receives the photos or texts. Empty = none.'
 	},
 	FALLBACK_MODEL: { label: 'Backup AI: model', help: 'Must understand images if it should recognize photos too.' },
 	FALLBACK_API_KEY: { label: 'Backup AI: API key', help: 'Usually not needed for local models.' },

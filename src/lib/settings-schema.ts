@@ -150,7 +150,7 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				label: 'Ausweich-KI: API-Adresse',
 				type: 'url',
 				placeholder: 'http://host:11434/v1',
-				help: 'Eine zweite, OpenAI-kompatible KI (z. B. Ollama im eigenen Netz). Sie springt nur ein, wenn der Anbieter oben sein Kontingent aufgebraucht hat, überlastet oder nicht erreichbar ist. Leer = keine.',
+				help: 'Eine zweite, OpenAI-kompatible KI (z. B. Ollama im eigenen Netz). Sie springt nur ein, wenn der Anbieter oben sein Kontingent aufgebraucht hat, überlastet oder nicht erreichbar ist – dann bekommt sie die Fotos bzw. Texte. Leer = keine.',
 				when: { key: 'EXTRACTOR', is: ['gemini', 'claude', 'openai'] }
 			},
 			{

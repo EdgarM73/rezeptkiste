@@ -70,6 +70,11 @@ unverändert (nur lesender Zugriff). Welche Endpunkte und Felder genutzt werden,
 Rezepte in einem festen Format importieren und exportieren, mit Vorlage und Prüfung vor dem Übernehmen:
 [Ablauf und Format](rezepte-json.md).
 
+## Nächtliches Backup in der App
+
+Die App sichert Datenbank und neue Fotos einmal am Tag selbst, ohne zweiten Container:
+[Backup und Wiederherstellen](backup.md).
+
 ## Kategorien
 
 Kategorien kommen aus einer festen Liste in Gruppen – Ernährung, Küche, Hauptzutat, Art & Zubereitung,

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/t.ts';
 	import BackupRestore from '#lib/components/BackupRestore.svelte';
+	import NightlyBackup from '#lib/components/NightlyBackup.svelte';
 	import RecipeFile from '#lib/components/RecipeFile.svelte';
 	import type { PageProps } from './$types';
 
@@ -25,6 +26,10 @@
 		<BackupRestore />
 	</details>
 </section>
+
+{#if data.nightly}
+	<NightlyBackup status={data.nightly} done={form?.nightlyDone} />
+{/if}
 
 {#if data.features.json}
 	<RecipeFile check={form?.fileCheck} imported={form?.fileImported} expired={form?.fileExpired} />

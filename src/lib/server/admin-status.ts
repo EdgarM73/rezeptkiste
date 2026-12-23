@@ -6,6 +6,7 @@ import { extractorInfo } from './extractor/index.ts';
 import { featureEnabled, features } from './features.ts';
 import { classifyRunning, lastClassifyError, lastMealieRun, lastTranslateAllError, mealieRunning, translateAllRunning } from './jobs.ts';
 import { countToClassify, recipesToTranslate } from './recipes.ts';
+import { nightlyCopies, nightlyError } from './nightly.ts';
 import { proxyWithoutAddressHeader } from './session.ts';
 import { langLabel } from '#lib/languages.ts';
 
@@ -30,7 +31,7 @@ const schemaMismatch = () => {
 /** Zahlen für die Navigation: Fehler an der Übersicht, offene Aufgaben an „Daten & Backup“ und „Sprachen“ */
 export function adminBadges() {
 	return {
-		problems: failedCount() + (mealieError() ? 1 : 0) + (proxyWithoutAddressHeader() ? 1 : 0) + (schemaMismatch() ? 1 : 0),
+		problems: failedCount() + (mealieError() ? 1 : 0) + (proxyWithoutAddressHeader() ? 1 : 0) + (nightlyError() ? 1 : 0) + (schemaMismatch() ? 1 : 0),
 		classify: countToClassify(),
 		translate: recipesToTranslate().length
 	};
@@ -61,6 +62,7 @@ export function attention() {
 		})),
 		failedMore: Math.max(0, failedCount() - failed.length),
 		mealieError: mealieError(),
+		nightlyError: nightlyError(),
 		classify: classify ? { n: classify, running: classifyRunning(), error: lastClassifyError() } : null,
 		translate: translate ? { n: translate, running: translateAllRunning(), error: lastTranslateAllError() } : null
 	};
@@ -81,6 +83,7 @@ export function areaStatus() {
 		languages: config.recipeLanguages.map(langLabel),
 		mealie: featureEnabled('mealie') && config.mealie ? new URL(config.mealie.url).host : null,
 		backupAt: getSetting('last_backup_download') ?? null,
+		nightlyAt: featureEnabled('nachtbackup') ? (nightlyCopies()[0]?.at ?? null) : null,
 		stock: backupStats(),
 		version: __APP_VERSION__
 	};

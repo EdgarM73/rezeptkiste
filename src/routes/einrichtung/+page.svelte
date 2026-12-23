@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '#lib/i18n/t.ts';
+	import OriginCheck from '#lib/components/OriginCheck.svelte';
 	import PasswordInput from '#lib/components/PasswordInput.svelte';
 	import type { PageProps } from './$types';
 
@@ -8,6 +9,7 @@
 
 <svelte:head><title>{t('setup.title')} · Rezeptkiste</title></svelte:head>
 
+<OriginCheck setup />
 <div class="wrap">
 	<h1>{t('setup.heading')}</h1>
 	<p>

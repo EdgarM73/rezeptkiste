@@ -32,7 +32,7 @@
 			{ label: t('admin.groupAccess'), items: [{ href: '/verwaltung/personen', label: t('admin.people') }, ...sec('anmeldung')] },
 			{ label: t('admin.groupRecipes'), items: [...sec('funktionen'), ...sec('erkennung'), ...sec('sprachen')] },
 			{ label: t('admin.groupExtras'), items: [...sec('oeffentlich', t('admin.navPublic')), ...sec('mealie', 'Mealie')] },
-			{ label: t('admin.groupOps'), items: [{ href: '/verwaltung/daten', label: t('admin.data') }, { href: '/verwaltung/system', label: t('admin.system') }] }
+			{ label: t('admin.groupOps'), items: [{ href: '/verwaltung/daten', label: t('admin.data') }, ...sec('nachtbackup'), { href: '/verwaltung/system', label: t('admin.system') }] }
 		].filter((g) => g.items.length);
 	});
 	/** offene Aufgaben je Bereich */

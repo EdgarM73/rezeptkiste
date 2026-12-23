@@ -8,11 +8,11 @@ Fast alles lässt sich in der App unter *Verwaltung* ändern und wirkt sofort, o
 Werte von dort gehen den Umgebungsvariablen vor; bei jedem Feld steht, woher der Wert gerade kommt, und
 „Zurücksetzen“ macht wieder die Umgebungsvariable gültig. API-Keys und Tokens werden verschlüsselt
 gespeichert (Schlüssel aus `SESSION_SECRET`), das gemeinsame Passwort nur als Hash – ein Datenbank-Backup
-allein verrät sie nicht. Nur in der Umgebung bleiben `ORIGIN`, `SESSION_SECRET`, `DATA_DIR`, die
+allein verrät sie nicht. Nur in der Umgebung bleiben `ORIGIN`, `SESSION_SECRET`, `DATA_DIR`, `BACKUP_DIR`, die
 Proxy-Einstellungen, `GEMINI_ENDPOINT` und `WEBIMPORT_ALLOW_PRIVATE`.
 
 Unter *Funktionen* schaltest du ein, was ihr nutzen wollt (Backen, Restekiste, Würfeln, öffentliche Seite,
-PocketID, Mealie, Wochenplan, Einkaufsliste, JSON-Datei). Wochenplan, Einkaufsliste und JSON-Datei sind anfangs aus; die Einkaufsliste
+PocketID, Mealie, Wochenplan, Einkaufsliste, JSON-Datei, nächtliches Backup). Die letzten vier sind anfangs aus; die Einkaufsliste
 entsteht aus dem Wochenplan und braucht ihn. Ausgeschaltetes verschwindet aus Menüs und Knöpfen, die Einstellungen dazu werden
 ausgeblendet; gespeicherte Daten bleiben. Per Umgebung z. B. `FEATURE_BACKEN=0` (siehe `.env.example`).
 
@@ -21,6 +21,24 @@ in der `.env` beginnt der neue Tag um Mitternacht deutscher Zeit.
 
 Wer sich ausgesperrt hat (z. B. mit falschen PocketID-Daten und „Nur über den Anbieter“), setzt
 `SETTINGS_SAFE_MODE=1`: Dann gelten bis zum Entfernen nur die Umgebungsvariablen.
+
+### Das Geheimnis `SESSION_SECRET`
+
+Damit signiert die App die Anmelde-Cookies und verschlüsselt gespeicherte API-Keys. Am sichersten setzt du es selbst
+in der `.env` (`openssl rand -base64 48`), dann liegt es getrennt von den Daten.
+
+Fehlt es, erzeugt die App ab Version 1.6.0 beim ersten Start einen Zufallswert und legt ihn als `session-secret` im
+Datenordner ab. Das ist bequem, aber wer den ganzen Datenordner kopiert, kann dann auch die API-Keys lesen. Welche
+Variante gilt, steht unter *Verwaltung → System*.
+
+- In Backups fehlt die Datei mit Absicht. Für einen Umzug auf einen anderen Rechner hebst du sie getrennt auf;
+  ohne sie sind nur die in der App gespeicherten Schlüssel neu einzutragen, Rezepte und Konten bleiben.
+- Späterer Wechsel zur eigenen Variable: den Inhalt der Datei als `SESSION_SECRET` in die `.env` übernehmen,
+  neu starten und die Datei löschen. So bleiben alle angemeldet und die Schlüssel lesbar.
+
+  ```bash
+  docker compose exec app cat /data/session-secret
+  ```
 
 ## Rezept-Erkennung und Datenschutz
 

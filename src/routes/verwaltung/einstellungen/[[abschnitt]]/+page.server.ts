@@ -21,7 +21,7 @@ function current(f: SettingField) {
 	const v = setting(f.key);
 	if (isSecret(f)) return '';
 	if (f.type === 'bool') return switchOn(f) ? '1' : '';
-	return v ?? (f.type === 'select' || f.type === 'multi' ? (f.fallback ?? '') : '');
+	return v ?? (f.type === 'select' || f.type === 'multi' || f.type === 'time' ? (f.fallback ?? '') : '');
 }
 
 /** Ersteinrichtung (?einrichtung): die sichtbaren Abschnitte der Reihe nach, je einer pro Unterseite. */
@@ -93,6 +93,7 @@ function validate(f: SettingField, v: string, label = f.label): string | null {
 		}
 	}
 	if (f.type === 'number' && !(/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 3650)) return `${label}: bitte eine Zahl von 1 bis 3650.`;
+	if (f.type === 'time' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return `${label}: bitte eine Uhrzeit wie 03:30.`;
 	if (f.type === 'select' && !f.options!.some((o) => o.value === v)) return `${label}: ungültige Auswahl.`;
 	if (f.type === 'multi' && !v.split(',').every((x) => f.options!.some((o) => o.value === x))) return `${label}: ungültige Auswahl.`;
 	return null;

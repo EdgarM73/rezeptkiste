@@ -57,11 +57,11 @@ export function mainExtractor(): RecipeExtractor {
 	instance = undefined;
 	switch (config.extractor) {
 		case 'claude':
-			if (!config.anthropicApiKey) throw new Error('Kein Anthropic-API-Key – in der Verwaltung unter „Einstellungen“ eintragen.');
+			if (!config.anthropicApiKey) throw new Error('Kein Anthropic-API-Key – in der Verwaltung unter „Rezept-Erkennung“ eintragen.');
 			instance = new ClaudeExtractor(config.anthropicApiKey, config.extractorModel ?? DEFAULT_MODEL.claude, config.extractorEffort);
 			break;
 		case 'gemini':
-			if (!config.geminiApiKey) throw new Error('Kein Gemini-API-Key – in der Verwaltung unter „Einstellungen“ eintragen.');
+			if (!config.geminiApiKey) throw new Error('Kein Gemini-API-Key – in der Verwaltung unter „Rezept-Erkennung“ eintragen.');
 			instance = new GeminiExtractor(
 				config.geminiApiKey,
 				config.extractorModel ?? DEFAULT_MODEL.gemini,

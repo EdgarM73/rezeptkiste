@@ -49,7 +49,7 @@ Einstellungen (Funktionen, KI-Anbieter, Anmeldung, …) – jeder Schritt lässt
 
 ### Einstellungen
 
-Fast alles lässt sich in der App unter *Verwaltung → Einstellungen* ändern und wirkt sofort, ohne Neustart.
+Fast alles lässt sich in der App unter *Verwaltung* ändern und wirkt sofort, ohne Neustart.
 Werte von dort gehen den Umgebungsvariablen vor; bei jedem Feld steht, woher der Wert gerade kommt, und
 „Zurücksetzen“ macht wieder die Umgebungsvariable gültig. API-Keys und Tokens werden verschlüsselt
 gespeichert (Schlüssel aus `SESSION_SECRET`), das gemeinsame Passwort nur als Hash – ein Datenbank-Backup
@@ -191,7 +191,7 @@ lokales Modell, z. B. Ollama (`OPENAI_BASE_URL=http://<rechner>:11434/v1`, ohne 
 Bilder verstehen und strukturierte Ausgabe (JSON Schema) unterstützen. Microsoft Copilot selbst hat keine
 solche Schnittstelle; die Modelle dahinter gibt es über Azure OpenAI.
 
-**Ausweich-KI:** Mit `FALLBACK_BASE_URL` und `FALLBACK_MODEL` (auch unter *Einstellungen → Rezept-Erkennung*)
+**Ausweich-KI:** Mit `FALLBACK_BASE_URL` und `FALLBACK_MODEL` (auch unter *Verwaltung → Rezept-Erkennung*)
 übernimmt eine zweite, OpenAI-kompatible KI, z. B. Ollama im eigenen Netz, wenn der gewählte Anbieter sein
 Kontingent aufgebraucht hat, überlastet oder nicht erreichbar ist – bei Gemini erst nach den Ausweichmodellen.
 Bei falschem Schlüssel oder Modell springt sie nicht ein, damit der Fehler auffällt. Neu einordnen und „alle
@@ -258,7 +258,7 @@ unverändert (nur lesender Zugriff). Welche Endpunkte und Felder genutzt werden,
 
 ### Rezepte in mehreren Sprachen
 
-`RECIPE_LANGUAGES` (Standard `de`, auch unter *Verwaltung → Einstellungen → Sprachen*) legt fest, in
+`RECIPE_LANGUAGES` (Standard `de`, auch unter *Verwaltung → Sprachen*) legt fest, in
 welchen Sprachen die Rezepte vorliegen – zur Wahl stehen Deutsch, Englisch, Französisch, Italienisch, Spanisch,
 Niederländisch, Kroatisch/Bosnisch/Serbisch und Türkisch. Das Original bleibt immer erhalten und wird bearbeitet;
 für jede weitere Sprache übersetzt die KI nach dem Erkennen und nach jeder Änderung im Hintergrund (nur der Text,
@@ -273,7 +273,7 @@ zusätzlicher Sprache eine KI-Anfrage.
 
 Menüs, Knöpfe und Meldungen gibt es auf Deutsch und Englisch – fest übersetzt, ohne KI. Jede Person wählt die
 Sprache der Oberfläche unter *Mein Profil*, unabhängig von der Sprache der Rezepte. Für alle anderen (und die
-Anmeldeseite) gilt `UI_LANGUAGE` (Standard `de`, auch unter *Verwaltung → Einstellungen → Sprachen*). Das PDF
+Anmeldeseite) gilt `UI_LANGUAGE` (Standard `de`, auch unter *Verwaltung → Sprachen*). Das PDF
 richtet sich nach der Sprache des Rezepts. Meldungen der KI und der Hintergrund-Jobs bleiben deutsch.
 
 ### Öffentliche Rezeptseite
@@ -320,7 +320,7 @@ Verwaltung die Neu-Einordnung wieder an.
 
 ## Backup
 
-**In der App** (Verwaltung → Backup): „Backup herunterladen“ liefert alles – Datenbank mit Rezepten, Konten und
+**In der App** (Verwaltung → Daten & Backup): „Backup herunterladen“ liefert alles – Datenbank mit Rezepten, Konten und
 Einstellungen sowie alle Fotos – als eine `.tar`-Datei. „Backup einspielen“ lädt so eine Datei in Stücken hoch
 (darum auch hinter Proxys mit Größengrenze), prüft sie vollständig und ersetzt dann alle Rezepte, Konten und
 Einstellungen; Fotos werden nur ergänzt. Abgelehnt werden fremde oder beschädigte Dateien, Backups aus einer

@@ -3,7 +3,10 @@ import { getAccount, hashPassword } from '#lib/server/accounts.ts';
 import { fetchDiscovery, OidcError } from '#lib/server/oidc.ts';
 import { safeNext } from '#lib/server/session.ts';
 import { resetSetting, safeMode, saveSetting, setting, settingSource } from '#lib/server/settings.ts';
-import { hasDefault, switchOn } from '#lib/server/features.ts';
+import { hasDefault, hiddenSections, switchOn } from '#lib/server/features.ts';
+import { config } from '#lib/server/config.ts';
+import { enqueueMealieImport, lastMealieRun, mealieRunning } from '#lib/server/jobs.ts';
+import { publicEnabled } from '#lib/server/public.ts';
 import { settingSections } from '#lib/i18n/settings.ts';
 import { SETTING_FIELDS, SETTING_SECTIONS, type SettingField } from '#lib/settings-schema.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -19,8 +22,12 @@ function current(f: SettingField) {
 	return v ?? (f.type === 'select' || f.type === 'multi' ? (f.fallback ?? '') : '');
 }
 
-export const load: PageServerLoad = ({ locals, url }) => {
+export const load: PageServerLoad = ({ locals, url, params }) => {
 	if (locals.user?.role !== 'admin') error(403);
+	const hidden = hiddenSections();
+	// Ein Abschnitt pro Seite; ohne Abschnitt Ersteinrichtung bzw. Weiterleitung zum ersten
+	const section = params.abschnitt ?? null;
+	if (section && (!SETTING_SECTIONS.some((s) => s.id === section) || hidden.includes(section))) error(404, 'Nicht gefunden');
 	const step = url.searchParams.has('einrichtung') ? Math.max(0, Math.min(SETTING_SECTIONS.length, Number(url.searchParams.get('schritt')) || 0)) : null;
 	return {
 		fields: Object.fromEntries(
@@ -34,9 +41,14 @@ export const load: PageServerLoad = ({ locals, url }) => {
 				}
 			])
 		),
-		/** Abschnitte, deren Funktion aus ist, werden ausgeblendet */
-		hiddenSections: SETTING_SECTIONS.filter((x) => x.feature && !switchOn(SETTING_FIELDS.find((f) => f.key === x.feature)!)).map((x) => x.id),
+		section,
 		step,
+		/** Mealie: Import gleich unter den Einstellungen */
+		mealie:
+			section === 'mealie' && config.mealie
+				? { host: new URL(config.mealie.url).host, running: mealieRunning(), last: lastMealieRun() }
+				: null,
+		publicOn: section === 'oeffentlich' && publicEnabled(),
 		safeMode: safeMode(),
 		callbackUrl: `${url.origin}/login/oidc/callback`,
 		linked: !!getAccount(locals.user.id)?.oidc_sub
@@ -145,6 +157,12 @@ export const actions: Actions = {
 		const next = form.get('weiter');
 		if (next) redirect(303, safeNext(String(next)));
 		return { section: section.id, saved: changes.size };
+	},
+	mealie: ({ locals }) => {
+		if (locals.user?.role !== 'admin') error(403);
+		if (!config.mealie) return fail(400, { section: 'mealie', error: 'Mealie ist nicht eingerichtet.' });
+		enqueueMealieImport(locals.user.name);
+		return { section: 'mealie', mealieStarted: true };
 	},
 	reset: async ({ request, locals }) => {
 		if (locals.user?.role !== 'admin') error(403);

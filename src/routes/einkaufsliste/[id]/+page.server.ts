@@ -7,9 +7,11 @@ import {
 	removeShoppingItem,
 	setItemDone
 } from '#lib/server/shopping.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params }) => {
+	requireFeature('wochenplan');
 	const list = getShoppingList(Number(params.id));
 	if (!list) error(404);
 	return { list };

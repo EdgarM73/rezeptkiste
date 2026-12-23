@@ -21,6 +21,7 @@ export function featureOfPath(path: string): Feature | null {
 	if (path === '/backen' || path.startsWith('/backen/') || /^\/rezept\/[^/]+\/backen(\/|$)/.test(path)) return 'backen';
 	if (path === '/reste' || path.startsWith('/reste/')) return 'reste';
 	if (path === '/wuerfeln' || path.startsWith('/wuerfeln/')) return 'wuerfeln';
-	if (path === '/wochenplan' || path.startsWith('/wochenplan/')) return 'wochenplan';
+	// Die Einkaufsliste entsteht aus dem Wochenplan und hängt am selben Schalter
+	if (path === '/wochenplan' || path.startsWith('/wochenplan/') || path === '/einkaufsliste' || path.startsWith('/einkaufsliste/')) return 'wochenplan';
 	return null;
 }

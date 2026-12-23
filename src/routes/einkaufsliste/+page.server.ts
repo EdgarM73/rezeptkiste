@@ -5,6 +5,7 @@ import { planEntries } from '#lib/server/plan.ts';
 import { IngredientListSchema } from '#lib/ingredient-list.ts';
 import { shoppingLists } from '#lib/server/shopping.ts';
 import { availableTargets, findTarget, type TextKey } from '#lib/server/shopping-targets.ts';
+import { requireFeature } from '#lib/server/features.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const MAX_DAYS = 14;
@@ -16,6 +17,7 @@ function parseDays(v: string | null) {
 
 /** Checkliste: alle Zutaten der geplanten Rezepte von „von“ an für „tage“ Tage. */
 export const load: PageServerLoad = ({ url, locals }) => {
+	requireFeature('wochenplan');
 	const von = url.searchParams.get('von');
 	const from = isDay(von) ? von : today();
 	const days = parseDays(url.searchParams.get('tage'));

@@ -54,6 +54,9 @@
 	<strong>{range}</strong>
 	<a href="?woche={data.next}" class="button small" aria-label={t('plan.next')}><span class="wide">{t('plan.next')} </span>→</a>
 	{#if data.monday !== data.thisWeek}<a href="?woche={data.thisWeek}" class="this-week">{t('plan.thisWeek')}</a>{/if}
+	{#if data.features.einkaufsliste}
+		<a href="/einkaufsliste" class="button small shop"><span aria-hidden="true">🛒</span>{t('shop.title')}</a>
+	{/if}
 </nav>
 
 {#if form?.planError}<p class="notice error" role="alert">{form.planError}</p>{/if}
@@ -217,6 +220,10 @@
 	}
 	.this-week {
 		font-size: 0.9rem;
+	}
+	.weeknav .shop {
+		gap: 0.35rem;
+		margin-left: auto;
 	}
 	@media (max-width: 559px) {
 		.wide {

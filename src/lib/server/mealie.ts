@@ -105,9 +105,10 @@ addUnit('lb', 'lb', 'lbs', 'pound', 'pounds');
 addUnit('oz', 'oz', 'ounce', 'ounces', 'unze', 'unzen');
 addUnit('fl_oz', 'fl oz', 'floz', 'fluid ounce', 'fluid ounces');
 
-function unitCode(word: string | null | undefined): UnitCode | null {
+export function unitCode(word: string | null | undefined): UnitCode | null {
 	if (!word) return null;
-	return UNIT_WORDS[word.trim().toLowerCase().replace(/\.$/, '')] ?? null;
+	const key = word.trim().toLowerCase().replace(/\.$/, '');
+	return Object.hasOwn(UNIT_WORDS, key) ? UNIT_WORDS[key] : null;
 }
 
 const FRACTIONS: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125 };

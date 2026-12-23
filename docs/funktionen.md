@@ -65,6 +65,11 @@ Notiz an der Zutat. Die Rezepte stehen danach auf „zu prüfen“; Gang und Kat
 unverändert (nur lesender Zugriff). Welche Endpunkte und Felder genutzt werden, steht in
 [docs/mealie-api.md](mealie-api.md).
 
+## Rezepte als JSON-Datei
+
+Rezepte in einem festen Format importieren und exportieren, mit Vorlage und Prüfung vor dem Übernehmen:
+[Ablauf und Format](rezepte-json.md).
+
 ## Kategorien
 
 Kategorien kommen aus einer festen Liste in Gruppen – Ernährung, Küche, Hauptzutat, Art & Zubereitung,

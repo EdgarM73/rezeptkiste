@@ -78,6 +78,13 @@ export const SETTING_SECTIONS: SettingSection[] = [
 				type: 'bool',
 				defaultOn: false,
 				when: { key: 'FEATURE_WOCHENPLAN', is: ['1'] }
+			},
+			{
+				key: 'FEATURE_JSON',
+				label: 'Rezepte als JSON-Datei',
+				help: 'Rezepte in einem festen Format importieren und exportieren, mit Vorlage. Zu finden unter „Daten & Backup“.',
+				type: 'bool',
+				defaultOn: false
 			}
 		]
 	},

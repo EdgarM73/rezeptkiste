@@ -6,6 +6,8 @@ import {
 	lastClassifyError
 } from '#lib/server/jobs.ts';
 import { addExamples, exampleStatus, removeExamples } from '#lib/server/examples.ts';
+import { requireFeature } from '#lib/server/features.ts';
+import { checkRecipeFile, importCheckedFile } from '#lib/server/recipe-file.ts';
 import { countToClassify } from '#lib/server/recipes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -25,6 +27,18 @@ export const actions: Actions = {
 		if (locals.user?.role !== 'admin') error(403);
 		enqueueClassify();
 		return { classifyStarted: true };
+	},
+	/** JSON-Datei nur prüfen und zeigen, was passieren würde */
+	checkFile: async ({ request, locals }) => {
+		if (locals.user?.role !== 'admin') error(403);
+		requireFeature('json');
+		return { fileCheck: await checkRecipeFile((await request.formData()).get('file'), locals.user.id) };
+	},
+	importFile: async ({ request, locals }) => {
+		if (locals.user?.role !== 'admin') error(403);
+		requireFeature('json');
+		const done = importCheckedFile(String((await request.formData()).get('token') ?? ''), locals.user);
+		return done ? { fileImported: done } : { fileExpired: true };
 	},
 	addExamples: async ({ locals }) => {
 		if (locals.user?.role !== 'admin') error(403);

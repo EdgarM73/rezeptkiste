@@ -584,6 +584,38 @@ const de = {
 	'bake.deleteFromLog': "Aus dem Backprotokoll löschen",
 	'bake.cancel': "Backvorgang abbrechen",
 	'nav.plan': "Wochenplan",
+	'json.title': "Rezepte als JSON-Datei",
+	'json.text': "Viele Rezepte auf einmal übernehmen, zum Beispiel aus einer anderen App – ohne KI. Die Vorlage zeigt das Format. Beim Import kommen nur Rezepte dazu, vorhandene bleiben, wie sie sind. Fotos sind nicht enthalten.",
+	'json.template': "Vorlage herunterladen",
+	'json.export': "Alle Rezepte exportieren",
+	'json.file': "JSON-Datei",
+	'json.check': "Datei prüfen",
+	'json.fresh': (n: number) => (n === 1 ? '1 neues Rezept' : `${n} neue Rezepte`),
+	'json.nothingNew': "Keine neuen Rezepte in dieser Datei.",
+	'json.known': (n: number) => (n === 1 ? '1 Rezept gibt es dem Titel nach schon, es wird übersprungen' : `${n} Rezepte gibt es dem Titel nach schon, sie werden übersprungen`),
+	'json.more': (n: number) => `… und ${n} weitere`,
+	'json.import': (n: number) => (n === 1 ? '1 Rezept übernehmen' : `${n} Rezepte übernehmen`),
+	'json.cancel': "Andere Datei",
+	'json.imported': (added: number, skipped: number) =>
+		`${added === 1 ? '1 Rezept' : `${added} Rezepte`} übernommen${skipped ? `, ${skipped} übersprungen` : ''}.`,
+	'json.show': "Ansehen",
+	'json.expired': "Die geprüfte Datei liegt nicht mehr vor. Bitte noch einmal auswählen und prüfen.",
+	'json.problems': "Die Datei passt noch nicht zum Format. Es wurde nichts übernommen.",
+	'json.inFile': "Datei",
+	'json.inRecipe': (n: number, title: string | null) => (title ? `Rezept ${n} („${title}“)` : `Rezept ${n}`),
+	'json.problem': (kind: 'missing' | 'type' | 'unknown' | 'value' | 'tooBig' | 'tooSmall', field: string) => {
+		const f = field ? `„${field}“` : 'Inhalt';
+		return {
+			missing: `${f} fehlt`,
+			type: `${f} hat die falsche Art von Wert`,
+			unknown: `${f} gibt es im Format nicht`,
+			value: `${f} hat einen ungültigen Wert`,
+			tooBig: `${f} ist zu lang oder zu groß`,
+			tooSmall: `${f} ist leer oder zu klein`
+		}[kind];
+	},
+	'json.error': (e: 'none' | 'tooBig' | 'noJson' | 'problems'): string =>
+		e === 'tooBig' ? 'Die Datei ist zu groß (höchstens 10 MB).' : e === 'none' ? 'Bitte eine Datei auswählen.' : 'Das ist keine gültige JSON-Datei.',
 	'examples.title': "Beispielrezepte",
 	'examples.add': "Beispielrezepte laden",
 	'examples.text': "Acht erfundene Rezepte zum Ausprobieren, ohne KI. Sie lassen sich später mit einem Klick wieder entfernen.",

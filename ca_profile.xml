@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommunityApplications>
+  <Profile>Rezeptkiste, a self-hosted family recipe book that turns photos, PDFs and links into editable recipes.</Profile>
+  <Icon>https://raw.githubusercontent.com/asautermeister/rezeptkiste/main/static/icon-512.png</Icon>
+  <WebPage>https://github.com/asautermeister/rezeptkiste</WebPage>
+</CommunityApplications>

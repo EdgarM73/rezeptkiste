@@ -94,6 +94,18 @@ docker compose logs app
 Dann die Domain im Browser öffnen. Die Einrichtung führt durch alles Weitere, auch durch den API-Key für die KI;
 bei Google Gemini gibt es ihn [kostenlos](https://aistudio.google.com/apikey).
 
+### NAS oder Container-Oberfläche
+
+Ab Version 1.6.0 genügt ein einzelner Container. Pflicht ist nur `ORIGIN`, die Adresse wie im Browser, z. B.
+`http://192.168.1.10:3000`. Den Einrichtungs-Code zeigt die Oberfläche im Log des Containers.
+
+| System | Vorlage | So geht’s |
+|---|---|---|
+| **Portainer** | [`stack.yml`](examples/stack.yml) | *Stacks → Add stack*, einfügen, `ORIGIN` als Variable anlegen ([Anleitung](docs/installation.md#portainer)) |
+| **Komodo** | [`stack.yml`](examples/stack.yml) oder [`komodo.toml`](examples/komodo.toml) | *Stack* anlegen, einfügen, `ORIGIN` unter *Environment* ([Anleitung](docs/installation.md#komodo)) |
+| **Synology** | [`stack.yml`](examples/stack.yml) | *Container Manager → Projekt → Erstellen*, einfügen, `ORIGIN` in der Datei eintragen ([Anleitung](docs/installation.md#synology-container-manager)) |
+| **Unraid** | [`rezeptkiste.xml`](templates/rezeptkiste.xml) | Vorlage auf den Server laden, dann *Add Container* ([Anleitung](docs/installation.md#unraid)) |
+
 Es läuft schon ein Webserver, oder die App soll nur im Heimnetz laufen? Siehe
 [Installation und Betrieb](docs/installation.md).
 
@@ -109,7 +121,7 @@ nimmt einen anderen Anbieter oder ein eigenes Modell, z. B. mit Ollama:
 
 | | |
 |---|---|
-| [Installation und Betrieb](docs/installation.md) | HTTPS, vorhandener Webserver, Updates, Docker als Snap |
+| [Installation und Betrieb](docs/installation.md) | HTTPS, vorhandener Webserver, NAS und Portainer, Updates, Docker als Snap |
 | [Einstellungen, KI und Sprachen](docs/einstellungen.md) | KI-Anbieter und Kosten, Ausweich-KI, Übersetzungen, Aussperr-Notausgang |
 | [Konten und Anmeldung](docs/konten.md) | Einladen, Passwort vergessen, PocketID |
 | [Funktionen im Detail](docs/funktionen.md) | Backen, Wochenplan, öffentliche Seite, Mealie, Kategorien |

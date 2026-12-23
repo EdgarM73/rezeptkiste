@@ -4,7 +4,8 @@
 
 Die Rezeptkiste ist ein einzelner Container, der nur HTTP spricht (Port 3000). Für den Einsatz mit Handys
 gehört **HTTPS** davor – ohne funktionieren Teilen, „Bildschirm bleibt an“ und die Installation als App
-nicht, und Passwörter gingen unverschlüsselt durchs Netz. Dafür gibt es zwei Wege:
+nicht, und Passwörter gingen unverschlüsselt durchs Netz. Dafür gibt es zwei Wege. Wer ein NAS oder eine Oberfläche
+wie Portainer benutzt, nimmt [Weg C](#c-portainer-komodo-synology-unraid):
 
 | | A: alles in Docker | B: vorhandener Webserver |
 |---|---|---|
@@ -73,6 +74,97 @@ erlauben (bis zu 10 Fotos à 25 MB), bei nginx z. B. `client_max_body_size 260m;
 Compose holt das fertige Image `ghcr.io/asautermeister/rezeptkiste` (amd64 und arm64, also auch
 Raspberry Pi 4/5). Wer lieber selbst baut: `docker compose up -d --build`.
 
+## C: Portainer, Komodo, Synology, Unraid
+
+Ein einzelner Container ohne Klon und ohne `.env`, **ab Version 1.6.0**. Für Portainer, Komodo und Synology ist es
+dieselbe Datei: [`examples/stack.yml`](../examples/stack.yml), Unraid hat eine eigene Vorlage.
+
+Überall gilt:
+
+- **Pflicht ist nur `ORIGIN`**, die Adresse genau wie im Browser, z. B. `http://192.168.1.10:3000`. Stimmt sie nicht,
+  zeigt die Einrichtung die richtige Zeile zum Kopieren.
+- Den **Einrichtungs-Code** schreibt die App beim Start ins Log des Containers.
+- Die App ist zunächst im ganzen Heimnetz erreichbar, ohne HTTPS. Für den Zugriff von außen gehört ein Webserver
+  davor; dann `ORIGIN` auf die `https://`-Adresse und `ADDRESS_HEADER` auf `X-Forwarded-For` setzen.
+- Die App [sichert jede Nacht selbst](backup.md), im selben Volume wie die Daten. Ab und zu unter *Verwaltung → Daten &
+  Backup* einen Stand herunterladen.
+
+| Variable | Bedeutung |
+|---|---|
+| `ORIGIN` | Pflicht, Adresse im Browser |
+| `HOST_PORT` | anderer Port, falls 3000 belegt ist; dann auch in `ORIGIN` ändern |
+| `SESSION_SECRET` | eigenes Geheimnis; leer erzeugt die App [selbst eins](einstellungen.md#das-geheimnis-session_secret) |
+| `ADDRESS_HEADER` | nur hinter einem Webserver: `X-Forwarded-For` |
+| `TZ` | Zeitzone, Standard `Europe/Berlin` |
+| `REZEPTKISTE_VERSION` | feste Version statt `latest`, z. B. `1.6.0` |
+
+### Portainer
+
+1. *Stacks → Add stack*, Name `rezeptkiste`, *Web editor*.
+2. Den Inhalt von [`stack.yml`](../examples/stack.yml) einfügen.
+3. Unter *Environment variables* `ORIGIN` anlegen, dann *Deploy the stack*.
+4. Den Code im Log des Containers ablesen (*Containers → rezeptkiste-app-1 → Logs*).
+
+**Update:** im Stack *Update the stack* wählen und dabei das Image neu laden lassen (*Re-pull image*).
+
+### Komodo
+
+1. Einen *Stack* anlegen und den Server wählen.
+2. Entweder den Inhalt von [`stack.yml`](../examples/stack.yml) in der Oberfläche einfügen oder als Git-Repo
+   `asautermeister/rezeptkiste` mit der Datei `examples/stack.yml` angeben.
+3. Unter *Environment* `ORIGIN = http://192.168.1.10:3000` eintragen und *Deploy*.
+4. Den Code im Log des Stacks ablesen.
+
+Wer Resource Syncs nutzt, übernimmt [`komodo.toml`](../examples/komodo.toml).
+
+**Update:** Komodo zeigt neue Images an; mit *Auto Update* spielt es sie selbst ein.
+
+### Synology Container Manager
+
+Braucht DSM 7.2 oder neuer.
+
+1. In der *File Station* einen Ordner anlegen, z. B. `docker/rezeptkiste`.
+2. *Container Manager → Projekt → Erstellen*, Name `rezeptkiste`, als Pfad den Ordner wählen und als Quelle
+   „docker-compose.yml erstellen“.
+3. Den Inhalt von [`stack.yml`](../examples/stack.yml) einfügen und die Zeile mit `ORIGIN` durch die eigene Adresse
+   ersetzen:
+
+   ```yaml
+      ORIGIN: http://192.168.1.10:3000
+   ```
+
+4. Das Web-Portal über die Web Station auslassen, die App hat ihren eigenen Port. Fertigstellen.
+5. Den Code im Log des Containers ablesen.
+
+HTTPS geht mit dem eingebauten Reverse Proxy (*Systemsteuerung → Anmeldeportal → Erweitert → Reverse Proxy*): Quelle ist
+die Domain mit HTTPS, Ziel `http://localhost:3000`. Danach in der *YAML-Konfiguration* des Projekts `ORIGIN` und
+`ADDRESS_HEADER` anpassen und neu bereitstellen.
+
+**Update:** Projekt stoppen, das Image neu laden und das Projekt neu erstellen. Die Daten liegen im Volume
+`rezeptkiste-data` und bleiben dabei erhalten. Beim Löschen des Projekts das Volume behalten.
+
+### Unraid
+
+In den Community Applications steht die Rezeptkiste noch nicht. Die Vorlage lässt sich schon von Hand nutzen, im
+Terminal des Servers:
+
+```bash
+curl -fsSLo /boot/config/plugins/dockerMan/templates-user/my-rezeptkiste.xml https://raw.githubusercontent.com/asautermeister/rezeptkiste/main/templates/rezeptkiste.xml
+```
+
+1. *Docker → Add Container*, unter *Template* `rezeptkiste` wählen.
+2. *Address in the browser* ausfüllen und *Apply*.
+3. Auf das Symbol klicken und unter *Logs* den Code ablesen.
+
+Die Daten liegen in `/mnt/user/appdata/rezeptkiste`, die App läuft als `nobody:users`. Meldet das Log, dass sich dort
+nichts anlegen lässt:
+
+```bash
+chown -R 99:100 /mnt/user/appdata/rezeptkiste
+```
+
+**Update:** wie bei anderen Containern über *Check for Updates*.
+
 ## Erster Start: die Einrichtung
 
 Eine neue Installation öffnet die **Einrichtung**. Den Code dafür schreibt die App beim Start ins Log:
@@ -81,7 +173,7 @@ Eine neue Installation öffnet die **Einrichtung**. Den Code dafür schreibt die
 docker compose logs app
 ```
 
-Damit legst du dein Admin-Konto an. Danach geht es Schritt für Schritt durch Funktionen, KI-Anbieter, Sprachen und
+Bei Weg C steht er im Log des Containers in der jeweiligen Oberfläche. Damit legst du dein Admin-Konto an. Danach geht es Schritt für Schritt durch Funktionen, KI-Anbieter, Sprachen und
 Anmeldung. Jeder Schritt lässt sich überspringen und später unter *Verwaltung* ändern.
 
 Zum Ausprobieren füllt „Beispielrezepte laden“ am Ende die leere Kiste, ganz ohne KI. Unter *Verwaltung → Daten & Backup*
@@ -93,7 +185,7 @@ lassen sich die Beispiele wieder entfernen; was ihr inzwischen bearbeitet oder m
 docker compose pull && docker compose up -d
 ```
 
-Das gilt für A und B. Feste Version statt `latest`, z. B. `REZEPTKISTE_IMAGE=ghcr.io/asautermeister/rezeptkiste:1.5.1`
+Das gilt für A und B, für C steht es [oben](#c-portainer-komodo-synology-unraid) je System. Feste Version statt `latest`, z. B. `REZEPTKISTE_IMAGE=ghcr.io/asautermeister/rezeptkiste:1.5.1`
 in `.env`.
 Datenbank-Änderungen spielt die App beim Start selbst ein.
 
